@@ -8,8 +8,8 @@ var camera: Camera3D
 var battle: Battle
 var hud: HUD
 var _shake := 0.0
-var _cam_base := Vector3(0, 5.6, 10.8)
-var _cam_target := Vector3(0, 1.0, 0)
+var _cam_base := Vector3(0, 3.9, 8.6)
+var _cam_target := Vector3(0, 1.1, 0)
 var _time := 0.0
 
 
@@ -32,6 +32,37 @@ func _ready() -> void:
 	hud.setup(self, battle)
 
 	battle.restart()
+	_handle_dev_args()
+
+
+## Dev helper: `godot --path . -- --shot=C:/out.png [--shot-delay=4] [--summon]`
+## saves a screenshot and quits. --summon does a free x10 summon first.
+func _handle_dev_args() -> void:
+	var shot := ""
+	var delay := 4.0
+	var summon := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			shot = a.trim_prefix("--shot=")
+		elif a.begins_with("--shot-delay="):
+			delay = float(a.trim_prefix("--shot-delay="))
+		elif a == "--summon":
+			summon = true
+		elif a == "--open-team":
+			hud.team_panel.open.call_deferred(0)
+		elif a == "--fill-team":
+			Game.add_gold(Game.SUMMON_COST * 3)
+			Game.summon(3)
+	if shot == "":
+		return
+	if summon:
+		await get_tree().create_timer(0.5).timeout
+		Game.add_gold(Game.SUMMON_10_COST)
+		hud._on_summon(10)
+	await get_tree().create_timer(delay).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(shot)
+	get_tree().quit()
 
 
 func _process(delta: float) -> void:
@@ -84,10 +115,10 @@ func _on_ability_used(f: Fighter) -> void:
 func _build_environment() -> void:
 	var env := Environment.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.1, 0.07, 0.25)
-	sky_mat.sky_horizon_color = Color(0.95, 0.45, 0.45)
+	sky_mat.sky_top_color = Color(0.04, 0.03, 0.12)
+	sky_mat.sky_horizon_color = Color(0.75, 0.3, 0.4)
 	sky_mat.sky_curve = 0.12
-	sky_mat.ground_horizon_color = Color(0.55, 0.3, 0.45)
+	sky_mat.ground_horizon_color = Color(0.35, 0.18, 0.3)
 	sky_mat.ground_bottom_color = Color(0.06, 0.04, 0.12)
 	sky_mat.sun_angle_max = 20.0
 	var sky := Sky.new()
@@ -96,8 +127,8 @@ func _build_environment() -> void:
 	env.sky = sky
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.5, 0.45, 0.7)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color(0.45, 0.42, 0.7)
+	env.ambient_light_energy = 0.35
 
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.0
@@ -120,16 +151,16 @@ func _build_environment() -> void:
 	# Distance haze plus light shafts through volumetric fog.
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.55, 0.4, 0.65)
-	env.fog_density = 0.012
+	env.fog_density = 0.004
 	env.fog_sky_affect = 0.25
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.012
+	env.volumetric_fog_density = 0.006
 	env.volumetric_fog_albedo = Color(0.9, 0.8, 1.0)
 	env.volumetric_fog_emission = Color(0.05, 0.03, 0.1)
 
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.15
-	env.adjustment_contrast = 1.05
+	env.adjustment_contrast = 1.12
 
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -156,7 +187,7 @@ func _build_lights() -> void:
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
-	camera.fov = 42.0
+	camera.fov = 44.0
 	camera.position = _cam_base
 	add_child(camera)
 	camera.look_at(_cam_target, Vector3.UP)

@@ -42,7 +42,7 @@ func setup(p_main, p_battle: Battle) -> void:
 
 func _ready() -> void:
 	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 
@@ -110,7 +110,7 @@ func _ready() -> void:
 
 	# Full-screen flash, drawn over everything.
 	_flash_rect = ColorRect.new()
-	_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash_rect.color = Color(1, 1, 1, 0)
 	_root.add_child(_flash_rect)
@@ -226,7 +226,7 @@ func _on_team_wiped(w: int) -> void:
 func _show_offline_popup() -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.6)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
 	var p := UIKit.panel(UIKit.BG, UIKit.GOLD, 32)
 	var box := VBoxContainer.new()

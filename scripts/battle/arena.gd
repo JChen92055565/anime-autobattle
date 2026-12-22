@@ -42,19 +42,19 @@ func _build_ground() -> void:
 	base.bottom_radius = 7.5
 	base.height = 1.2
 	base.radial_segments = 64
-	_mesh(base, VFX.toon(Color(0.24, 0.22, 0.34), 0.0, false), Vector3(0, -0.62, 0))
+	_mesh(base, VFX.toon(Color(0.14, 0.12, 0.22), 0.0, false), Vector3(0, -0.62, 0))
 
 	var top := CylinderMesh.new()
 	top.top_radius = 7.0
 	top.bottom_radius = 7.0
 	top.height = 0.1
 	top.radial_segments = 64
-	_mesh(top, VFX.toon(Color(0.52, 0.5, 0.62), 0.0, false), Vector3(0, -0.04, 0))
+	_mesh(top, VFX.toon(Color(0.3, 0.28, 0.4), 0.0, false), Vector3(0, -0.04, 0))
 
 	# Centre line dividing the two sides.
 	var line := BoxMesh.new()
 	line.size = Vector3(0.06, 0.02, 9.0)
-	_mesh(line, VFX.glow(Color(0.6, 0.8, 1.0), 1.5, 0.6), Vector3(0, 0.02, 0))
+	_mesh(line, VFX.glow(Color(0.6, 0.8, 1.0), 0.6, 0.25), Vector3(0, 0.02, 0))
 
 
 func _build_runes() -> void:
@@ -71,7 +71,7 @@ func _build_runes() -> void:
 
 func _build_pillars() -> void:
 	var count := 10
-	var pillar_mat := VFX.toon(Color(0.3, 0.27, 0.42))
+	var pillar_mat := VFX.toon(Color(0.2, 0.17, 0.3))
 	var palette := [Color(0.4, 0.8, 1.0), Color(1.0, 0.5, 0.8), Color(0.7, 0.5, 1.0)]
 	for i in count:
 		var ang := TAU * float(i) / float(count) + 0.3
@@ -108,10 +108,10 @@ func _build_pillars() -> void:
 
 
 func _build_floating_rocks() -> void:
-	var rock_mat := VFX.toon(Color(0.22, 0.2, 0.3), 0.0, true, 0.05)
+	var rock_mat := VFX.toon(Color(0.13, 0.11, 0.2), 0.0, true, 0.05)
 	for i in 14:
 		var ang := randf() * TAU
-		var dist := randf_range(14.0, 26.0)
+		var dist := randf_range(22.0, 36.0)
 		var pos := Vector3(cos(ang) * dist, randf_range(-4.0, 6.0), sin(ang) * dist - 6.0)
 		if pos.z > 4.0:
 			pos.z -= 18.0

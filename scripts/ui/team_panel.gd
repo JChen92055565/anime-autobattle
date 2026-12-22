@@ -12,12 +12,12 @@ var _details: VBoxContainer
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.6)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 
 	var panel := UIKit.panel(UIKit.BG, Color(1, 1, 1, 0.18), 24)
@@ -174,7 +174,7 @@ func _build_details() -> void:
 	lvl.pressed.connect(func(): Game.level_up(_selected))
 	_details.add_child(lvl)
 
-	var in_slot := Game.team[_slot] == _selected
+	var in_slot: bool = Game.team[_slot] == _selected
 	var put := UIKit.button("In %s" % Game.SLOT_NAMES[_slot] if in_slot else "Put in %s" % Game.SLOT_NAMES[_slot], UIKit.ACCENT, 24)
 	put.disabled = in_slot
 	put.pressed.connect(func(): Game.set_slot(_slot, _selected))

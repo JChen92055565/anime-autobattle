@@ -21,12 +21,12 @@ var _continue_btn: Button
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	_bg = ColorRect.new()
 	_bg.color = Color(0.02, 0.01, 0.05, 0.9)
-	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_bg)
 
 	_orb = Panel.new()
@@ -45,7 +45,7 @@ func _ready() -> void:
 	UIKit.place(_status, 0.5, 0.72)
 
 	_card_holder = CenterContainer.new()
-	_card_holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_card_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_card_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_card_holder)
 
