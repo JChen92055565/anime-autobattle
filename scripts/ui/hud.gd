@@ -26,6 +26,7 @@ var _flash_rect: ColorRect
 var _team_strip: HBoxContainer
 var _team_cards: Array = []
 var _auto_btn: Button
+var _speed_btn: Button
 var _banner_tween: Tween
 var _ability_tween: Tween
 var _ult_tween: Tween
@@ -126,10 +127,16 @@ func _ready() -> void:
 	index_btn.pressed.connect(func(): index_panel.open_panel())
 	settings_btn.pressed.connect(func(): settings_panel.open_panel())
 	_auto_btn.pressed.connect(func(): Game.set_setting("auto_ult", not Game.settings.get("auto_ult", false)))
+	_speed_btn = UIKit.button("", Color(0.55, 0.35, 0.7), 20)
+	_speed_btn.pressed.connect(_cycle_speed)
+	var toggles := HBoxContainer.new()
+	toggles.add_theme_constant_override("separation", 10)
 	buttons.add_child(summon_btn)
 	buttons.add_child(team_btn)
 	buttons.add_child(row)
-	buttons.add_child(_auto_btn)
+	toggles.add_child(_speed_btn)
+	toggles.add_child(_auto_btn)
+	buttons.add_child(toggles)
 	_root.add_child(buttons)
 	UIKit.place(buttons, 1, 1, -24, -24)
 
@@ -203,6 +210,12 @@ func _refresh_traits() -> void:
 func _refresh_auto() -> void:
 	var on: bool = Game.settings.get("auto_ult", false)
 	_auto_btn.text = "Auto Ult: %s" % ("ON" if on else "OFF")
+	_speed_btn.text = "Speed %dx" % int(Game.settings.get("speed", 1))
+
+
+func _cycle_speed() -> void:
+	var i := Game.SPEEDS.find(int(Game.settings.get("speed", 1)))
+	Game.set_setting("speed", Game.SPEEDS[(i + 1) % Game.SPEEDS.size()])
 
 
 # --- Team cards -------------------------------------------------------------------

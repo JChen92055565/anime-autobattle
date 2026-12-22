@@ -6,6 +6,8 @@ extends Modal
 var _slot := 0
 var _selected := -1      # roster uid
 var _gear_slot := -1     # >= 0 while picking gear for that slot
+var _sell_armed := -1    # uid waiting for its "are you sure?" second click
+var _spares_armed := false
 
 var _slot_box: VBoxContainer
 var _list: VBoxContainer
@@ -50,12 +52,15 @@ func open(slot: int) -> void:
 	_slot = slot
 	_selected = Game.team[slot]
 	_gear_slot = -1
+	_spares_armed = false
 	open_panel()
 
 
 func refresh() -> void:
 	if not visible:
 		return
+	if _sell_armed != _selected:
+		_sell_armed = -1
 	if _selected != -1 and Game.entry(_selected).is_empty():
 		_selected = -1
 	_build_traits()
@@ -112,7 +117,30 @@ func _build_slots() -> void:
 
 func _build_roster_list() -> void:
 	clear(_list)
-	_list.add_child(UIKit.label("Your fighters (%d)" % Game.roster.size(), 24, Color(1, 1, 1, 0.7), 4))
+	var head := HBoxContainer.new()
+	var title_l := UIKit.label("Your fighters (%d)" % Game.roster.size(), 24, Color(1, 1, 1, 0.7), 4)
+	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title_l)
+	var spares := Game.spare_copies()
+	var spare_gold := 0
+	for e in spares:
+		spare_gold += Game.sell_value(e)
+	var bulk_text := "Sell spare copies (%d)" % spares.size()
+	if _spares_armed:
+		bulk_text = "Sure? Sell %d for %s gold" % [spares.size(), UIKit.fmt(spare_gold)]
+	var bulk := UIKit.button(bulk_text, Color(0.75, 0.3, 0.3) if _spares_armed else Color(0.5, 0.4, 0.2), 18)
+	bulk.tooltip_text = "Sells extra copies of Rare and Epic fighters that are level 1, not awakened\nand not on your team. Always keeps one of each."
+	bulk.disabled = spares.is_empty()
+	bulk.pressed.connect(func():
+		if not _spares_armed:
+			_spares_armed = true
+			refresh()
+			return
+		_spares_armed = false
+		if Game.sell_spares() > 0:
+			Sfx.play("coin"))
+	head.add_child(bulk)
+	_list.add_child(head)
 	var sorted := Game.roster.duplicate()
 	sorted.sort_custom(func(a, b):
 		var ra: int = Game.get_data(a["id"]).rarity
@@ -236,11 +264,32 @@ func _build_details() -> void:
 			Sfx.play("awaken"))
 	_details.add_child(aw)
 
+	var value := Game.sell_value(e)
+	var armed := _sell_armed == _selected
+	var sell_text := "Sell  (+%s gold)" % UIKit.fmt(value)
+	if armed:
+		sell_text = "Sure? Sell %s for %s gold" % [data.display_name, UIKit.fmt(value)]
+	var sell := UIKit.button(sell_text, Color(0.8, 0.25, 0.25) if armed else Color(0.55, 0.3, 0.3), 20)
+	sell.disabled = not Game.can_sell(_selected)
+	if sell.disabled:
+		sell.tooltip_text = "You can't sell your last fighter."
+	sell.pressed.connect(func():
+		if Game.sell_needs_confirm(e) and not armed:
+			_sell_armed = _selected
+			refresh()
+			return
+		_sell_armed = -1
+		if Game.sell(_selected) > 0:
+			Sfx.play("coin")
+			_selected = Game.team[_slot]
+			refresh())
+
 	var in_slot: bool = Game.team[_slot] == _selected
 	var put := UIKit.button("In %s" % Game.SLOT_NAMES[_slot] if in_slot else "Put in %s" % Game.SLOT_NAMES[_slot], UIKit.ACCENT, 22)
 	put.disabled = in_slot
 	put.pressed.connect(func(): Game.set_slot(_slot, _selected))
 	_details.add_child(put)
+	_details.add_child(sell)
 
 	_details.add_child(UIKit.label("Gear", 22, Color(1, 1, 1, 0.7), 4))
 	for gs in Game.GEAR_SLOTS.size():

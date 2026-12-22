@@ -42,6 +42,7 @@ Everything in the game right now is placeholder content made to show the systems
 |---|---|
 | Mouse | Everything (summon, team, gear, index, settings) |
 | 1 to 4 | Fire that slot's ultimate when charged (or click its card) |
+| Speed button | Battle speed 1x / 2x / 3x (summons always play at 1x) |
 | F11 | Toggle fullscreen |
 | F9 | Wipe the save and start over (testing) |
 

@@ -61,7 +61,7 @@ Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit
 
 ## Code-level changes (ask Claude)
 - **Rename rarity tiers / change odds / add a tier:** `scripts/data/rarity.gd` (NAMES, COLORS, WEIGHTS, STAT_MULT, COST_MULT must stay the same length), plus the `@export_enum` lists in `fighter_data.gd`. Adding a tier: also add a value to every banner's custom `rarity_weights`.
-- **Balance knobs:** top of `scripts/autoload/game.gd` (costs, pity, drops, gems, stars, offline) and `scripts/battle/battle.gd` (enemy scaling, boss frequency, slots).
+- **Balance knobs:** top of `scripts/autoload/game.gd` (costs, pity, drops, gems, stars, offline, speeds, sell prices) and `scripts/battle/battle.gd` (enemy scaling, boss frequency, slots).
 - **Look of the whole scene:** `scripts/main.gd` (lighting, bloom, fog, camera), `shaders/`.
 - **New unlock condition type:** add to the `unlock_type` enum in `fighter_data.gd`, then `Game.check_unlocks()` and `Game.unlock_text()`.
 

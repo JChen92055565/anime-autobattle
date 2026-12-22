@@ -25,6 +25,11 @@ const SLOT_NAMES := ["Front Left", "Front Right", "Back Left", "Back Right"]
 const GEAR_SLOTS := ["Weapon", "Armor", "Charm"]
 
 ## Awakening: merge a duplicate to gain a star. Each star past 1 adds STAR_BONUS stats.
+## Battle speed options (the Speed button cycles through these).
+const SPEEDS := [1, 2, 3]
+## Gold for selling a fighter, by rarity (Rare..Secret), times its stars.
+## Selling also refunds half the gold spent levelling it.
+const SELL_BASE := [25, 80, 300, 1200, 5000]
 const MAX_STARS := 5
 const STAR_BONUS := 0.2
 
@@ -51,7 +56,7 @@ var roster: Array = []
 var team: Array = [-1, -1, -1, -1]
 ## Owned gear: {"uid": int, "id": String, "rarity": int}
 var inventory: Array = []
-var settings: Dictionary = {"auto_ult": false, "quality": 2, "volume": 0.8, "fullscreen": false}
+var settings: Dictionary = {"auto_ult": false, "quality": 2, "volume": 0.8, "fullscreen": false, "speed": 1}
 var next_uid: int = 1
 
 ## Set on load if the player earned gold while away (for the welcome popup).
@@ -398,6 +403,79 @@ func awaken_fodder(e: Dictionary) -> Dictionary:
 		if best.is_empty() or int(other["level"]) < int(best["level"]):
 			best = other
 	return best
+
+
+# --- Selling --------------------------------------------------------------------------
+
+func sell_value(e: Dictionary) -> int:
+	var data := get_data(e["id"])
+	var r: int = data.rarity if data else 0
+	var spent := 0
+	var tmp := {"id": e["id"], "level": 1}
+	for lv in range(1, int(e["level"])):
+		tmp["level"] = lv
+		spent += level_up_cost(tmp)
+	return SELL_BASE[mini(r, SELL_BASE.size() - 1)] * int(e.get("stars", 1)) + spent / 2
+
+
+## Selling these asks "are you sure?" first: levelled, awakened, or Legendary and up.
+func sell_needs_confirm(e: Dictionary) -> bool:
+	var data := get_data(e["id"])
+	return int(e["level"]) > 1 or int(e.get("stars", 1)) > 1 or (data != null and data.rarity >= Rarity.LEGENDARY)
+
+
+func can_sell(uid: int) -> bool:
+	return roster.size() > 1 and not entry(uid).is_empty()
+
+
+## Sells a fighter for gold. Its gear goes back to the inventory. Returns the gold.
+func sell(uid: int) -> int:
+	if not can_sell(uid):
+		return 0
+	var e := entry(uid)
+	var value := sell_value(e)
+	var slot := team.find(uid)
+	if slot != -1:
+		team[slot] = -1
+	roster.erase(e)
+	if team.count(-1) == TEAM_SIZE:
+		_auto_fill_team()
+	add_gold(value)
+	roster_changed.emit()
+	team_changed.emit()
+	inventory_changed.emit()
+	save_game()
+	return value
+
+
+## Spare copies: Rare/Epic, level 1, 1 star, not on the team, and not your last copy.
+func spare_copies() -> Array:
+	var keep := {}
+	for uid in team:
+		if uid != -1:
+			keep[entry(uid)["id"]] = true
+	var out: Array = []
+	for e in roster:
+		var data := get_data(e["id"])
+		if data == null or data.rarity > Rarity.EPIC or team.has(e["uid"]) or int(e["level"]) > 1 or int(e.get("stars", 1)) > 1:
+			continue
+		if not keep.has(e["id"]):
+			keep[e["id"]] = true  # keep one copy of each fighter
+			continue
+		out.append(e)
+	return out
+
+
+func sell_spares() -> int:
+	var total := 0
+	for e in spare_copies():
+		total += sell_value(e)
+		roster.erase(e)
+	if total > 0:
+		add_gold(total)
+		roster_changed.emit()
+		save_game()
+	return total
 
 
 func awaken(uid: int) -> bool:

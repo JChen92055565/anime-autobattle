@@ -111,7 +111,18 @@ func _handle_dev_args() -> void:
 	get_tree().quit()
 
 
+## True during the ultimate slow-mo.
+var _slowmo := false
+
+
 func _process(delta: float) -> void:
+	# Battle speed: slow-mo during ultimates, normal speed while a summon plays, else the chosen speed.
+	if _slowmo:
+		Engine.time_scale = 0.3
+	elif hud and hud.summon_screen.visible:
+		Engine.time_scale = 1.0
+	else:
+		Engine.time_scale = float(Game.settings.get("speed", 1))
 	_time += delta
 	# Slow idle drift so the scene never looks frozen; pull in toward a fighter during ultimates.
 	var drift := Vector3(sin(_time * 0.15) * 0.4, sin(_time * 0.21) * 0.1, 0)
@@ -167,9 +178,9 @@ func _on_ultimate(f: Fighter) -> void:
 	_focus = f.position + Vector3(0, 1.2, 0)
 	var t := create_tween().set_ignore_time_scale(true)
 	t.tween_property(self, "_focus_amount", 1.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	Engine.time_scale = 0.3
+	_slowmo = true
 	await get_tree().create_timer(0.75, true, false, true).timeout
-	Engine.time_scale = 1.0
+	_slowmo = false
 	shake(1.0)
 	var back := create_tween().set_ignore_time_scale(true)
 	back.tween_property(self, "_focus_amount", 0.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
