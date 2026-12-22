@@ -8,7 +8,7 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 - **Before every push:** run `powershell -ExecutionPolicy Bypass -File tools\check.ps1` (headless load + 10 s run, uses a throwaway save). Don't push red.
 - Pull right before pushing. If a binary art file conflicts, never auto-resolve: ask which version to keep.
 - Everyone uses **Godot 4.8**. A different version rewrites scene/resource files and causes noise and conflicts.
-- Dev screenshots (throwaway save): `godot --path . -- --test --shot=<png> [--shot-delay=N] [--fill-team] [--team=id,id,..] [--wave=N] [--ult] [--shot-on-heavy] [--shot-on-taunt] [--log-heavy] [--keep] [--summon] [--panel=team|summon|index|settings|craft|daily|achievements]`. Godot exe: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\Godot_v4.8-stable_win64_console.exe`.
+- Dev screenshots (throwaway save): `godot --path . -- --test --shot=<png> [--shot-delay=N] [--fill-team] [--team=id,id,..] [--wave=N] [--ult] [--shot-on-heavy] [--shot-on-taunt] [--log-heavy] [--keep] [--summon] [--panel=team|summon|index|settings|craft|daily|achievements|modes|expeditions|pets] [--mode=tower|daily|rush]`. Godot exe: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\Godot_v4.8-stable_win64_console.exe`.
 
 ## Rules
 - **Original IP only.** No characters, names, designs or art from existing anime or games.
@@ -21,14 +21,14 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 
 ## Layout
 - Content is data: `.tres` files in `data/fighters|enemies|worlds|banners|gear|traits|achievements|daily_rewards|quests|codes|pets|expeditions/`, auto-loaded by the `Content` autoload (`scripts/autoload/content.gd`). Data classes in `scripts/data/`.
-- `scripts/autoload/game.gd` (`Game`): gold, gems, roster `[{uid,id,level,stars,gear[3]}]`, team (4 roster uids, -1 empty), inventory `[{uid,id,rarity}]`, waves, banners + pity, awakening, gear, traits, unlocks, settings, save v2 (`user://save.json`, migrates v1).
+- `scripts/autoload/game.gd` (`Game`): gold, gems, roster `[{uid,id,level,stars,gear[3]}]`, team (4 roster uids, -1 empty), inventory `[{uid,id,rarity,plus}]`, Forge Cores (gear upgrades), waves, banners + pity, awakening, gear, traits, unlocks, settings, save v2 (`user://save.json`, migrates v1).
 - `scripts/autoload/rewards.gd` (`Rewards`): lifetime counters (`Rewards.count("name")`), achievements, daily rewards, daily quests, codes. Saved by `Game` under `"rewards"`. Loads before `Game`, so its data arrives through `load_save()`.
-- `scripts/autoload/modes.gd` (`Modes`): challenge tower, daily boss, expeditions, pets, Secret gear guarantee counter. Saved by `Game` under `"modes"`. The fights run in `Battle` (`start_mode()`).
+- `scripts/autoload/modes.gd` (`Modes`): challenge tower, daily boss, Boss Rush, expeditions, pets, Secret gear guarantee counter. Saved by `Game` under `"modes"`. The fights run in `Battle` (`start_mode()`).
 - `scripts/autoload/sfx.gd` (`Sfx`): `Sfx.play("name")` plays `art/audio/sfx/name.wav|ogg`, silent if missing.
 - `scripts/battle/battle.gd` (`Battle`): spawns team + world enemies, targeting, ultimates (`trigger_ultimate`), boss every 10, wipe drops a wave.
 - `scripts/battle/battle_stats.gd` (`BattleStats`, at `battle.stats`): per-uid dealt / taken / healed / shielded. New damage or healing must pass the source's `uid` to `take_damage()` / `heal()` so it is counted.
 - `scripts/battle/fighter.gd` (`Fighter`): placeholder body or `model_scene`, roles, crits, energy, ultimate, heal, HP/energy bars.
 - `scripts/battle/arena.gd`: placeholder arena, `set_colors()` per world. `scripts/main.gd`: environment, world blending, ultimate slow-mo camera, settings, dev flags.
 - `scripts/vfx/vfx.gd`: `toon()`, `glow()`, `hit_burst()`, `shockwave()`, `beam()`, `damage_number()`, `float_text()`, `aura()`.
-- `scripts/ui/`: `HUD`, `Modal` base, `SummonMenu`, `SummonScreen`, `TeamPanel`, `IndexPanel`, `SettingsPanel` (also codes), `StatsPanel`, `AchievementsPanel`, `DailyPanel`, `GoalRow`, `UIKit`.
+- `scripts/ui/`: `HUD`, `Modal` base, `SummonMenu`, `SummonScreen`, `TeamPanel`, `IndexPanel`, `SettingsPanel` (also codes), `StatsPanel`, `AchievementsPanel`, `DailyPanel`, `ModesPanel`, `ExpeditionsPanel`, `PetsPanel`, `GoalRow`, `UIKit`.
 - Prefer `set_anchors_and_offsets_preset` (plain `set_anchors_preset` on a node already in the tree keeps a zero size). Avoid `:=` on Variant values (dictionary reads, ternaries mixing types): give an explicit type.

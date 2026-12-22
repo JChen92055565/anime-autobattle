@@ -65,6 +65,8 @@ func setup(p_main, p_battle: Battle) -> void:
 	battle.mode_changed.connect(_on_mode_changed)
 	battle.tower_cleared.connect(_on_tower_cleared)
 	battle.tower_failed.connect(_on_tower_failed)
+	battle.rush_boss_beaten.connect(_on_rush_boss_beaten)
+	battle.rush_ended.connect(_on_rush_ended)
 	battle.daily_boss_ended.connect(_on_daily_boss_ended)
 	modes_panel.battle = battle
 	Game.currency_changed.connect(_refresh_top)
@@ -471,8 +473,11 @@ func _on_wave_started(w: int, boss: bool) -> void:
 	if battle.mode == Battle.Mode.DAILY_BOSS:
 		banner("DAILY BOSS", Color(1.0, 0.45, 0.2), 1.4)
 		shake(0.5)
+	elif battle.mode == Battle.Mode.BOSS_RUSH:
+		banner("BOSS %d / %d" % [battle.rush_index + 1, Modes.RUSH_BOSSES], Color(1.0, 0.35, 0.3), 1.4)
+		shake(0.5)
 	elif battle.mode == Battle.Mode.TOWER:
-		banner("Floor %d%s" % [w, "  BOSS" if boss else ""], Color(0.75, 0.7, 1.0), 1.0)
+		banner("Floor %d%s" % [Modes.tower_floor, "  BOSS" if boss else ""], Color(0.75, 0.7, 1.0), 1.0)
 	elif boss:
 		banner("BOSS WAVE %d" % w, Color(1.0, 0.45, 0.2), 1.4)
 		shake(0.5)
@@ -516,6 +521,9 @@ func _update_mode_box() -> void:
 		return
 	if battle.mode == Battle.Mode.TOWER:
 		_mode_label.text = "Challenge Tower   Floor %d" % Modes.tower_floor
+	elif battle.mode == Battle.Mode.BOSS_RUSH:
+		var shown := mini(battle.rush_index + 1, Modes.RUSH_BOSSES)
+		_mode_label.text = "Boss Rush   Boss %d/%d   Angrier in %ds   +%d cores" % [shown, Modes.RUSH_BOSSES, maxi(0, ceili(battle.enrage_in)), battle.rush_cores]
 	else:
 		_mode_label.text = "Daily Boss   %ds left   %s damage" % [maxi(0, ceili(battle.time_left)), UIKit.fmt(battle.daily_boss_damage())]
 
@@ -530,6 +538,17 @@ func _on_tower_failed(level: int) -> void:
 	toast("Floor %d stands. Get stronger and try it again any time." % level)
 
 
+func _on_rush_boss_beaten(index: int, cores: int) -> void:
+	toast("Boss %d beaten: +%d Forge Cores" % [index + 1, cores], UIKit.GOLD)
+	Sfx.play("coin")
+
+
+func _on_rush_ended(beaten: int, cores: int) -> void:
+	var won := beaten >= Modes.RUSH_BOSSES
+	banner("BOSS RUSH CLEARED!\nRank %d unlocked" % Modes.rush_rank if won else "Beaten at boss %d" % (beaten + 1), UIKit.GOLD if won else Color(1.0, 0.3, 0.35), 2.0)
+	toast("You earned %d Forge Cores. Spend them on gear in Team & Gear." % cores, UIKit.GOLD)
+
+
 func _on_daily_boss_ended(damage: int, result: Dictionary) -> void:
 	banner("%s damage%s" % [UIKit.fmt(damage), "\nNEW RECORD!" if result["record"] else ""], UIKit.GOLD, 2.0)
 	var prizes: Array = result["prizes"]
@@ -539,7 +558,7 @@ func _on_daily_boss_ended(damage: int, result: Dictionary) -> void:
 func _on_gear_dropped(it: Dictionary) -> void:
 	var g: GearData = Content.gear.get(it["id"], null)
 	if g:
-		toast("Gear drop: %s %s" % [Rarity.name_of(it["rarity"]), g.display_name], Rarity.color_of(it["rarity"]).lightened(0.3))
+		toast("Gear drop: %s" % Game.item_name(it), Rarity.color_of(it["rarity"]).lightened(0.3))
 		Sfx.play("drop")
 
 

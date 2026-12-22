@@ -196,12 +196,11 @@ func _build_gear_picker() -> void:
 	if items.is_empty():
 		_list.add_child(UIKit.label("No %s gear yet.\nEnemies drop gear; bosses always do." % slot_name.to_lower(), 20, Color(1, 1, 1, 0.55), 2))
 	for it in items:
-		var g: GearData = Content.gear[it["id"]]
 		var holder := Game.equipped_by(it["uid"])
 		var worn := ""
 		if holder != -1:
 			worn = "   [on %s]" % Game.get_data(Game.entry(holder)["id"]).display_name
-		var b := UIKit.button("%s %s    %s%s" % [Rarity.name_of(it["rarity"]), g.display_name, _stat_text(Game.item_stats(it)), worn], Rarity.color_of(it["rarity"]).darkened(0.4), 18)
+		var b := UIKit.button("%s    %s%s" % [Game.item_name(it), _stat_text(Game.item_stats(it)), worn], Rarity.color_of(it["rarity"]).darkened(0.4), 18)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var item_uid: int = it["uid"]
@@ -331,14 +330,14 @@ func _build_details() -> void:
 	_details.add_child(put)
 	_details.add_child(sell)
 
-	_details.add_child(UIKit.label("Gear", 22, Color(1, 1, 1, 0.7), 4))
+	_details.add_child(UIKit.label("Gear      %d Forge Cores" % Game.forge_cores if Game.forge_cores > 0 else "Gear", 22, Color(1, 1, 1, 0.7), 4))
 	for gs in Game.GEAR_SLOTS.size():
 		var item_uid := int(e["gear"][gs])
 		var it := Game.item(item_uid) if item_uid != -1 else {}
 		var label: String = Game.GEAR_SLOTS[gs] + ":  "
 		var gcolor := Color(0.3, 0.3, 0.4)
 		if not it.is_empty():
-			label += "%s %s" % [Rarity.name_of(it["rarity"]), Content.gear[it["id"]].display_name]
+			label += Game.item_name(it)
 			gcolor = Rarity.color_of(it["rarity"]).darkened(0.3)
 		else:
 			label += "(empty)"
@@ -347,4 +346,21 @@ func _build_details() -> void:
 		gb.pressed.connect(func():
 			_gear_slot = gs
 			refresh())
-		_details.add_child(gb)
+		gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.add_child(gb)
+		if not it.is_empty() and Game.can_be_upgraded(it):
+			row.add_child(_upgrade_button(it))
+		_details.add_child(row)
+
+
+func _upgrade_button(it: Dictionary) -> Button:
+	var cost := Game.upgrade_cost(it)
+	var b := UIKit.button("+%d (%d)" % [Game.plus_of(it) + 1, cost], Color(0.9, 0.45, 0.2), 18)
+	b.tooltip_text = "Upgrade for %d Forge Cores: +%d%% of this item's stats.\nForge Cores come from Boss Rush." % [cost, int(Game.UPGRADE_BONUS * 100.0)]
+	b.disabled = Game.forge_cores < cost
+	b.pressed.connect(func():
+		if Game.upgrade_gear(it["uid"]):
+			Sfx.play("level_up"))
+	return b

@@ -29,10 +29,12 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Achievements: 10 goals in tiers (36 claims, 950 gems in total); older saves get credit where it can be worked out
 - Daily rewards: 7-day calendar (70 gems a week); missing a day pauses it
 - Daily quests: 3 a day from a pool of 11, plus a bonus (20 gems a day)
-- Modes menu, with Boss Rush, World Boss and Steam Rankings as "coming later" placeholders
+- Modes menu, with World Boss and Steam Rankings as "coming later" placeholders
 - Challenge tower: opens at wave 20, prizes grow every floor (gear every 5th, pet egg every 10th, Mythic Token every 25th)
 - Daily boss score: most damage in 60 seconds, five goals a day, unlimited tries, personal record. Opens at wave 10
 - Guaranteed rare drop: bosses have a 0.5% chance of Secret gear, guaranteed after 200 boss wins without one
+- Boss Rush: opens at wave 60. 8 bosses in a row with little healing, and slow fights make bosses angrier. Clearing it unlocks a harder rank. Pays Forge Cores (placeholder name)
+- Gear upgrades: Forge Cores raise Legendary and better gear up to +10 (+10% of its stats each)
 - Expeditions: 3 slots, trips of 2, 6 or 12 hours for fighters who aren't on the team
 - Pets: a separate system from Boss Rush. 7 placeholder pets, eggs, levels 1 to 5, a bonus for the whole team
 - Codes: typed in Settings, once per save. Placeholders: `WELCOME`, `FIRSTSUMMONS`
@@ -52,7 +54,6 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - [ ] Damage types and elemental effects (burn, freeze, shock)
 
 ## Next: modes (picked by the creative director, 2026-12-22)
-- [ ] Boss Rush: every boss in a row. Must give its own reward or progression, not pets. **Reward still to be decided**
 - [ ] World boss: one boss for all players, with health based on player data. Needs online play first. To collect: how many players are active, and how much damage they do in a try (the daily boss already measures this per player)
 - [ ] Steam rankings: think it through first. Open points:
   - Which boards: best wave, tower floor, daily boss damage (the game already keeps all three in the save)
@@ -65,7 +66,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - [ ] Enemy capture: defeated enemies have a small chance to join you
 - [ ] Unlock-only fighters (Kuroha, Gravemaw, Vael) can now be crafted with Secret Tokens, but those need a maxed summonable Secret first: maybe boss-dropped shards too
 - [ ] Levels scale linearly while costs and enemies scale exponentially: consider % growth, milestones or prestige
-- [ ] Gear upgrading / reforging; gear sets with set bonuses
+- [ ] Gear reforging; gear sets with set bonuses
 - [ ] Story mode (handcrafted stages with goals) next to infinite waves
 - [ ] Boss mechanics (shields, enrage timers, "dodge" prompts)
 

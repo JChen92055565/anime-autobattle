@@ -83,9 +83,10 @@ func _handle_dev_args() -> void:
 					Game.set_slot(i, Game._add_to_roster(ids[i])["uid"])
 			battle.restart.call_deferred()
 		elif a.begins_with("--mode="):
-			# --mode=tower|daily : start that fight straight away.
+			# --mode=tower|daily|rush : start that fight straight away.
 			Modes.check_boss_day()
-			battle.start_mode.call_deferred(Battle.Mode.TOWER if a.ends_with("tower") else Battle.Mode.DAILY_BOSS)
+			var modes := {"tower": Battle.Mode.TOWER, "daily": Battle.Mode.DAILY_BOSS, "rush": Battle.Mode.BOSS_RUSH}
+			battle.start_mode.call_deferred(modes.get(a.trim_prefix("--mode="), Battle.Mode.WAVES))
 		elif a == "--fill-team":
 			Game.add_gold(300)
 			Game.summon(Content.banners[0], 3)

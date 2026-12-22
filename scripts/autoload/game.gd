@@ -50,6 +50,13 @@ const WAVE_DROP_CHANCE := 0.15
 ## row without one, the next is guaranteed.
 const SECRET_DROP_CHANCE := 0.005
 const SECRET_DROP_PITY := 200
+## Gear upgrades, paid with Forge Cores from Boss Rush. Only for this rarity and up.
+const UPGRADE_MIN_RARITY := Rarity.LEGENDARY
+const UPGRADE_MAX := 10
+## Each upgrade adds this share of the item's own stats (0.1 = +10%).
+const UPGRADE_BONUS := 0.1
+## Cores for the next upgrade: the level it reaches, times this (Rare..Secret).
+const UPGRADE_COST := [1, 1, 1, 2, 3]
 ## Gems from bosses: BOSS_GEMS + wave / 5.
 const BOSS_GEMS := 5
 
@@ -69,12 +76,14 @@ var pity: Dictionary = {}
 var roster: Array = []
 ## Team slots hold roster uids, -1 for empty.
 var team: Array = [-1, -1, -1, -1]
-## Owned gear: {"uid": int, "id": String, "rarity": int}
+## Owned gear: {"uid": int, "id": String, "rarity": int, "plus": upgrades (missing = 0)}
 var inventory: Array = []
 ## auto_sell: rarities that get sold the moment you pull them (never new fighters, never Secrets).
 var settings: Dictionary = {"auto_ult": false, "quality": 2, "volume": 0.8, "fullscreen": false, "speed": 1, "show_stats": true, "auto_sell": []}
 var mythic_tokens: int = 0
 var secret_tokens: int = 0
+## Material for gear upgrades.
+var forge_cores: int = 0
 ## Mythic pity points per banner id.
 var mythic_points: Dictionary = {}
 var next_uid: int = 1
@@ -178,8 +187,13 @@ func item_stats(it: Dictionary) -> Dictionary:
 	var g: GearData = Content.gear.get(it["id"], null)
 	if g == null:
 		return {"atk": 0.0, "hp": 0.0, "speed": 0.0, "crit": 0.0}
-	var m: float = Rarity.STAT_MULT[int(it["rarity"])]
-	return {"atk": g.atk * m / 100.0, "hp": g.hp * m / 100.0, "speed": g.speed * m / 100.0, "crit": g.crit * m / 100.0}
+	var m: float = Rarity.STAT_MULT[int(it["rarity"])] / 100.0
+	var stats := {"atk": g.atk * m, "hp": g.hp * m, "speed": g.speed * m, "crit": g.crit * m}
+	# Upgrades only grow the good stats, so a heavy armor doesn't get slower.
+	for key in stats:
+		if stats[key] > 0.0:
+			stats[key] *= 1.0 + UPGRADE_BONUS * plus_of(it)
+	return stats
 
 
 func gear_stats(e: Dictionary) -> Dictionary:
@@ -693,6 +707,42 @@ func _gear_changed(entry_uid: int) -> void:
 	save_game()
 
 
+# --- Gear upgrades (Forge Cores) ---
+
+func add_forge_cores(amount: int) -> void:
+	forge_cores += amount
+	currency_changed.emit()
+
+
+## How many times an item was upgraded.
+func plus_of(it: Dictionary) -> int:
+	return int(it.get("plus", 0))
+
+
+## "Mythic Ember Fang +3"
+func item_name(it: Dictionary) -> String:
+	var text := "%s %s" % [Rarity.name_of(it["rarity"]), Content.gear[it["id"]].display_name]
+	return text + (" +%d" % plus_of(it) if plus_of(it) > 0 else "")
+
+
+func can_be_upgraded(it: Dictionary) -> bool:
+	return int(it["rarity"]) >= UPGRADE_MIN_RARITY and plus_of(it) < UPGRADE_MAX
+
+
+func upgrade_cost(it: Dictionary) -> int:
+	return (plus_of(it) + 1) * int(UPGRADE_COST[int(it["rarity"])])
+
+
+func upgrade_gear(item_uid: int) -> bool:
+	var it := item(item_uid)
+	if it.is_empty() or not can_be_upgraded(it) or forge_cores < upgrade_cost(it):
+		return false
+	add_forge_cores(-upgrade_cost(it))
+	it["plus"] = plus_of(it) + 1
+	_gear_changed(equipped_by(item_uid))
+	return true
+
+
 func salvage_value(it: Dictionary) -> int:
 	return 20 * (int(it["rarity"]) + 1) * (int(it["rarity"]) + 1)
 
@@ -781,7 +831,7 @@ func save_game() -> void:
 		"version": SAVE_VERSION,
 		"gold": gold, "gems": gems, "wave": wave, "best_wave": best_wave,
 		"total_summons": total_summons, "pity": pity, "next_uid": next_uid,
-		"mythic_tokens": mythic_tokens, "secret_tokens": secret_tokens, "mythic_points": mythic_points,
+		"mythic_tokens": mythic_tokens, "secret_tokens": secret_tokens, "forge_cores": forge_cores, "mythic_points": mythic_points,
 		"roster": roster, "team": team, "inventory": inventory, "settings": settings,
 		"rewards": Rewards.to_save(),
 		"modes": Modes.to_save(),
@@ -810,6 +860,7 @@ func load_game() -> void:
 	next_uid = int(parsed.get("next_uid", 1))
 	mythic_tokens = int(parsed.get("mythic_tokens", 0))
 	secret_tokens = int(parsed.get("secret_tokens", 0))
+	forge_cores = int(parsed.get("forge_cores", 0))
 	mythic_points = {}
 	var saved_points = parsed.get("mythic_points", {})
 	if typeof(saved_points) == TYPE_DICTIONARY:
@@ -850,7 +901,7 @@ func load_game() -> void:
 		if typeof(it) == TYPE_DICTIONARY and Content.gear.has(str(it.get("id", ""))):
 			var uid := int(it.get("uid", _uid()))
 			next_uid = maxi(next_uid, uid + 1)
-			inventory.append({"uid": uid, "id": str(it["id"]), "rarity": int(it.get("rarity", 0))})
+			inventory.append({"uid": uid, "id": str(it["id"]), "rarity": int(it.get("rarity", 0)), "plus": plus_of(it)})
 
 	team = [-1, -1, -1, -1]
 	var saved_team: Array = parsed.get("team", [])
@@ -877,6 +928,7 @@ func _new_game() -> void:
 	pity = {}
 	mythic_tokens = 0
 	secret_tokens = 0
+	forge_cores = 0
 	mythic_points = {}
 	roster = []
 	inventory = []

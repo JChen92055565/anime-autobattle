@@ -15,10 +15,13 @@ signal mode_changed
 signal tower_cleared(level: int, prize: String)
 signal tower_failed(level: int)
 ## result: see Modes.daily_boss_finished()
+## A Boss Rush boss fell (index 0 = first), paying this many Forge Cores.
+signal rush_boss_beaten(index: int, cores: int)
+signal rush_ended(beaten: int, cores: int)
 signal daily_boss_ended(damage: int, result: Dictionary)
 
 enum State { IDLE, FIGHTING, BETWEEN }
-enum Mode { WAVES, TOWER, DAILY_BOSS }
+enum Mode { WAVES, TOWER, DAILY_BOSS, BOSS_RUSH }
 
 ## Slot positions. Index matches Game.SLOT_NAMES: Front Left, Front Right, Back Left, Back Right.
 ## Facing +X, left is -Z.
@@ -30,6 +33,11 @@ var state := State.IDLE
 var mode := Mode.WAVES
 ## Daily boss: seconds left in this attempt.
 var time_left := 0.0
+## Boss Rush: the boss being fought (0 = first), and cores earned in this run.
+var rush_index := 0
+var rush_cores := 0
+## Boss Rush: seconds until the boss gets angrier.
+var enrage_in := 0.0
 ## Damage, healing and shielding per team member (shown by StatsPanel).
 var stats := BattleStats.new()
 var current_world: WorldData
@@ -58,6 +66,18 @@ func _process(delta: float) -> void:
 		time_left -= delta
 		if time_left <= 0.0:
 			_end_daily_boss()
+	elif mode == Mode.BOSS_RUSH and state == State.FIGHTING:
+		enrage_in -= delta
+		if enrage_in <= 0.0:
+			_enrage()
+
+
+## Boss Rush: the boss hits harder every few seconds, so slow teams lose.
+func _enrage() -> void:
+	enrage_in = Modes.RUSH_ENRAGE_EVERY
+	for f in _alive(enemies):
+		f.atk *= 1.0 + Modes.RUSH_ENRAGE_BONUS
+		VFX.float_text(_units, f.position + Vector3(0, 1.3 + 0.4 * f.body_scale, 0.6), "ENRAGED!", Color(1.0, 0.3, 0.2), 140)
 
 
 ## Switches what is being fought. Waves carry on where they were.
@@ -80,6 +100,8 @@ func is_fighting() -> bool:
 func restart() -> void:
 	_restart_queued = false
 	_run += 1
+	rush_index = 0
+	rush_cores = 0
 	for c in _units.get_children():
 		c.queue_free()
 	team.clear()
@@ -188,6 +210,7 @@ func _start_wave() -> void:
 	_current_boss = _is_boss_fight()
 	_wave_gold = 0
 	time_left = Modes.DAILY_BOSS_SECONDS
+	enrage_in = Modes.RUSH_ENRAGE_AFTER
 	stats.start_wave()
 	enemies.clear()
 	if _current_boss and world and world.boss:
@@ -199,7 +222,7 @@ func _start_wave() -> void:
 	state = State.FIGHTING
 	for f in _alive(team) + _alive(enemies):
 		f.on_wave_start()
-	wave_started.emit(Modes.tower_floor if mode == Mode.TOWER else w, _current_boss)
+	wave_started.emit(w, _current_boss)
 	if _current_boss:
 		Sfx.play("boss")
 
@@ -209,6 +232,7 @@ func _strength() -> int:
 	match mode:
 		Mode.TOWER: return Modes.tower_wave(Modes.tower_floor)
 		Mode.DAILY_BOSS: return Modes.boss_level
+		Mode.BOSS_RUSH: return Modes.rush_wave(Modes.rush_rank, rush_index)
 	return Game.wave
 
 
@@ -216,13 +240,14 @@ func _world() -> WorldData:
 	match mode:
 		Mode.TOWER: return Modes.tower_world(Modes.tower_floor)
 		Mode.DAILY_BOSS: return Modes.daily_boss_world()
+		Mode.BOSS_RUSH: return Modes.rush_world(rush_index)
 	return Content.world_for_wave(Game.wave)
 
 
 func _is_boss_fight() -> bool:
 	match mode:
 		Mode.TOWER: return Modes.tower_is_boss(Modes.tower_floor)
-		Mode.DAILY_BOSS: return true
+		Mode.DAILY_BOSS, Mode.BOSS_RUSH: return true
 	return Game.wave % BOSS_EVERY == 0
 
 
@@ -338,6 +363,9 @@ func _wave_won() -> void:
 	if mode == Mode.DAILY_BOSS:
 		_end_daily_boss()
 		return
+	if mode == Mode.BOSS_RUSH:
+		_rush_boss_won()
+		return
 	state = State.BETWEEN
 	if mode == Mode.TOWER:
 		var level := Modes.tower_floor
@@ -358,6 +386,10 @@ func _wave_lost() -> void:
 		_end_daily_boss()
 		return
 	state = State.BETWEEN
+	if mode == Mode.BOSS_RUSH:
+		rush_ended.emit(rush_index, rush_cores)
+		_back_to_waves(3.0)
+		return
 	if mode == Mode.TOWER:
 		tower_failed.emit(Modes.tower_floor)
 		_back_to_waves(1.8)
@@ -376,6 +408,27 @@ func _end_daily_boss() -> void:
 	var damage := daily_boss_damage()
 	daily_boss_ended.emit(damage, Modes.daily_boss_finished(damage))
 	_back_to_waves(3.0)
+
+
+## Pays the boss, then brings on the next one. The team only gets a small heal.
+func _rush_boss_won() -> void:
+	state = State.BETWEEN
+	var cores := Modes.rush_boss_beaten(rush_index)
+	rush_cores += cores
+	rush_boss_beaten.emit(rush_index, cores)
+	rush_index += 1
+	if rush_index >= Modes.RUSH_BOSSES:
+		rush_ended.emit(rush_index, rush_cores)
+		_back_to_waves(3.0)
+		return
+	var run := _run
+	await get_tree().create_timer(1.6).timeout
+	if run != _run:
+		return
+	team = _alive(team)
+	for f in team:
+		f.heal(f.max_hp * Modes.RUSH_HEAL, -1)
+	_start_wave()
 
 
 func _back_to_waves(delay: float) -> void:

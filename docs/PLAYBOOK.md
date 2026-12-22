@@ -66,8 +66,10 @@ File name: `<rarity number>_<id>.tres`. `atk`, `hp`, `speed`, `crit` are percent
 ## Expedition (`data/expeditions/`)
 `display_name`, `hours`, `order`, plus the same gift fields as a daily reward (also `eggs` and `mythic_tokens`). Rarer fighters bring more gold.
 
-## Tower, daily boss, eggs and boss drops
+## Tower, daily boss, Boss Rush, eggs and boss drops
 All the numbers are at the top of `scripts/autoload/modes.gd` (unlock waves, floor strength, damage goals, egg price). Tower prizes: `Modes.tower_gift()`. Secret gear chance and guarantee: `SECRET_DROP_CHANCE` and `SECRET_DROP_PITY` in `scripts/autoload/game.gd`.
+
+Boss Rush difficulty and pay: the `RUSH_...` numbers in `modes.gd`. `RUSH_START_WAVE` matters most: 3 waves up or down changes how far a team gets a lot. Gear upgrades: the `UPGRADE_...` numbers in `game.gd`.
 
 ## Sound (`art/audio/sfx/`)
 Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit`, `crit`, `coin`, `drop`, `level_up`, `awaken`, `ui_open`, `boss`, `ult_charge`, `ult_impact`, `summon_start`, `tier_up`, `reveal`, `reveal_big`. New sound names can be played from code with `Sfx.play("name")`.
@@ -88,4 +90,4 @@ Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit
 
 ## Testing tricks
 - `F9` wipes the save. `1`-`4` fire ultimates. `F11` fullscreen.
-- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|summon|index|settings|craft|daily|achievements|modes|expeditions|pets`, `--mode=tower|daily` (start that fight), `--keep` (reuse the existing test save instead of wiping it).
+- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|summon|index|settings|craft|daily|achievements|modes|expeditions|pets`, `--mode=tower|daily|rush` (start that fight), `--keep` (reuse the existing test save instead of wiping it).

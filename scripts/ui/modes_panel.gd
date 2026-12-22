@@ -1,11 +1,10 @@
 class_name ModesPanel
 extends Modal
-## Pick what to fight: challenge tower or daily boss, next to the normal waves.
+## Pick what to fight: challenge tower, daily boss or Boss Rush, next to the normal waves.
 ## Also lists the modes that are only planned.
 
 ## Placeholders: shown with a disabled button until they are built.
 const PLANNED := [
-	["Boss Rush", "Every boss in a row. Its own reward is still being decided."],
 	["World Boss", "One boss for all players together. Needs online play and player data to set its health."],
 	["Steam Rankings", "Compare your records with friends and the world. Your records are already kept."],
 ]
@@ -15,6 +14,8 @@ var _tower_info: Label
 var _tower_btn: Button
 var _boss_info: Label
 var _boss_btn: Button
+var _rush_info: Label
+var _rush_btn: Button
 var _records: Label
 var _drops: Label
 
@@ -31,10 +32,14 @@ func _build() -> void:
 	_boss_info = boss["info"]
 	_boss_btn = boss["button"]
 	_boss_btn.pressed.connect(_start.bind(Battle.Mode.DAILY_BOSS))
+	var rush := _card(top, "Boss Rush", Color(0.9, 0.2, 0.3))
+	_rush_info = rush["info"]
+	_rush_btn = rush["button"]
+	_rush_btn.pressed.connect(_start.bind(Battle.Mode.BOSS_RUSH))
 
 	var planned := _row()
 	for p in PLANNED:
-		var c := _card(planned, p[0], Color(0.4, 0.4, 0.5), 380)
+		var c := _card(planned, p[0], Color(0.4, 0.4, 0.5), 607)
 		(c["info"] as Label).text = p[1]
 		(c["button"] as Button).text = "Coming later"
 		(c["button"] as Button).disabled = true
@@ -53,7 +58,7 @@ func _row() -> HBoxContainer:
 	return row
 
 
-func _card(parent: Control, heading: String, color: Color, width := 577) -> Dictionary:
+func _card(parent: Control, heading: String, color: Color, width := 400) -> Dictionary:
 	var card := UIKit.panel(Color(0.1, 0.08, 0.17, 0.95), Color(color, 0.6), 18)
 	card.custom_minimum_size = Vector2(width, 0)
 	parent.add_child(card)
@@ -76,7 +81,8 @@ func refresh() -> void:
 	Modes.check_boss_day()
 	_refresh_tower()
 	_refresh_boss()
-	_records.text = "Your records:   Wave %d    Tower floor %d    Daily boss %s damage" % [Game.best_wave, Modes.tower_floor - 1, UIKit.fmt(Modes.boss_record)]
+	_refresh_rush()
+	_records.text = "Your records:   Wave %d    Tower floor %d    Daily boss %s damage    Boss Rush rank %d" % [Game.best_wave, Modes.tower_floor - 1, UIKit.fmt(Modes.boss_record), Modes.rush_rank - 1]
 	_drops.text = "Bosses can drop Secret gear (%s%% chance). Guaranteed within %d more boss wins." % [str(Game.SECRET_DROP_CHANCE * 100.0), Game.SECRET_DROP_PITY - Modes.boss_wins_without_secret]
 
 
@@ -104,6 +110,14 @@ func _refresh_boss() -> void:
 	var open := Modes.daily_boss_unlocked()
 	_boss_btn.disabled = not open
 	_boss_btn.text = "Fight" if open else "Reach wave %d to unlock" % Modes.DAILY_BOSS_UNLOCK_WAVE
+
+
+func _refresh_rush() -> void:
+	_rush_info.text = "The hardest fight in the game. %d bosses in a row, only a %d%% heal in between, and the fallen stay down. Bosses that live too long get angrier.\n\nPays Forge Cores for upgrading Legendary and better gear. You keep what you earn even if you lose.\n\nClearing rank %d: +%d cores and Legendary+ gear\nYou have: %d cores" % [
+		Modes.RUSH_BOSSES, int(Modes.RUSH_HEAL * 100.0), Modes.rush_rank, Modes.rush_clear_cores(Modes.rush_rank), Game.forge_cores]
+	var open := Modes.rush_unlocked()
+	_rush_btn.disabled = not open
+	_rush_btn.text = "Start rank %d" % Modes.rush_rank if open else "Reach wave %d to unlock" % Modes.RUSH_UNLOCK_WAVE
 
 
 func _gift_text(gift: GiftData) -> String:

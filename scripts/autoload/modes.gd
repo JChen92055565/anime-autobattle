@@ -1,6 +1,6 @@
 extends Node
 ## Everything next to the normal waves (autoloaded as "Modes"): challenge tower,
-## daily boss, expeditions and pets. The fights themselves run in Battle.
+## daily boss, Boss Rush, expeditions and pets. The fights themselves run in Battle.
 ## Game saves this inside the main save file through to_save() and load_save().
 
 ## Something here changed: panels and button badges should redraw.
@@ -23,6 +23,27 @@ const DAILY_BOSS_GEMS := [2, 3, 4, 5, 6]
 ## Far more HP than anyone can remove, so the score has no ceiling.
 const DAILY_BOSS_HP := 200.0
 
+# --- Boss Rush knobs (late game: hard, and pays the material for gear upgrades)
+const RUSH_UNLOCK_WAVE := 60
+const RUSH_BOSSES := 8
+## Rank 1's first boss is as strong as this wave. Every boss adds
+## RUSH_WAVES_PER_BOSS, and every rank adds RUSH_WAVES_PER_RANK.
+const RUSH_START_WAVE := 55
+const RUSH_WAVES_PER_BOSS := 2
+const RUSH_WAVES_PER_RANK := 4
+## Survivors heal this share of their HP between bosses. The fallen stay down.
+const RUSH_HEAL := 0.3
+## A boss still standing after RUSH_ENRAGE_AFTER seconds hits RUSH_ENRAGE_BONUS
+## harder, and again every RUSH_ENRAGE_EVERY seconds.
+const RUSH_ENRAGE_AFTER := 45.0
+const RUSH_ENRAGE_EVERY := 10.0
+const RUSH_ENRAGE_BONUS := 0.25
+## Forge Cores for each boss beaten, kept even if the run fails.
+const RUSH_CORES := [1, 1, 1, 1, 2, 2, 3, 3]
+## Extra cores for beating all of them. Each rank above 1 adds RUSH_CLEAR_CORES_PER_RANK.
+const RUSH_CLEAR_CORES := 10
+const RUSH_CLEAR_CORES_PER_RANK := 2
+
 # --- Expedition knobs
 const EXPEDITION_SLOTS := 3
 ## Extra gold per rarity step above Rare (0.25 = +25%).
@@ -38,6 +59,8 @@ const PET_SPARE_GEMS := 20
 
 ## The next floor to beat.
 var tower_floor := 1
+## The Boss Rush rank being tried. Beating all bosses moves up one.
+var rush_rank := 1
 ## Boss wins since the last Secret gear drop (see Game.roll_boss_gear).
 var boss_wins_without_secret := 0
 ## Best daily boss damage ever.
@@ -159,6 +182,43 @@ func daily_boss_finished(damage: int) -> Dictionary:
 	changed.emit()
 	Game.save_game()
 	return {"record": record, "prizes": prizes}
+
+
+# --- Boss Rush ---------------------------------------------------------------------------
+
+func rush_unlocked() -> bool:
+	return Game.best_wave >= RUSH_UNLOCK_WAVE
+
+
+## The wave a rush boss is as strong as. index: 0 = first boss.
+func rush_wave(rank: int, index: int) -> int:
+	return RUSH_START_WAVE + (rank - 1) * RUSH_WAVES_PER_RANK + index * RUSH_WAVES_PER_BOSS
+
+
+## The worlds' bosses take turns.
+func rush_world(index: int) -> WorldData:
+	var list := Content.worlds.filter(func(w): return w.boss != null)
+	return list[index % list.size()]
+
+
+func rush_clear_cores(rank: int) -> int:
+	return RUSH_CLEAR_CORES + (rank - 1) * RUSH_CLEAR_CORES_PER_RANK
+
+
+## Pays one beaten boss: Forge Cores and boss gear. The last one also pays the
+## clear bonus and raises the rank. Returns the cores given.
+func rush_boss_beaten(index: int) -> int:
+	var cores: int = RUSH_CORES[index]
+	Rewards.count("bosses_beaten")
+	Game.roll_boss_gear()
+	if index == RUSH_BOSSES - 1:
+		cores += rush_clear_cores(rush_rank)
+		Game.roll_gear(Rarity.LEGENDARY)
+		rush_rank += 1
+	Game.add_forge_cores(cores)
+	changed.emit()
+	Game.save_game()
+	return cores
 
 
 # --- Expeditions --------------------------------------------------------------------------
@@ -317,7 +377,7 @@ func _pets_changed() -> void:
 
 func to_save() -> Dictionary:
 	return {
-		"tower_floor": tower_floor, "boss_wins_without_secret": boss_wins_without_secret,
+		"tower_floor": tower_floor, "rush_rank": rush_rank, "boss_wins_without_secret": boss_wins_without_secret,
 		"boss_record": boss_record, "boss_date": boss_date, "boss_today": boss_today,
 		"boss_level": boss_level, "boss_goals_paid": boss_goals_paid,
 		"trips": trips, "eggs": eggs, "pets": pets, "active_pet": active_pet,
@@ -329,6 +389,7 @@ func to_save() -> Dictionary:
 func load_save(saved) -> void:
 	var data: Dictionary = saved if typeof(saved) == TYPE_DICTIONARY else {}
 	tower_floor = maxi(1, int(data.get("tower_floor", 1)))
+	rush_rank = maxi(1, int(data.get("rush_rank", 1)))
 	boss_wins_without_secret = int(data.get("boss_wins_without_secret", 0))
 	boss_record = int(data.get("boss_record", 0))
 	boss_date = str(data.get("boss_date", ""))
