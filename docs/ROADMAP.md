@@ -19,6 +19,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Battle speed 1x / 2x / 3x; selling fighters (confirm for levelled, awakened or Legendary+) and bulk "sell spare copies"; favorites (can't be sold or used for awakening); Mythic+ sales require typing the fighter's name
 - Taunt tanks (Brakka, Vael): force enemies to attack them and heal; armor stat
 - Supports: Buff (Kiri, Solenne), Shield (Tamo, Aegira), Revive (Fen, Lirien)
+- Original-style summoning: Mythic pity points (5,000), Mythic Tokens from maxed Mythics, Mythic Crafting (10 tokens = any Mythic), Auto Summon, Auto-sell duplicates by rarity
 
 ## Next: identity (creative director)
 - [ ] Fill in `docs/CREATIVE_BRIEF.md`
@@ -36,7 +37,8 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 
 ## Next: depth
 - [ ] Enemy capture: defeated enemies have a small chance to join you
-- [ ] Mythic crafting: tokens from bosses, craft a chosen Mythic
+- [ ] Unlock-only fighters (Kuroha, Gravemaw, Vael) can't get duplicates, so can't be awakened: e.g. boss-dropped shards
+- [ ] Levels scale linearly while costs and enemies scale exponentially: consider % growth, milestones or prestige
 - [ ] Gear upgrading / reforging; gear sets with set bonuses
 - [ ] Story mode (handcrafted stages with goals) next to infinite waves
 - [ ] Daily quests and login rewards

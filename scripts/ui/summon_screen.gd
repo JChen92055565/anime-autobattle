@@ -173,7 +173,6 @@ func _card_style(rarity: int) -> StyleBoxFlat:
 
 func _big_card(r: Dictionary) -> Control:
 	var data: FighterData = r["data"]
-	var entry: Dictionary = r["entry"]
 	var color := Rarity.color_of(data.rarity)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", _card_style(data.rarity))
@@ -185,10 +184,12 @@ func _big_card(r: Dictionary) -> Control:
 	box.add_child(rarity_label)
 	box.add_child(UIKit.label(data.display_name, 56, Color.WHITE, 10))
 	box.add_child(UIKit.label(data.title, 26, Color(1, 1, 1, 0.7), 4))
-	var s := Game.combat_stats(entry, false)
-	var role := "Melee" if data.role == 0 else "Ranged"
-	box.add_child(UIKit.label("%s    HP %d    ATK %d" % [role, int(s["hp"]), int(s["atk"])], 26))
-	box.add_child(UIKit.label("Ability: %s" % data.ability_name, 24, data.accent_color.lightened(0.3), 4))
+	if r.has("entry"):
+		var s := Game.combat_stats(r["entry"], false)
+		var role: String = ["Melee", "Ranged", "Healer"][data.role]
+		box.add_child(UIKit.label("%s    HP %d    ATK %d" % [role, int(s["hp"]), int(s["atk"])], 26))
+		box.add_child(UIKit.label("Ability: %s" % data.ability_name, 24, data.accent_color.lightened(0.3), 4))
+	box.add_child(_extra_label(r, 28))
 	if r["new"]:
 		box.add_child(UIKit.label("NEW!", 30, UIKit.GOLD, 8))
 	return p
@@ -206,6 +207,18 @@ func _mini_card(r: Dictionary) -> Control:
 	p.add_child(box)
 	box.add_child(UIKit.label(Rarity.name_of(data.rarity), 20, color, 4))
 	box.add_child(UIKit.label(data.display_name, 28, Color.WHITE, 6))
+	box.add_child(_extra_label(r, 18))
 	if r["new"]:
 		box.add_child(UIKit.label("NEW!", 20, UIKit.GOLD, 4))
 	return p
+
+
+## "+1 Mythic Token" / "Auto-sold" note for pulls that didn't join the roster.
+func _extra_label(r: Dictionary, size: int) -> Label:
+	if r.get("token", false):
+		return UIKit.label("Maxed: +1 Mythic Token", size, Color(1.0, 0.5, 0.9), 4)
+	if r.has("sold"):
+		return UIKit.label("Auto-sold +%s gold" % UIKit.fmt(int(r["sold"])), size, Color(1, 1, 1, 0.55), 4)
+	var l := Label.new()
+	l.visible = false
+	return l

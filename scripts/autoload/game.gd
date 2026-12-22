@@ -25,6 +25,14 @@ const SLOT_NAMES := ["Front Left", "Front Right", "Back Left", "Back Right"]
 const GEAR_SLOTS := ["Weapon", "Armor", "Charm"]
 
 ## Awakening: merge a duplicate to gain a star. Each star past 1 adds STAR_BONUS stats.
+## Mythic pity: every pull adds points; at MYTHIC_PITY_POINTS the pull is a
+## guaranteed Mythic. Pulling any Mythic (or better) resets the points.
+const MYTHIC_PITY_POINTS := 5000
+const MYTHIC_POINTS_PER_PULL := 50
+## Once a Mythic is at max stars, each extra copy becomes a Mythic Token.
+## This many tokens craft any Mythic you choose.
+const TOKENS_PER_CRAFT := 10
+
 ## Battle speed options (the Speed button cycles through these).
 const SPEEDS := [1, 2, 3]
 ## Gold for selling a fighter, by rarity (Rare..Secret), times its stars.
@@ -56,7 +64,11 @@ var roster: Array = []
 var team: Array = [-1, -1, -1, -1]
 ## Owned gear: {"uid": int, "id": String, "rarity": int}
 var inventory: Array = []
-var settings: Dictionary = {"auto_ult": false, "quality": 2, "volume": 0.8, "fullscreen": false, "speed": 1}
+## auto_sell: rarities that get sold the moment you pull them (never new fighters, never Secrets).
+var settings: Dictionary = {"auto_ult": false, "quality": 2, "volume": 0.8, "fullscreen": false, "speed": 1, "auto_sell": []}
+var mythic_tokens: int = 0
+## Mythic pity points per banner id.
+var mythic_points: Dictionary = {}
 var next_uid: int = 1
 
 ## Set on load if the player earned gold while away (for the welcome popup).
@@ -288,18 +300,61 @@ func pity_left(banner: BannerData) -> int:
 	return PITY_LIMIT - int(pity.get(banner.id, 0))
 
 
-## Summons `count` fighters on a banner if affordable.
-## Returns [{"entry", "data", "new"}] (empty if not enough currency).
+func mythic_points_of(banner: BannerData) -> int:
+	return int(mythic_points.get(banner.id, 0))
+
+
+## True if you own a copy of this fighter at max stars.
+func has_maxed(id: String) -> bool:
+	for e in roster:
+		if e["id"] == id and int(e.get("stars", 1)) >= MAX_STARS:
+			return true
+	return false
+
+
+func auto_sells(rarity: int) -> bool:
+	if rarity >= Rarity.SECRET:
+		return false
+	for r in settings.get("auto_sell", []):
+		if int(r) == rarity:
+			return true
+	return false
+
+
+func toggle_auto_sell(rarity: int) -> void:
+	var list: Array = []
+	for r in settings.get("auto_sell", []):
+		if int(r) != rarity:
+			list.append(int(r))
+	if not auto_sells(rarity):
+		list.append(rarity)
+	set_setting("auto_sell", list)
+
+
+## Summons `count` fighters on a banner if affordable. Returns one result per pull:
+## {"data", "new", "entry"} normally, {"data", "new", "token": true} for a Mythic Token,
+## or {"data", "new", "sold": gold} when auto-sold. Empty if not enough currency.
 func summon(banner: BannerData, count: int) -> Array:
 	if not spend(banner.currency, summon_cost(banner, count)):
 		return []
 	var results: Array = []
+	var sold_gold := 0
 	for i in count:
 		var rarity := _roll_with_pity(banner)
 		var data := _pick_fighter(banner, rarity)
 		var is_new := not owns(data.id)
-		var e := _add_to_roster(data.id)
-		results.append({"entry": e, "data": data, "new": is_new})
+		if data.rarity == Rarity.MYTHIC and has_maxed(data.id):
+			mythic_tokens += 1
+			results.append({"data": data, "new": false, "token": true})
+		elif not is_new and auto_sells(data.rarity):
+			var value: int = SELL_BASE[data.rarity]
+			sold_gold += value
+			results.append({"data": data, "new": false, "sold": value})
+		else:
+			var e := _add_to_roster(data.id)
+			results.append({"entry": e, "data": data, "new": is_new})
+	if sold_gold > 0:
+		add_gold(sold_gold)
 	total_summons += count
 	_auto_fill_team()
 	roster_changed.emit()
@@ -319,7 +374,28 @@ func _roll_with_pity(banner: BannerData) -> int:
 	if rarity >= Rarity.LEGENDARY:
 		count = 0
 	pity[banner.id] = count
+	var points := mythic_points_of(banner) + MYTHIC_POINTS_PER_PULL
+	if points >= MYTHIC_PITY_POINTS and rarity < Rarity.MYTHIC:
+		rarity = Rarity.MYTHIC
+	if rarity >= Rarity.MYTHIC:
+		points = 0
+	mythic_points[banner.id] = points
 	return rarity
+
+
+## Spends TOKENS_PER_CRAFT Mythic Tokens on any Mythic you choose. Returns its roster entry.
+func craft_mythic(id: String) -> Dictionary:
+	var data := get_data(id)
+	if data == null or data.rarity != Rarity.MYTHIC or mythic_tokens < TOKENS_PER_CRAFT:
+		return {}
+	mythic_tokens -= TOKENS_PER_CRAFT
+	var e := _add_to_roster(id)
+	_auto_fill_team()
+	roster_changed.emit()
+	currency_changed.emit()
+	check_unlocks()
+	save_game()
+	return e
 
 
 ## Featured fighters get their share of their rarity; otherwise any summonable
@@ -650,6 +726,7 @@ func save_game() -> void:
 		"version": SAVE_VERSION,
 		"gold": gold, "gems": gems, "wave": wave, "best_wave": best_wave,
 		"total_summons": total_summons, "pity": pity, "next_uid": next_uid,
+		"mythic_tokens": mythic_tokens, "mythic_points": mythic_points,
 		"roster": roster, "team": team, "inventory": inventory, "settings": settings,
 		"last_seen": Time.get_unix_time_from_system(),
 	}
@@ -674,6 +751,12 @@ func load_game() -> void:
 	best_wave = int(parsed.get("best_wave", wave))
 	total_summons = int(parsed.get("total_summons", 0))
 	next_uid = int(parsed.get("next_uid", 1))
+	mythic_tokens = int(parsed.get("mythic_tokens", 0))
+	mythic_points = {}
+	var saved_points = parsed.get("mythic_points", {})
+	if typeof(saved_points) == TYPE_DICTIONARY:
+		for k in saved_points:
+			mythic_points[str(k)] = int(saved_points[k])
 	var saved_settings = parsed.get("settings", {})
 	if typeof(saved_settings) == TYPE_DICTIONARY:
 		settings.merge(saved_settings, true)
@@ -732,6 +815,8 @@ func _new_game() -> void:
 	best_wave = 1
 	total_summons = 0
 	pity = {}
+	mythic_tokens = 0
+	mythic_points = {}
 	roster = []
 	inventory = []
 	next_uid = 1

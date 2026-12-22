@@ -11,6 +11,13 @@ var team_panel: TeamPanel
 var summon_menu: SummonMenu
 var index_panel: IndexPanel
 var settings_panel: SettingsPanel
+var craft_panel: CraftPanel
+
+# Auto Summon
+var _auto_banner: BannerData
+var _auto_box: PanelContainer
+var _auto_label: Label
+var _auto_tally := {}
 
 var _root: Control
 var _gold_label: Label
@@ -156,6 +163,10 @@ func _ready() -> void:
 	_root.add_child(index_panel)
 	settings_panel = SettingsPanel.new()
 	_root.add_child(settings_panel)
+	craft_panel = CraftPanel.new()
+	craft_panel.hud = self
+	_root.add_child(craft_panel)
+	_build_auto_box()
 
 	summon_screen = SummonScreen.new()
 	_root.add_child(summon_screen)
@@ -181,6 +192,7 @@ func open_panel(panel_name: String) -> void:
 		"summon": summon_menu.open_panel()
 		"index": index_panel.open_panel()
 		"settings": settings_panel.open_panel()
+		"craft": craft_panel.open_panel()
 
 
 # --- Top info ---------------------------------------------------------------------
@@ -419,3 +431,70 @@ func _show_offline_popup() -> void:
 		Game.offline_gold_earned = 0
 		Sfx.play("coin")
 		flash(UIKit.GOLD, 0.4))
+
+
+# --- Auto Summon ------------------------------------------------------------------
+
+func _build_auto_box() -> void:
+	_auto_box = UIKit.panel(UIKit.BG, Color(0.45, 0.9, 0.6), 18)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_auto_box.add_child(box)
+	_auto_label = UIKit.label("", 22, Color.WHITE, 4)
+	box.add_child(_auto_label)
+	var stop := UIKit.button("Stop", Color(0.7, 0.3, 0.3), 22)
+	stop.pressed.connect(stop_auto_summon)
+	box.add_child(stop)
+	_root.add_child(_auto_box)
+	UIKit.place(_auto_box, 0.5, 0.0, 0, 200)
+	_auto_box.hide()
+
+
+## Keeps doing x10 summons on `b` until stopped, out of currency, or a Secret shows up.
+func start_auto_summon(b: BannerData) -> void:
+	if _auto_banner != null:
+		return
+	_auto_banner = b
+	_auto_tally = {"pulls": 0, "tokens": 0, "sold": 0, "rarity": [0, 0, 0, 0, 0]}
+	_auto_box.show()
+	var secret: Dictionary = {}
+	while _auto_banner == b:
+		var results := Game.summon(b, 10)
+		if results.is_empty():
+			toast("Auto Summon stopped: out of %s" % ("gold" if b.currency == 0 else "gems"))
+			break
+		for r in results:
+			_auto_tally["pulls"] += 1
+			_auto_tally["rarity"][r["data"].rarity] += 1
+			if r.get("token", false):
+				_auto_tally["tokens"] += 1
+			_auto_tally["sold"] += int(r.get("sold", 0))
+			if r["data"].rarity >= Rarity.SECRET and secret.is_empty():
+				secret = r
+		_update_auto_label()
+		Sfx.play("coin", -10.0)
+		if not secret.is_empty():
+			break
+		await get_tree().create_timer(0.2, true, false, true).timeout
+	_auto_banner = null
+	_auto_box.hide()
+	_show_auto_summary()
+	if not secret.is_empty():
+		summon_screen.play([secret], self, "SECRET PULLED!")
+
+
+func stop_auto_summon() -> void:
+	_auto_banner = null
+
+
+func _update_auto_label() -> void:
+	var r: Array = _auto_tally["rarity"]
+	_auto_label.text = "Auto Summon: %s pulls\nLegendary %d   Mythic %d   Secret %d\nMythic Tokens +%d   Auto-sold +%s gold" % [
+		UIKit.fmt(_auto_tally["pulls"]), r[2], r[3], r[4], _auto_tally["tokens"], UIKit.fmt(_auto_tally["sold"])]
+
+
+func _show_auto_summary() -> void:
+	if _auto_tally.is_empty() or _auto_tally["pulls"] == 0:
+		return
+	var r: Array = _auto_tally["rarity"]
+	toast("Auto Summon: %s pulls  |  Rare %d  Epic %d  Legendary %d  Mythic %d  Secret %d" % [UIKit.fmt(_auto_tally["pulls"]), r[0], r[1], r[2], r[3], r[4]], UIKit.GOLD)

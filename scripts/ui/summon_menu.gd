@@ -4,6 +4,7 @@ extends Modal
 
 var hud
 var _list: VBoxContainer
+var _options: HBoxContainer
 
 
 func _build() -> void:
@@ -11,9 +12,13 @@ func _build() -> void:
 	_title_label.text = title
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 14)
-	_list.custom_minimum_size = Vector2(900, 0)
+	_list.custom_minimum_size = Vector2(980, 0)
 	body.add_child(_list)
+	_options = HBoxContainer.new()
+	_options.add_theme_constant_override("separation", 10)
+	body.add_child(_options)
 	Game.currency_changed.connect(refresh)
+	Game.settings_changed.connect(refresh)
 
 
 func refresh() -> void:
@@ -22,6 +27,26 @@ func refresh() -> void:
 	clear(_list)
 	for banner in Content.banners:
 		_list.add_child(_banner_card(banner))
+	_build_options()
+
+
+func _build_options() -> void:
+	clear(_options)
+	_options.add_child(UIKit.label("Auto-sell duplicates:", 20, Color(1, 1, 1, 0.75), 2))
+	for r in [Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY, Rarity.MYTHIC]:
+		var on := Game.auto_sells(r)
+		var b := UIKit.button(("✓ " if on else "") + Rarity.name_of(r), Rarity.color_of(r) if on else Color(0.3, 0.3, 0.38), 18)
+		b.tooltip_text = "Pulls of this rarity are sold on the spot, unless it's a fighter you don't own yet."
+		b.pressed.connect(func(): Game.toggle_auto_sell(r))
+		_options.add_child(b)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_options.add_child(spacer)
+	var craft := UIKit.button("Mythic Crafting (%d tokens)" % Game.mythic_tokens, Color(0.75, 0.3, 0.7), 20)
+	craft.pressed.connect(func():
+		close_panel()
+		hud.craft_panel.open_panel())
+	_options.add_child(craft)
 
 
 func _banner_card(b: BannerData) -> Control:
@@ -51,7 +76,7 @@ func _banner_card(b: BannerData) -> Control:
 	for i in weights.size():
 		odds.append("%s %s%%" % [Rarity.NAMES[i], str(weights[i])])
 	info.add_child(UIKit.label("  ".join(odds), 16, Color(1, 1, 1, 0.55), 2))
-	info.add_child(UIKit.label("Legendary+ guaranteed in %d" % Game.pity_left(b), 18, Color(1, 1, 1, 0.7), 2))
+	info.add_child(UIKit.label("Legendary+ guaranteed in %d      Mythic pity: %s / %s" % [Game.pity_left(b), UIKit.fmt(Game.mythic_points_of(b)), UIKit.fmt(Game.MYTHIC_PITY_POINTS)], 18, Color(1, 1, 1, 0.7), 2))
 
 	var btns := VBoxContainer.new()
 	btns.add_theme_constant_override("separation", 8)
@@ -66,4 +91,12 @@ func _banner_card(b: BannerData) -> Control:
 			close_panel()
 			hud.do_summon(b, count))
 		btns.add_child(btn)
+	var auto := UIKit.button("Auto Summon", Color(0.35, 0.55, 0.45), 22)
+	auto.custom_minimum_size = Vector2(250, 0)
+	auto.tooltip_text = "Keeps doing x10 summons until you press Stop, run out, or pull a Secret."
+	auto.disabled = not Game.can_afford(b.currency, Game.summon_cost(b, 10))
+	auto.pressed.connect(func():
+		close_panel()
+		hud.start_auto_summon(b))
+	btns.add_child(auto)
 	return p
