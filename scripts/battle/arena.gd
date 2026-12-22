@@ -119,11 +119,11 @@ func _build_pillars() -> void:
 func _build_floating_rocks() -> void:
 	var rock_mat := VFX.toon(Color(0.13, 0.11, 0.2), 0.0, true, 0.05)
 	for i in 14:
-		var ang := randf() * TAU
+		# Only behind the arena and off to the far sides: the camera sits at +Z,
+		# so anything with z > -6 could float between it and the fight.
+		var ang := randf_range(PI + 0.15, TAU - 0.15)
 		var dist := randf_range(22.0, 36.0)
 		var pos := Vector3(cos(ang) * dist, randf_range(-4.0, 6.0), sin(ang) * dist - 6.0)
-		if pos.z > 4.0:
-			pos.z -= 18.0
 		var box := BoxMesh.new()
 		var s := randf_range(0.8, 2.6)
 		box.size = Vector3(s, s * randf_range(0.5, 1.0), s * randf_range(0.6, 1.2))
