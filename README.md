@@ -28,11 +28,20 @@ No branches: everyone works on `main` and pushes straight to it.
 
 **The one rule:** don't both edit the same art file (`.blend`, `.png`, `.glb`) at the same time. Git can't merge those, so one person's work would be lost. Tell each other what you're working on, or lock the file in Anchorpoint. Scripts and scenes are text, so Git can usually merge those.
 
+## Start here (creative director)
+
+1. Read `docs/CREATIVE_BRIEF.md` and fill it in. Easiest: tell your Claude "interview me to fill in the creative brief".
+2. `docs/PLAYBOOK.md` explains how to add fighters, enemies, worlds, banners, gear, traits, sounds and models. Mostly it's duplicating a file and editing it.
+3. `docs/ROADMAP.md` is the menu of what to build next.
+
+Everything in the game right now is placeholder content made to show the systems working. Rename or replace all of it.
+
 ## Controls
 
 | Key | Action |
 |---|---|
-| Mouse | Everything (summon, team, upgrades) |
+| Mouse | Everything (summon, team, gear, index, settings) |
+| 1 to 4 | Fire that slot's ultimate when charged (or click its card) |
 | F11 | Toggle fullscreen |
 | F9 | Wipe the save and start over (testing) |
 
@@ -40,7 +49,8 @@ No branches: everyone works on `main` and pushes straight to it.
 
 | Folder | What's in it |
 |---|---|
-| `data/fighters/` | One `.tres` file per fighter. Stats, rarity, colours, ability. Edit in Godot's Inspector. |
+| `data/` | All game content as `.tres` files, edited in Godot's Inspector: `fighters/`, `enemies/`, `worlds/`, `banners/`, `gear/`, `traits/`. |
+| `docs/` | Creative brief, playbook (how to add things), roadmap. |
 | `scripts/` | Game code (GDScript). |
 | `shaders/` | The anime look: `toon` (cel shading), `outline`, `glow` (bloom effects). |
 | `art/source/` | Blender working files (`.blend`). Godot ignores this folder. |

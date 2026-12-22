@@ -1,0 +1,46 @@
+# Roadmap
+
+What exists, and a menu of next steps. The creative director picks the order; Claude: suggest from here when asked "what next?", and move items to Done when finished.
+
+## Done (systems, all with placeholder content)
+- Auto-battle: 4 slots, waves, boss every 10, team wipe drops back a wave
+- Roles: Melee, Ranged, Healer. Auto abilities, crits, attack speed
+- Charged ultimates with slow-mo camera (click card or press 1-4; Auto Ult option)
+- 4 worlds with their own enemies, bosses, sky and arena colours
+- Summon banners (gold / gems), rate-ups, custom odds, per-banner pity, tier-up reveal, free skip
+- Rarity tiers: Rare, Epic, Legendary, Mythic, Secret
+- Secret / unlock-only fighters with conditions
+- Gear (weapon / armor / charm) with rarity, drops, equip, salvage
+- Trait synergies from fighter tags; awakening (stars) from duplicates
+- Index (collection book), Settings (quality, volume, fullscreen), autosave, offline gold
+- Placeholder synthesized sound effects
+
+## Next: identity (creative director)
+- [ ] Fill in `docs/CREATIVE_BRIEF.md`
+- [ ] Rename the game, rarities, worlds and fighters to fit the brief
+- [ ] First real character model in Blender → into the game
+- [ ] UI style pass (fonts, colours, panel shapes) to match the brief
+
+## Next: feel and graphics
+- [ ] Per-fighter ultimate VFX (unique colours/shapes instead of the shared beam)
+- [ ] Summon reveal in 3D: the pulled fighter appears on a pedestal with lights
+- [ ] Character portraits on cards and in the Index
+- [ ] Music per world
+- [ ] Better enemy variety (shapes, sizes, attack styles)
+- [ ] Damage types and elemental effects (burn, freeze, shock)
+
+## Next: depth
+- [ ] Enemy capture: defeated enemies have a small chance to join you
+- [ ] Mythic crafting: tokens from bosses, craft a chosen Mythic
+- [ ] Gear upgrading / reforging; gear sets with set bonuses
+- [ ] Story mode (handcrafted stages with goals) next to infinite waves
+- [ ] Daily quests and login rewards
+- [ ] Achievements that grant gems
+- [ ] Boss mechanics (shields, enrage timers, "dodge" prompts)
+
+## Later: online (big)
+- [ ] Accounts and cloud saves
+- [ ] Leaderboards (highest wave)
+- [ ] Trading (needs a server that owns inventories, to stop duplication)
+- [ ] Co-op raids
+- [ ] Steam page, demo, wishlists

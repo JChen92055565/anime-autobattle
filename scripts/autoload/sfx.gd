@@ -9,6 +9,7 @@ const VOICES := 12
 var _cache: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
+var _headless := DisplayServer.get_name() == "headless"
 
 
 func _ready() -> void:
@@ -20,6 +21,8 @@ func _ready() -> void:
 
 
 func play(sound: String, volume_db := 0.0, pitch := 1.0, pitch_jitter := 0.06) -> void:
+	if _headless:
+		return  # no audio output in headless runs (tests, checks)
 	var stream := _stream_for(sound)
 	if stream == null:
 		return
@@ -42,3 +45,11 @@ func _stream_for(sound: String) -> AudioStream:
 			break
 	_cache[sound] = stream
 	return stream
+
+
+## Stop everything on quit so no playback is left holding a sound.
+func _exit_tree() -> void:
+	for p in _players:
+		p.stop()
+		p.stream = null
+	_cache.clear()

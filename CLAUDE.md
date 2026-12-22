@@ -8,7 +8,7 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 - **Before every push:** run `powershell -ExecutionPolicy Bypass -File tools\check.ps1` (headless load + 10 s run, uses a throwaway save). Don't push red.
 - Pull right before pushing. If a binary art file conflicts, never auto-resolve: ask which version to keep.
 - Everyone uses **Godot 4.8**. A different version rewrites scene/resource files and causes noise and conflicts.
-- Dev screenshots: `godot --path . -- --test --shot=<png> [--shot-delay=N] [--summon] [--fill-team] [--open-team]`.
+- Dev screenshots (throwaway save): `godot --path . -- --test --shot=<png> [--shot-delay=N] [--fill-team] [--wave=N] [--ult] [--summon] [--panel=team|summon|index|settings]`. Godot exe: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\Godot_v4.8-stable_win64_console.exe`.
 
 ## Rules
 - **Original IP only.** No characters, names, designs or art from existing anime or games.
@@ -16,13 +16,16 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 - `.blend` files live in `art/source/` (has `.gdignore`, so Godot doesn't try to import them). Exported `.glb` go in `art/models/`.
 - Keep code friendly to a beginner reading it: short functions, `##` doc comments on anything tunable.
 
+## Creative direction
+**Zinus1234 is the creative director.** Before creative decisions (names, characters, worlds, look, tone, monetization), read `docs/CREATIVE_BRIEF.md` and follow it; if it's blank on the topic, ask instead of guessing. Current content is placeholder. `docs/PLAYBOOK.md` has recipes for adding fighters, enemies, worlds, banners, gear, traits, sounds and models. `docs/ROADMAP.md` is the idea menu; update it when something ships.
+
 ## Layout
-- `scripts/autoload/game.gd`: autoload `Game`. Gold, roster (`[{id, level}]`), team (4 roster indices, -1 empty), waves, summons + pity, save/load (`user://save.json`), offline gold.
-- `scripts/data/fighter_data.gd`: `FighterData` resource. All fighters are `.tres` in `data/fighters/`, auto-loaded.
-- `scripts/data/rarity.gd`: tiers Rare/Epic/Legendary/Mythic/Secret, odds, colours, multipliers.
-- `scripts/battle/battle.gd`: `Battle`. Spawns team + waves, targeting (front row first), boss every 10 waves, wipe drops back a wave.
-- `scripts/battle/fighter.gd`: `Fighter`. Placeholder body or `model_scene`, auto-attack, ability every N attacks, HP bar, flash, death.
-- `scripts/battle/arena.gd`: placeholder arena. `scripts/main.gd`: environment (bloom, fog, SSAO/SSIL), lights, camera + shake.
-- `scripts/vfx/vfx.gd`: static helpers: `toon()`, `glow()`, `hit_burst()`, `shockwave()`, `damage_number()`, `aura()`.
-- `scripts/ui/`: `HUD` (CanvasLayer), `SummonScreen` (orb tier-up reveal, free skip), `TeamPanel`, `UIKit` styling helpers.
-- Most of the scene is built in code from `scenes/main.tscn` (one node). Drop-in points for art: `FighterData.model_scene`, `Main.arena_model`.
+- Content is data: `.tres` files in `data/fighters|enemies|worlds|banners|gear|traits/`, auto-loaded by the `Content` autoload (`scripts/autoload/content.gd`). Data classes in `scripts/data/`.
+- `scripts/autoload/game.gd` (`Game`): gold, gems, roster `[{uid,id,level,stars,gear[3]}]`, team (4 roster uids, -1 empty), inventory `[{uid,id,rarity}]`, waves, banners + pity, awakening, gear, traits, unlocks, settings, save v2 (`user://save.json`, migrates v1).
+- `scripts/autoload/sfx.gd` (`Sfx`): `Sfx.play("name")` plays `art/audio/sfx/name.wav|ogg`, silent if missing.
+- `scripts/battle/battle.gd` (`Battle`): spawns team + world enemies, targeting, ultimates (`trigger_ultimate`), boss every 10, wipe drops a wave.
+- `scripts/battle/fighter.gd` (`Fighter`): placeholder body or `model_scene`, roles, crits, energy, ultimate, heal, HP/energy bars.
+- `scripts/battle/arena.gd`: placeholder arena, `set_colors()` per world. `scripts/main.gd`: environment, world blending, ultimate slow-mo camera, settings, dev flags.
+- `scripts/vfx/vfx.gd`: `toon()`, `glow()`, `hit_burst()`, `shockwave()`, `beam()`, `damage_number()`, `float_text()`, `aura()`.
+- `scripts/ui/`: `HUD`, `Modal` base, `SummonMenu`, `SummonScreen`, `TeamPanel`, `IndexPanel`, `SettingsPanel`, `UIKit`.
+- Prefer `set_anchors_and_offsets_preset` (plain `set_anchors_preset` on a node already in the tree keeps a zero size). Avoid `:=` on Variant values (dictionary reads, ternaries mixing types): give an explicit type.

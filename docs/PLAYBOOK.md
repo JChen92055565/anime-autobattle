@@ -1,0 +1,67 @@
+# Playbook: how to add things
+
+Recipes for the most common changes. Almost everything is **data**: a `.tres` file in `res://data/<kind>/`, editable in Godot's Inspector. A new file in the right folder is picked up automatically at startup (see `scripts/autoload/content.gd`). No code changes needed unless a recipe says so.
+
+**Easiest way to make a new one: duplicate an existing file** (FileSystem panel, right-click, Duplicate), give it a new unique `id`, then edit it in the Inspector.
+
+After any change: run `tools\check.ps1`, then commit and push.
+
+---
+
+## Fighter (`data/fighters/`)
+File name: `<rarity number>_<id>.tres` (0 Rare, 1 Epic, 2 Legendary, 3 Mythic, 4 Secret).
+- **Identity:** `id` (unique, lowercase), `display_name`, `title`, `lore`
+- **rarity**, **role** (Melee dashes in, Ranged shoots, Healer heals the most hurt ally)
+- **tags:** trait families, e.g. `["Blade", "Flame"]`. Must match a trait's `tag` to do anything.
+- **Stats:** `base_hp`, `base_atk`, `attack_interval` (seconds). Rarity multiplies these (see `rarity.gd`).
+- **Ability:** fires automatically every `ability_every` attacks, `ability_mult` × damage.
+- **Ultimate:** player-triggered. `ultimate_mult` × attack to every enemy (Healer: heals all).
+- **Obtaining:** `summonable` false = only via `unlock_type`:
+  - Reach wave (`unlock_value` = wave)
+  - Beat a boss with 3+ of a tag (`unlock_value` = count, `unlock_tag` = tag)
+  - Own N different fighters
+  - Summon N times
+  - `unlock_hint` shows in the Index while it's still locked.
+- **Look:** `body_color`, `accent_color` (placeholder body), or `model_scene` (.glb) + `model_scale` + `model_height`. `portrait` for UI later.
+
+## Enemy (`data/enemies/`)
+Same look and ability fields as a fighter, plus `hp_mult`, `atk_mult`, `gold_mult`, `size`. Strength scales with the wave automatically (`battle.gd: enemy_hp / enemy_atk`). Bosses: big `hp_mult` (7+), `size` 1.6 to 2.0, `gold_mult` 8. An enemy only appears once a world lists it.
+
+## World (`data/worlds/`)
+File name: `<start wave>_<id>.tres`. A world lasts from `start_wave` until the next world.
+- `enemies` (pool for normal waves), `boss` (every 10th wave)
+- Look: `sky_top`, `sky_horizon`, `ambient`, `fog`, `sun`, `rune`, `floor_color`. These blend in over 2.5 s when the world changes.
+- `arena_model` (.glb from Blender) replaces the placeholder arena. `music` plays while in the world.
+
+## Banner (`data/banners/`)
+- `currency` (Gold or Gems), `cost_single`, `cost_ten`, `order` in the menu, `active` to hide it.
+- `featured`: rate-up fighters; `featured_share` = chance a pull of their rarity is them.
+- `rarity_weights`: optional custom odds, exactly 5 numbers in percent `[Rare, Epic, Legendary, Mythic, Secret]`.
+- Pity (Legendary+ within 50) is tracked per banner.
+
+## Gear (`data/gear/`)
+`slot` (Weapon / Armor / Charm), `atk`, `hp`, `speed` (%), `crit` (%), `color`, `icon`. Drops roll a rarity which multiplies the stats. Drop rates: `Game.WAVE_DROP_CHANCE`; bosses always drop Epic+.
+
+## Trait (`data/traits/`)
+`tag` (matches fighter tags), `thresholds` e.g. `[2, 4]`, and per-threshold bonus arrays the same length: `atk_bonus`, `hp_bonus`, `speed_bonus`, `crit_bonus` (0.15 = +15%).
+
+## Sound (`art/audio/sfx/`)
+Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit`, `crit`, `coin`, `drop`, `level_up`, `awaken`, `ui_open`, `boss`, `ult_charge`, `ult_impact`, `summon_start`, `tier_up`, `reveal`, `reveal_big`. New sound names can be played from code with `Sfx.play("name")`.
+
+## 3D model from Blender
+1. Save the `.blend` in `art/source/` (Godot ignores this folder).
+2. File → Export → glTF 2.0, format **glTF Binary (.glb)**, into `art/models/`. Model faces Blender's Front view (numpad 1), feet at the origin, about 2 units tall.
+3. Drag the `.glb` into the fighter's / enemy's `model_scene` (or a world's `arena_model`).
+4. For the anime look, give its materials `shaders/toon.gdshader` with `shaders/outline.gdshader` as Next Pass.
+
+---
+
+## Code-level changes (ask Claude)
+- **Rename rarity tiers / change odds / add a tier:** `scripts/data/rarity.gd` (NAMES, COLORS, WEIGHTS, STAT_MULT, COST_MULT must stay the same length), plus the `@export_enum` lists in `fighter_data.gd`. Adding a tier: also add a value to every banner's custom `rarity_weights`.
+- **Balance knobs:** top of `scripts/autoload/game.gd` (costs, pity, drops, gems, stars, offline) and `scripts/battle/battle.gd` (enemy scaling, boss frequency, slots).
+- **Look of the whole scene:** `scripts/main.gd` (lighting, bloom, fog, camera), `shaders/`.
+- **New unlock condition type:** add to the `unlock_type` enum in `fighter_data.gd`, then `Game.check_unlocks()` and `Game.unlock_text()`.
+
+## Testing tricks
+- `F9` wipes the save. `1`-`4` fire ultimates. `F11` fullscreen.
+- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--panel=team|summon|index|settings`.

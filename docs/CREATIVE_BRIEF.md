@@ -1,0 +1,57 @@
+# Creative brief
+
+**Creative director: Zinus1234.** This file is the source of truth for the game's identity. Fill in the blanks (or ask Claude to interview you and fill them in). Claude: read this before making any creative decision, and never contradict it; if something here is blank, ask the creative director instead of guessing.
+
+Everything in the game right now (names, fighters, worlds, colours) is **placeholder** made to show the systems working. Rename, replace or delete any of it.
+
+## 1. Identity
+- **Working title:** Anime Legends (rename me)
+- **One-sentence pitch:**
+- **What makes it different from the Roblox anime games:**
+- **Mood / tone** (epic? funny? dark? cozy?):
+- **Reference games, anime, art you love:**
+
+## 2. Setting and story
+- **Where is this?**
+- **Why are fighters being summoned?**
+- **Who or what are the enemies?**
+- **Is there a main villain?**
+
+## 3. Look
+- **Art style** (cel-shaded 3D like now? chibi? realistic anime? pixel?):
+- **Character proportions** (chibi 2-3 heads tall, or normal anime 6-7):
+- **Colour palette:**
+- **UI style** (sleek sci-fi, fantasy parchment, neon, minimal):
+
+## 4. Rarities
+Currently: Rare, Epic, Legendary, Mythic, Secret. Odds 70 / 23 / 5.5 / 1.4 / 0.1 %.
+- **Keep these names or rename?** (e.g. Common / Elite / Legend / Mythic / Divine / Secret)
+- **Add more tiers?** (the code supports adding tiers; see PLAYBOOK)
+- **How should each tier feel when pulled?** (colours, sounds, how long the reveal builds)
+
+## 5. Roster
+Current placeholder fighters: Kaito, Mira, Bront, Suzu, Hana (Rare); Ren, Yuki (Epic); Akane, Goran, Celeste (Legendary); Seraphine, Ignis* (Mythic); Vesper, Kuroha* (Secret). *Unlock-only.
+- **Launch roster size goal:**
+- **Character list** (name, rarity, role, vibe, signature move):
+
+| Name | Rarity | Role (Melee/Ranged/Healer) | Tags (traits) | Vibe / look | Ultimate |
+|---|---|---|---|---|---|
+| | | | | | |
+
+## 6. Worlds
+Current placeholders: Sky Ruins (wave 1), Ember Wastes (20), Frozen Sanctum (40), Void Rift (60).
+| World | Starts at wave | Look | Enemies | Boss |
+|---|---|---|---|---|
+| | | | | |
+
+## 7. Traits (team synergies)
+Current: Blade, Flame, Guardian, Shrine, Light, Wind, Storm, Frost, Void.
+- **Which families of characters should exist?** (elements? factions? schools? anime-archetypes?)
+
+## 8. Monetization stance
+- Free with cosmetics? Paid up front? Gems earnable only?
+- **Hard rules** (e.g. "no paying for power", "all characters earnable"):
+
+## 9. Decisions log
+Write down big decisions here with a date so both of you (and both Claudes) stay in sync.
+- 2026-12-21: Godot 4.8, original characters only, push straight to main.
