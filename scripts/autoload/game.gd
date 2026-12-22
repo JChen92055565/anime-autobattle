@@ -336,7 +336,7 @@ func _pick_fighter(banner: BannerData, rarity: int) -> FighterData:
 
 
 func _add_to_roster(id: String) -> Dictionary:
-	var e := {"uid": _uid(), "id": id, "level": 1, "stars": 1, "gear": [-1, -1, -1]}
+	var e := {"uid": _uid(), "id": id, "level": 1, "stars": 1, "gear": [-1, -1, -1], "fav": false}
 	roster.append(e)
 	return e
 
@@ -398,7 +398,7 @@ func level_up(uid: int) -> bool:
 func awaken_fodder(e: Dictionary) -> Dictionary:
 	var best: Dictionary = {}
 	for other in roster:
-		if other["uid"] == e["uid"] or other["id"] != e["id"] or team.has(other["uid"]):
+		if other["uid"] == e["uid"] or other["id"] != e["id"] or team.has(other["uid"]) or is_fav(other):
 			continue
 		if best.is_empty() or int(other["level"]) < int(best["level"]):
 			best = other
@@ -424,8 +424,23 @@ func sell_needs_confirm(e: Dictionary) -> bool:
 	return int(e["level"]) > 1 or int(e.get("stars", 1)) > 1 or (data != null and data.rarity >= Rarity.LEGENDARY)
 
 
+## Favorites can never be sold or used up by awakening.
+func is_fav(e: Dictionary) -> bool:
+	return bool(e.get("fav", false))
+
+
+func toggle_fav(uid: int) -> void:
+	var e := entry(uid)
+	if e.is_empty():
+		return
+	e["fav"] = not is_fav(e)
+	roster_changed.emit()
+	save_game()
+
+
 func can_sell(uid: int) -> bool:
-	return roster.size() > 1 and not entry(uid).is_empty()
+	var e := entry(uid)
+	return roster.size() > 1 and not e.is_empty() and not is_fav(e)
 
 
 ## Sells a fighter for gold. Its gear goes back to the inventory. Returns the gold.
@@ -457,7 +472,7 @@ func spare_copies() -> Array:
 	var out: Array = []
 	for e in roster:
 		var data := get_data(e["id"])
-		if data == null or data.rarity > Rarity.EPIC or team.has(e["uid"]) or int(e["level"]) > 1 or int(e.get("stars", 1)) > 1:
+		if data == null or data.rarity > Rarity.EPIC or team.has(e["uid"]) or int(e["level"]) > 1 or int(e.get("stars", 1)) > 1 or is_fav(e):
 			continue
 		if not keep.has(e["id"]):
 			keep[e["id"]] = true  # keep one copy of each fighter
@@ -682,7 +697,7 @@ func load_game() -> void:
 		if typeof(raw_gear) == TYPE_ARRAY:
 			for s in mini(raw_gear.size(), 3):
 				gear_uids[s] = int(raw_gear[s])
-		roster.append({"uid": uid, "id": str(r["id"]), "level": int(r.get("level", 1)), "stars": int(r.get("stars", 1)), "gear": gear_uids})
+		roster.append({"uid": uid, "id": str(r["id"]), "level": int(r.get("level", 1)), "stars": int(r.get("stars", 1)), "gear": gear_uids, "fav": bool(r.get("fav", false))})
 		index_to_uid[i] = uid
 
 	inventory = []

@@ -129,7 +129,7 @@ func _build_roster_list() -> void:
 	if _spares_armed:
 		bulk_text = "Sure? Sell %d for %s gold" % [spares.size(), UIKit.fmt(spare_gold)]
 	var bulk := UIKit.button(bulk_text, Color(0.75, 0.3, 0.3) if _spares_armed else Color(0.5, 0.4, 0.2), 18)
-	bulk.tooltip_text = "Sells extra copies of Rare and Epic fighters that are level 1, not awakened\nand not on your team. Always keeps one of each."
+	bulk.tooltip_text = "Sells extra copies of Rare and Epic fighters that are level 1, not awakened\nand not on your team or favorited. Always keeps one of each."
 	bulk.disabled = spares.is_empty()
 	bulk.pressed.connect(func():
 		if not _spares_armed:
@@ -152,8 +152,8 @@ func _build_roster_list() -> void:
 		var data := Game.get_data(e["id"])
 		var uid: int = e["uid"]
 		var stars := int(e.get("stars", 1))
-		var text := "%s   %s  Lv%d%s    Power %s%s" % [
-			Rarity.name_of(data.rarity), data.display_name, int(e["level"]),
+		var text := "%s%s   %s  Lv%d%s    Power %s%s" % [
+			"♥ " if Game.is_fav(e) else "", Rarity.name_of(data.rarity), data.display_name, int(e["level"]),
 			("  " + "*".repeat(stars)) if stars > 1 else "",
 			UIKit.fmt(Game.power_of(e)), "    [team]" if Game.team.has(uid) else ""]
 		var b := UIKit.button(text, Rarity.color_of(data.rarity).darkened(0.1 if uid == _selected else 0.45), 20)
@@ -237,7 +237,16 @@ func _build_details() -> void:
 	var roles := ["Melee", "Ranged", "Healer"]
 
 	_details.add_child(UIKit.label("%s   %s" % [Rarity.name_of(data.rarity).to_upper(), "*".repeat(stars)], 22, color, 4))
-	_details.add_child(UIKit.label(data.display_name, 38, Color.WHITE, 8))
+	var name_row := HBoxContainer.new()
+	var name_l := UIKit.label(data.display_name, 38, Color.WHITE, 8)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_row.add_child(name_l)
+	var fav := Game.is_fav(e)
+	var fav_btn := UIKit.button("♥ Favorite" if fav else "♡ Favorite", Color(0.85, 0.3, 0.5) if fav else Color(0.35, 0.3, 0.4), 18)
+	fav_btn.tooltip_text = "Favorites can't be sold or used up by awakening."
+	fav_btn.pressed.connect(func(): Game.toggle_fav(_selected))
+	name_row.add_child(fav_btn)
+	_details.add_child(name_row)
 	_details.add_child(UIKit.label("%s   (%s)" % [data.title, " ".join(data.tags)], 18, Color(1, 1, 1, 0.65), 2))
 	_details.add_child(UIKit.label("Level %d   %s   HP %d   ATK %d" % [level, roles[data.role], int(s["hp"]), int(s["atk"])], 22))
 	_details.add_child(UIKit.label("Speed %+d%%   Crit %d%%" % [int(round(s["speed"] * 100.0)), int(round(s["crit"] * 100.0))], 20, Color(1, 1, 1, 0.75), 2))
@@ -271,7 +280,9 @@ func _build_details() -> void:
 		sell_text = "Sure? Sell %s for %s gold" % [data.display_name, UIKit.fmt(value)]
 	var sell := UIKit.button(sell_text, Color(0.8, 0.25, 0.25) if armed else Color(0.55, 0.3, 0.3), 20)
 	sell.disabled = not Game.can_sell(_selected)
-	if sell.disabled:
+	if fav:
+		sell.text = "Favorited: can't be sold"
+	elif sell.disabled:
 		sell.tooltip_text = "You can't sell your last fighter."
 	sell.pressed.connect(func():
 		if Game.sell_needs_confirm(e) and not armed:

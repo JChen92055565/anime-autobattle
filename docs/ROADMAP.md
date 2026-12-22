@@ -16,7 +16,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Placeholder synthesized sound effects
 - 32 fighters; ability styles (Strike, Cleave, Barrage, Execute, Drain), HEAVY hits, lifesteal, fighter size
 - Titanfall banner; Titan, Shadow, Beast and Iron traits
-- Battle speed 1x / 2x / 3x; selling fighters (confirm for levelled, awakened or Legendary+) and bulk "sell spare copies"
+- Battle speed 1x / 2x / 3x; selling fighters (confirm for levelled, awakened or Legendary+) and bulk "sell spare copies"; favorites (can't be sold or used for awakening)
 
 ## Next: identity (creative director)
 - [ ] Fill in `docs/CREATIVE_BRIEF.md`
