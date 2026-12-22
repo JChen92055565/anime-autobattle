@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_4us33"]
+
+[resource]
+script = ExtResource("1_4us33")
+id = "kiri"
+display_name = "Kiri"
+title = "War Drummer"
+lore = "Nobody asked for a drummer. Everybody fights harder anyway."
+rarity = 1
+role = 1
+tags = Array[String](["Storm", "Beast"])
+base_hp = 110.0
+base_atk = 9.0
+ability_name = "War Rhythm"
+ability_mult = 1.2
+ability_style = 6
+ultimate_name = "March of Ten Thousand"
+ultimate_description = "The drums get so loud the team forgets how to lose."
+ultimate_mult = 4.0
+body_color = Color(0.55, 0.3, 0.2, 1)
+accent_color = Color(1, 0.6, 0.3, 1)

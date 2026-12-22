@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_17c0y"]
+
+[resource]
+script = ExtResource("1_17c0y")
+id = "fen"
+display_name = "Fen"
+title = "Grave Lantern"
+lore = "Walks the battlefield after the fight. Some of the dead walk back with him."
+rarity = 1
+role = 1
+tags = Array[String](["Shadow", "Light"])
+base_hp = 120.0
+base_atk = 10.0
+attack_interval = 1.3
+ability_name = "Call Back"
+ability_every = 5
+ability_mult = 1.2
+ability_style = 8
+revive_hp = 0.4
+ultimate_name = "Lantern Procession"
+ultimate_description = "Every fallen friend follows the light home."
+ultimate_mult = 4.0
+body_color = Color(0.2, 0.22, 0.25, 1)
+accent_color = Color(0.5, 1, 0.8, 1)

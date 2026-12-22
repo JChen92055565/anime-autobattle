@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_5bpvi"]
+
+[resource]
+script = ExtResource("1_5bpvi")
+id = "tamo"
+display_name = "Tamo"
+title = "Paper Wall"
+lore = "Folds a paper charm for every friend. Runs out of paper a lot."
+role = 1
+tags = Array[String](["Shrine", "Guardian"])
+base_atk = 8.0
+attack_interval = 1.3
+ability_name = "Folded Ward"
+ability_mult = 1.2
+ability_style = 7
+shield_pct = 0.15
+ultimate_name = "Thousand Cranes"
+ultimate_description = "Paper cranes fold into a wall around everyone."
+ultimate_mult = 3.5
+body_color = Color(0.95, 0.93, 0.88, 1)
+accent_color = Color(0.7, 0.9, 1, 1)

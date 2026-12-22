@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_v8gc2"]
+
+[resource]
+script = ExtResource("1_v8gc2")
+id = "lirien"
+display_name = "Lirien"
+title = "Bell of Returning"
+lore = "Rings a bell that only the fallen can hear. None of them have ever ignored it."
+rarity = 3
+role = 1
+tags = Array[String](["Light", "Shrine"])
+base_hp = 170.0
+base_atk = 13.0
+ability_name = "Toll of Return"
+ability_mult = 1.2
+ability_style = 8
+revive_hp = 0.7
+revives_per_wave = 2
+ultimate_name = "The Last Bell"
+ultimate_description = "Every fallen ally hears it, and gets back up."
+body_color = Color(0.98, 0.95, 0.9, 1)
+accent_color = Color(1, 0.95, 0.6, 1)

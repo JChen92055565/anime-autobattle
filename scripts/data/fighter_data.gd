@@ -33,12 +33,24 @@ extends Resource
 ## the target's health. Drain: heals itself for the damage dealt.
 ## Taunt: forces every enemy to attack this fighter for `taunt_seconds` and
 ## restores `taunt_heal` of its max HP (its ultimate taunts too).
+## Buff: whole team gets +`buff_atk` attack and +`buff_speed` speed for `buff_seconds`.
+## Shield: whole team gets a shield worth `shield_pct` of their max HP
+##   (also at the start of every wave).
+## Revive: brings a fallen teammate back with `revive_hp` of their HP,
+##   up to `revives_per_wave` times per wave. With no one to revive it just hits.
+## Support ultimates do a stronger version (Revive's brings back everyone).
 ## Any ability with mult >= 8 is a HEAVY hit: giant numbers, shockwave, big shake.
-@export_enum("Strike", "Cleave", "Barrage", "Execute", "Drain", "Taunt") var ability_style: int = 0
+@export_enum("Strike", "Cleave", "Barrage", "Execute", "Drain", "Taunt", "Buff", "Shield", "Revive") var ability_style: int = 0
 @export var ability_hits: int = 5
 @export var taunt_seconds: float = 4.0
 ## Fraction of max HP restored when taunting (0.6 = 60%).
 @export var taunt_heal: float = 0.5
+@export var buff_atk: float = 0.25
+@export var buff_speed: float = 0.15
+@export var buff_seconds: float = 5.0
+@export var shield_pct: float = 0.2
+@export var revive_hp: float = 0.5
+@export var revives_per_wave: int = 1
 ## Passive: heals for this fraction of all damage dealt (0.1 = 10%).
 @export var lifesteal: float = 0.0
 

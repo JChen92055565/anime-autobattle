@@ -266,7 +266,10 @@ func _build_details() -> void:
 	var armor_text := "   Armor %d%%" % int(round(data.armor * 100.0)) if data.armor > 0.0 else ""
 	_details.add_child(UIKit.label("Speed %+d%%   Crit %d%%%s" % [int(round(s["speed"] * 100.0)), int(round(s["crit"] * 100.0)), armor_text], 20, Color(1, 1, 1, 0.75), 2))
 	if data.role != 2:
-		var styles := ["Strike", "Cleave (all enemies)", "Barrage x%d" % data.ability_hits, "Execute", "Drain", "Taunt %ds, heals %d%%" % [int(data.taunt_seconds), int(data.taunt_heal * 100)]]
+		var styles := ["Strike", "Cleave (all enemies)", "Barrage x%d" % data.ability_hits, "Execute", "Drain", "Taunt %ds, heals %d%%" % [int(data.taunt_seconds), int(data.taunt_heal * 100)],
+			"Team +%d%% ATK, +%d%% speed for %ds" % [int(data.buff_atk * 100), int(data.buff_speed * 100), int(data.buff_seconds)],
+			"Team shield %d%% HP" % int(data.shield_pct * 100),
+			"Revive at %d%% HP, %dx per wave" % [int(data.revive_hp * 100), data.revives_per_wave]]
 		var heavy := "  HEAVY" if data.ability_mult >= Fighter.HEAVY_MULT else ""
 		_details.add_child(UIKit.label("Ability: %s  (%s, x%s)%s" % [data.ability_name, styles[data.ability_style], str(data.ability_mult), heavy], 18, Color(1, 1, 1, 0.75), 2))
 	_details.add_child(UIKit.label("Ultimate: %s" % data.ultimate_name, 20, data.accent_color.lightened(0.3), 4))

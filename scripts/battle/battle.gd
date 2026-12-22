@@ -71,19 +71,47 @@ func _spawn_team() -> void:
 		var e = entries[slot]
 		if e == null:
 			continue
-		var data := Game.get_data(e["id"])
-		var s := Game.combat_stats(e)
-		var f := Fighter.new()
-		f.setup(data, int(e["level"]), false, s["hp"], s["atk"], self, data.size)
-		f.speed = s["speed"]
-		f.crit = s["crit"]
-		f.stars = int(e.get("stars", 1))
-		f.slot = slot
-		f.position = TEAM_SLOTS[slot]
-		f.died.connect(_on_fighter_died)
-		_units.add_child(f)
-		team.append(f)
-		team_by_slot[slot] = f
+		_spawn_member(slot, e)
+
+
+func _spawn_member(slot: int, e: Dictionary) -> Fighter:
+	var data := Game.get_data(e["id"])
+	var s := Game.combat_stats(e)
+	var f := Fighter.new()
+	f.setup(data, int(e["level"]), false, s["hp"], s["atk"], self, data.size)
+	f.speed = s["speed"]
+	f.crit = s["crit"]
+	f.stars = int(e.get("stars", 1))
+	f.slot = slot
+	f.position = TEAM_SLOTS[slot]
+	f.died.connect(_on_fighter_died)
+	_units.add_child(f)
+	team.append(f)
+	team_by_slot[slot] = f
+	return f
+
+
+## Brings one fallen team member back mid-wave with hp_pct of their HP. Returns them, or null.
+func revive_one(hp_pct: float) -> Fighter:
+	if state != State.FIGHTING:
+		return null
+	var entries := Game.team_entries()
+	for slot in Game.TEAM_SIZE:
+		var old = team_by_slot[slot]
+		if entries[slot] == null or (old != null and is_instance_valid(old) and old.alive):
+			continue
+		var kept: Array[Fighter] = []
+		for t in team:
+			if is_instance_valid(t) and t.slot != slot:
+				kept.append(t)
+		team = kept
+		if old != null and is_instance_valid(old):
+			old.queue_free()
+		var f := _spawn_member(slot, entries[slot])
+		f.hp = f.max_hp * clampf(hp_pct, 0.05, 1.0)
+		f.on_wave_start()
+		return f
+	return null
 
 
 func _revive_team() -> void:
@@ -121,6 +149,8 @@ func _start_wave() -> void:
 		for i in count:
 			_spawn_enemy(_pick_enemy(world), ENEMY_SLOTS[i], w)
 	state = State.FIGHTING
+	for f in _alive(team) + _alive(enemies):
+		f.on_wave_start()
 	wave_started.emit(w, _current_boss)
 	if _current_boss:
 		Sfx.play("boss")

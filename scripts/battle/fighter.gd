@@ -28,6 +28,15 @@ var alive := true
 ## Seconds of taunt left: while > 0, every enemy must attack this fighter.
 var taunt_left := 0.0
 var _taunt_fx: Node3D
+## Damage absorbed before HP (from Shield supports).
+var shield_hp := 0.0
+var _shield_fx: MeshInstance3D
+## Temporary team buff (from Buff supports).
+var buff_left := 0.0
+var buff_atk := 0.0
+var buff_speed := 0.0
+var _buff_fx: GPUParticles3D
+var _revives_left := 0
 ## The Battle node. Untyped to avoid a circular class reference.
 var battle
 var home_position := Vector3.ZERO
@@ -62,7 +71,7 @@ func setup(p_data: FighterData, p_level: int, p_enemy: bool, p_hp: float, p_atk:
 
 
 func attack_interval() -> float:
-	return data.attack_interval / maxf(1.0 + speed, 0.2)
+	return data.attack_interval / maxf(1.0 + speed + buff_speed, 0.2)
 
 
 func _ready() -> void:
@@ -113,6 +122,12 @@ func _process(delta: float) -> void:
 		if taunt_left <= 0.0 or not alive:
 			taunt_left = 0.0
 			_end_taunt_fx()
+	if buff_left > 0.0:
+		buff_left -= delta
+		if buff_left <= 0.0:
+			_clear_buff()
+	if _shield_fx:
+		_shield_fx.rotation.y += delta
 	if _ready_ring:
 		_ready_ring.visible = alive and ult_ready()
 		_ready_ring.rotation.y += delta * 2.0
@@ -341,7 +356,7 @@ func _ultimate_strike() -> void:
 	if battle == null:
 		return
 	var parent := get_parent()
-	var amount := atk * data.ultimate_mult
+	var amount := atk * (1.0 + buff_atk) * data.ultimate_mult
 	if data.role == 2:
 		for ally in battle.allies_of(self):
 			VFX.beam(parent, ally.position, data.accent_color)
@@ -352,8 +367,12 @@ func _ultimate_strike() -> void:
 			foe.take_damage(amount * randf_range(0.95, 1.05), true, data.accent_color, true)
 	battle.on_hit(true, is_enemy)
 	Sfx.play("ult_impact")
-	if data.ability_style == 5 and data.role != 2:
-		start_taunt()
+	if data.role != 2:
+		match data.ability_style:
+			5: start_taunt()
+			6: _buff_team(1.5)
+			7: _shield_team(2.0)
+			8: _revive_allies(99)
 
 
 # --- Combat -----------------------------------------------------------------------
@@ -369,7 +388,7 @@ func _attack(target: Fighter) -> void:
 		_heal_cast(target, is_ability)
 		return
 	var is_crit := randf() < crit
-	var dmg := atk * (data.ability_mult if is_ability else 1.0) * randf_range(0.9, 1.1) * (2.0 if is_crit else 1.0)
+	var dmg := atk * (1.0 + buff_atk) * (data.ability_mult if is_ability else 1.0) * randf_range(0.9, 1.1) * (2.0 if is_crit else 1.0)
 	if data.role == 0:
 		_melee(target, dmg, is_ability, is_crit)
 	else:
@@ -489,6 +508,15 @@ func _ability_payload(target: Fighter, dmg: float, is_crit: bool) -> void:
 		5:  # Taunt: pull every enemy onto me and patch myself up
 			_deal(target, dmg, true, is_crit, heavy)
 			start_taunt()
+		6:  # Buff the team
+			_deal(target, dmg, true, is_crit, heavy)
+			_buff_team(1.0)
+		7:  # Shield the team
+			_deal(target, dmg, true, is_crit, heavy)
+			_shield_team(1.0)
+		8:  # Revive a fallen ally, or just hit
+			if _revives_left <= 0 or _revive_allies(1) == 0:
+				_deal(target, dmg, true, is_crit, heavy)
 		_:  # Strike
 			_deal(target, dmg, true, is_crit, heavy)
 	if heavy:
@@ -540,6 +568,103 @@ func _end_taunt_fx() -> void:
 	_taunt_fx = null
 
 
+# --- Support --------------------------------------------------------------------------
+
+## Called by Battle when a wave starts.
+func on_wave_start() -> void:
+	_revives_left = data.revives_per_wave
+	if data.ability_style == 7 and data.role != 2:
+		_shield_team(1.0)
+
+
+func _log(msg: String) -> void:
+	if OS.get_cmdline_user_args().has("--log-heavy"):
+		print("%s %s at %.2fs" % [data.id, msg, Engine.get_process_frames() / 60.0])
+
+
+func _buff_team(strength: float) -> void:
+	if battle == null:
+		return
+	_log("BUFF x%.1f" % strength)
+	VFX.float_text(get_parent(), position + Vector3(0, 2.6 * body_scale, 0), "RALLY!", data.accent_color.lightened(0.4), 120)
+	VFX.shockwave(get_parent(), Vector3(position.x, 0.05, position.z), data.accent_color, 5.0)
+	for ally in battle.allies_of(self):
+		ally.receive_buff(data.buff_atk * strength, data.buff_speed * strength, data.buff_seconds * strength, data.accent_color)
+	Sfx.play("level_up", -6.0, 1.2)
+
+
+func receive_buff(p_atk: float, p_speed: float, seconds: float, color: Color) -> void:
+	buff_atk = maxf(buff_atk, p_atk)
+	buff_speed = maxf(buff_speed, p_speed)
+	buff_left = maxf(buff_left, seconds)
+	if _buff_fx == null:
+		_buff_fx = VFX.aura(color, 0.7 * body_scale)
+		add_child(_buff_fx)
+
+
+func _clear_buff() -> void:
+	buff_left = 0.0
+	buff_atk = 0.0
+	buff_speed = 0.0
+	if _buff_fx and is_instance_valid(_buff_fx):
+		_buff_fx.queue_free()
+	_buff_fx = null
+
+
+func _shield_team(strength: float) -> void:
+	if battle == null:
+		return
+	_log("SHIELD x%.1f" % strength)
+	VFX.float_text(get_parent(), position + Vector3(0, 2.6 * body_scale, 0), "SHIELDS UP!", data.accent_color.lightened(0.4), 110)
+	for ally in battle.allies_of(self):
+		ally.receive_shield(ally.max_hp * data.shield_pct * strength, data.accent_color)
+	Sfx.play("ui_open", -2.0, 0.7)
+
+
+func receive_shield(amount: float, color: Color) -> void:
+	if not alive:
+		return
+	shield_hp = maxf(shield_hp, amount)
+	if _shield_fx == null:
+		_shield_fx = MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = 0.95 * body_scale
+		s.height = 2.3 * body_scale
+		_shield_fx.mesh = s
+		_shield_fx.material_override = VFX.glow(color, 0.9, 0.18)
+		_shield_fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_shield_fx.position.y = 1.1 * body_scale
+		add_child(_shield_fx)
+
+
+func _break_shield() -> void:
+	shield_hp = 0.0
+	if _shield_fx and is_instance_valid(_shield_fx):
+		_shield_fx.queue_free()
+	_shield_fx = null
+
+
+## Brings back up to `count` fallen allies. Returns how many came back.
+func _revive_allies(count: int) -> int:
+	if battle == null or is_enemy:
+		return 0
+	var n := 0
+	while n < count:
+		var f: Fighter = battle.revive_one(data.revive_hp)
+		if f == null:
+			break
+		n += 1
+		VFX.beam(get_parent(), f.position, data.accent_color)
+		VFX.float_text(get_parent(), f.position + Vector3(0, 2.4 * f.body_scale, 0), "REVIVED!", data.accent_color.lightened(0.4), 120)
+	if n > 0:
+		_log("REVIVED %d" % n)
+		if count == 1:
+			_revives_left -= 1  # ultimates don't use up the per-wave revives
+		Sfx.play("awaken", -4.0)
+		battle.on_hit(true, false)
+	return n
+
+
 func _barrage_hit(dmg: float) -> void:
 	if not alive or battle == null:
 		return
@@ -568,6 +693,16 @@ func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge 
 	if not alive:
 		return
 	amount *= 1.0 - clampf(data.armor, 0.0, 0.9)
+	if shield_hp > 0.0:
+		var absorbed := minf(shield_hp, amount)
+		shield_hp -= absorbed
+		amount -= absorbed
+		VFX.float_text(get_parent(), position + Vector3(randf_range(-0.3, 0.3), 1.7 * body_scale, 0), str(int(round(absorbed))), Color(0.6, 0.85, 1.0), 64)
+		if shield_hp <= 0.5:
+			_break_shield()
+		if amount <= 0.0:
+			_flash()
+			return
 	hp = maxf(hp - amount, 0.0)
 	add_energy(ENERGY_PER_HIT)
 	_update_bar()
