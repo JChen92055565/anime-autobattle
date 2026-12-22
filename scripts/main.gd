@@ -35,7 +35,7 @@ func _ready() -> void:
 	_handle_dev_args()
 
 
-## Dev helper: `godot --path . -- --shot=C:/out.png [--shot-delay=4] [--summon]`
+## Dev helper: `godot --path . -- --test --shot=C:/out.png [--shot-delay=4] [--summon]`
 ## saves a screenshot and quits. --summon does a free x10 summon first.
 func _handle_dev_args() -> void:
 	var shot := ""

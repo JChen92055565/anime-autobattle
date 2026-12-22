@@ -7,7 +7,7 @@ All characters are our own. Never add characters, names or art from existing ani
 ## First-time setup (do this once)
 
 1. **Install Git:** https://git-scm.com/download/win (keep all the default options). It includes Git LFS.
-2. **Install Godot 4** (standard version, not .NET): https://godotengine.org/download
+2. **Install Godot 4.8** (standard version, not .NET). Easiest: open PowerShell and run `winget install GodotEngine.GodotEngine`. **We both need the same version**, or Godot rewrites files and we get conflicts.
 3. **Install a Git app.** Pick one:
    - **Anchorpoint** (recommended for artists): https://www.anchorpoint.app, handles LFS and file locking for you
    - **GitHub Desktop**: https://desktop.github.com
@@ -16,10 +16,15 @@ All characters are our own. Never add characters, names or art from existing ani
 
 ## Everyday workflow
 
+No branches: everyone works on `main` and pushes straight to it.
+
 1. **Pull** before you start working (get your partner's changes).
 2. Work.
-3. **Commit** with a short message saying what you did ("Add Akane model", "Faster summon animation").
-4. **Push** so your partner gets it.
+3. **Check it still runs:** close Godot, then in PowerShell, in the project folder:
+   `powershell -ExecutionPolicy Bypass -File tools\check.ps1`
+   Green means good. Red means something's broken: fix it (or ask AI) before pushing.
+4. **Commit** with a short message saying what you did ("Add Akane model", "Faster summon animation").
+5. **Pull again, then push** so your partner gets it.
 
 **The one rule:** don't both edit the same art file (`.blend`, `.png`, `.glb`) at the same time. Git can't merge those, so one person's work would be lost. Tell each other what you're working on, or lock the file in Anchorpoint. Scripts and scenes are text, so Git can usually merge those.
 

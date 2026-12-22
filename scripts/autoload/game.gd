@@ -40,10 +40,15 @@ var offline_gold_earned: int = 0
 var offline_seconds: int = 0
 
 var _save_timer: Timer
+## Real save, or a throwaway one when the game is started with `-- --test`.
+var _save_path := SAVE_PATH
 
 
 func _ready() -> void:
 	randomize()
+	if OS.get_cmdline_user_args().has("--test"):
+		_save_path = "user://save_test.json"
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
 	_load_fighter_db()
 	load_game()
 	_save_timer = Timer.new()
@@ -263,16 +268,16 @@ func save_game() -> void:
 		"team": team,
 		"last_seen": Time.get_unix_time_from_system(),
 	}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(_save_path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data, "\t"))
 
 
 func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	if not FileAccess.file_exists(_save_path):
 		_new_game()
 		return
-	var text := FileAccess.get_file_as_string(SAVE_PATH)
+	var text := FileAccess.get_file_as_string(_save_path)
 	var parsed = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_warning("Save file unreadable, starting fresh.")
@@ -326,7 +331,7 @@ func _apply_offline_earnings(last_seen: float) -> void:
 
 ## Wipes the save (F9 in game). Dev helper.
 func reset_save() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
 	offline_gold_earned = 0
 	_new_game()
 	gold_changed.emit(gold)
