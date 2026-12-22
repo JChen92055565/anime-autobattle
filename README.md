@@ -50,7 +50,7 @@ Everything in the game right now is placeholder content made to show the systems
 
 | Folder | What's in it |
 |---|---|
-| `data/` | All game content as `.tres` files, edited in Godot's Inspector: `fighters/`, `enemies/`, `worlds/`, `banners/`, `gear/`, `traits/`. |
+| `data/` | All game content as `.tres` files, edited in Godot's Inspector: `fighters/`, `enemies/`, `worlds/`, `banners/`, `gear/`, `traits/`, `achievements/`, `daily_rewards/`, `quests/`, `codes/`. |
 | `docs/` | Creative brief, playbook (how to add things), roadmap. |
 | `scripts/` | Game code (GDScript). |
 | `shaders/` | The anime look: `toon` (cel shading), `outline`, `glow` (bloom effects). |

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AchievementData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "awakened"
+display_name = "Star Maker"
+description = "Total awakenings: %s"
+counter = "fighters_awakened"
+goals = Array[int]([1, 5, 20])
+gems = Array[int]([10, 20, 40])
+order = 5

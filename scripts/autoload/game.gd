@@ -370,6 +370,7 @@ func summon(banner: BannerData, count: int) -> Array:
 	if sold_gold > 0:
 		add_gold(sold_gold)
 	total_summons += count
+	Rewards.queue_update()
 	_auto_fill_team()
 	roster_changed.emit()
 	check_unlocks()
@@ -441,6 +442,7 @@ func _pick_fighter(banner: BannerData, rarity: int) -> FighterData:
 func _add_to_roster(id: String) -> Dictionary:
 	var e := {"uid": _uid(), "id": id, "level": 1, "stars": 1, "gear": [-1, -1, -1], "fav": false}
 	roster.append(e)
+	Rewards.queue_update()
 	return e
 
 
@@ -490,6 +492,7 @@ func level_up(uid: int) -> bool:
 	if e.is_empty() or not spend(0, level_up_cost(e)):
 		return false
 	e["level"] = int(e["level"]) + 1
+	Rewards.count("levels_gained")
 	roster_changed.emit()
 	if team.has(uid):
 		team_changed.emit()
@@ -609,6 +612,7 @@ func awaken(uid: int) -> bool:
 		return false
 	roster.erase(fodder)  # its gear simply becomes unequipped
 	e["stars"] = int(e.get("stars", 1)) + 1
+	Rewards.count("fighters_awakened")
 	roster_changed.emit()
 	if team.has(uid):
 		team_changed.emit()
@@ -624,6 +628,7 @@ func roll_gear(min_rarity := 0) -> Dictionary:
 	var g: GearData = Content.gear.values().pick_random()
 	var it := {"uid": _uid(), "id": g.id, "rarity": maxi(min_rarity, Rarity.roll())}
 	inventory.append(it)
+	Rewards.count("gear_found")
 	inventory_changed.emit()
 	gear_dropped.emit(it)
 	return it
@@ -694,12 +699,14 @@ func wave_gold(w: int, enemy_count: int, boss: bool) -> int:
 func on_wave_cleared(reward: int, boss: bool) -> void:
 	add_gold(reward)
 	if boss:
+		Rewards.count("bosses_beaten")
 		add_gems(BOSS_GEMS + int(wave / 5.0))
 		roll_gear(Rarity.EPIC)
 	elif randf() < WAVE_DROP_CHANCE:
 		roll_gear()
 	wave += 1
 	best_wave = maxi(best_wave, wave)
+	Rewards.count("waves_cleared")
 	wave_changed.emit(wave)
 	check_unlocks(boss)
 
@@ -755,6 +762,7 @@ func save_game() -> void:
 		"total_summons": total_summons, "pity": pity, "next_uid": next_uid,
 		"mythic_tokens": mythic_tokens, "secret_tokens": secret_tokens, "mythic_points": mythic_points,
 		"roster": roster, "team": team, "inventory": inventory, "settings": settings,
+		"rewards": Rewards.to_save(),
 		"last_seen": Time.get_unix_time_from_system(),
 	}
 	var f := FileAccess.open(_save_path, FileAccess.WRITE)
@@ -833,6 +841,7 @@ func load_game() -> void:
 	if roster.is_empty():
 		_new_game()
 		return
+	Rewards.load_save(parsed.get("rewards", null))
 	_apply_offline_earnings(float(parsed.get("last_seen", 0.0)))
 
 
@@ -852,7 +861,15 @@ func _new_game() -> void:
 	team = [-1, -1, -1, -1]
 	var starter_id := STARTER_ID if Content.fighters.has(STARTER_ID) else str(Content.fighters.keys()[0])
 	team[0] = _add_to_roster(starter_id)["uid"]
+	Rewards.load_save(null)
 	save_game()
+
+
+## Gold from one normal wave at the player's best wave. Used for offline gold and gifts.
+func farm_wave_gold() -> int:
+	var farm_wave := maxi(1, best_wave - 1)
+	var enemies := clampi(1 + int(farm_wave / 3.0), 1, 4)
+	return wave_gold(farm_wave, enemies, false)
 
 
 func _apply_offline_earnings(last_seen: float) -> void:
@@ -862,9 +879,7 @@ func _apply_offline_earnings(last_seen: float) -> void:
 	if away < 60.0:
 		return
 	offline_seconds = int(minf(away, OFFLINE_CAP_SECONDS))
-	var farm_wave := maxi(1, best_wave - 1)
-	var enemies := clampi(1 + int(farm_wave / 3.0), 1, 4)
-	var per_second := float(wave_gold(farm_wave, enemies, false)) / SECONDS_PER_WAVE
+	var per_second := float(farm_wave_gold()) / SECONDS_PER_WAVE
 	offline_gold_earned = int(per_second * offline_seconds * OFFLINE_RATE)
 	gold += offline_gold_earned
 

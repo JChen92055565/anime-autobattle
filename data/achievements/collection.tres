@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AchievementData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "collection"
+display_name = "Collector"
+description = "Own %s different fighters"
+counter = "unique_fighters"
+goals = Array[int]([5, 15, 25, 40])
+gems = Array[int]([10, 20, 40, 80])
+order = 4

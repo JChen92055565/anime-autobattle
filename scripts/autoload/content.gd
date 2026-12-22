@@ -8,6 +8,10 @@ const WORLD_DIR := "res://data/worlds"
 const BANNER_DIR := "res://data/banners"
 const GEAR_DIR := "res://data/gear"
 const TRAIT_DIR := "res://data/traits"
+const ACHIEVEMENT_DIR := "res://data/achievements"
+const DAILY_REWARD_DIR := "res://data/daily_rewards"
+const QUEST_DIR := "res://data/quests"
+const CODE_DIR := "res://data/codes"
 
 var fighters: Dictionary = {}  # id -> FighterData
 var enemies: Dictionary = {}   # id -> EnemyData
@@ -15,6 +19,10 @@ var worlds: Array = []         # WorldData, sorted by start_wave
 var banners: Array = []        # BannerData (active only), sorted by order
 var gear: Dictionary = {}      # id -> GearData
 var traits: Dictionary = {}    # tag -> TraitData
+var achievements: Array = []   # AchievementData, sorted by order
+var daily_rewards: Array = []  # DailyRewardData, sorted by day
+var quests: Dictionary = {}    # id -> QuestData
+var codes: Array = []          # CodeData
 
 
 func _ready() -> void:
@@ -32,6 +40,12 @@ func reload() -> void:
 	traits.clear()
 	for t in _load_dir(TRAIT_DIR):
 		traits[t.tag] = t
+	achievements = _load_dir(ACHIEVEMENT_DIR)
+	achievements.sort_custom(func(a, b): return a.order < b.order)
+	daily_rewards = _load_dir(DAILY_REWARD_DIR)
+	daily_rewards.sort_custom(func(a, b): return a.day < b.day)
+	quests = _by_id(_load_dir(QUEST_DIR))
+	codes = _load_dir(CODE_DIR)
 	if fighters.is_empty():
 		push_error("No fighters found in %s" % FIGHTER_DIR)
 	if worlds.is_empty():

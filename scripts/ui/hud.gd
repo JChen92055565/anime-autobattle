@@ -13,6 +13,8 @@ var index_panel: IndexPanel
 var settings_panel: SettingsPanel
 var craft_panel: CraftPanel
 var stats_panel: StatsPanel
+var achievements_panel: AchievementsPanel
+var daily_panel: DailyPanel
 
 # Auto Summon
 var _auto_banner: BannerData
@@ -35,6 +37,8 @@ var _team_strip: HBoxContainer
 var _team_cards: Array = []
 var _auto_btn: Button
 var _speed_btn: Button
+var _daily_btn: Button
+var _achievements_btn: Button
 var _banner_tween: Tween
 var _ability_tween: Tween
 var _ult_tween: Tween
@@ -57,6 +61,9 @@ func setup(p_main, p_battle: Battle) -> void:
 	Game.settings_changed.connect(_refresh_auto)
 	Game.gear_dropped.connect(_on_gear_dropped)
 	Game.fighter_unlocked.connect(_on_fighter_unlocked)
+	Rewards.changed.connect(_refresh_badges)
+	Rewards.goal_reached.connect(func(text): toast(text, UIKit.GOLD))
+	_refresh_badges()
 	_refresh_top()
 	_refresh_team()
 	_refresh_auto()
@@ -140,6 +147,15 @@ func _ready() -> void:
 	_speed_btn.pressed.connect(_cycle_speed)
 	var toggles := HBoxContainer.new()
 	toggles.add_theme_constant_override("separation", 10)
+	var goals := HBoxContainer.new()
+	goals.add_theme_constant_override("separation", 10)
+	_daily_btn = UIKit.button("", Color(0.75, 0.55, 0.2), 20)
+	_achievements_btn = UIKit.button("", Color(0.75, 0.55, 0.2), 20)
+	_daily_btn.pressed.connect(func(): daily_panel.open_panel())
+	_achievements_btn.pressed.connect(func(): achievements_panel.open_panel())
+	goals.add_child(_daily_btn)
+	goals.add_child(_achievements_btn)
+	buttons.add_child(goals)
 	buttons.add_child(summon_btn)
 	buttons.add_child(team_btn)
 	buttons.add_child(row)
@@ -173,6 +189,11 @@ func _ready() -> void:
 	craft_panel = CraftPanel.new()
 	craft_panel.hud = self
 	_root.add_child(craft_panel)
+	achievements_panel = AchievementsPanel.new()
+	_root.add_child(achievements_panel)
+	daily_panel = DailyPanel.new()
+	daily_panel.hud = self
+	_root.add_child(daily_panel)
 	_build_auto_box()
 
 	summon_screen = SummonScreen.new()
@@ -192,7 +213,7 @@ func _process(delta: float) -> void:
 	_update_team_cards()
 
 
-## Opens a panel by name (used by dev flags): team, summon, index, settings.
+## Opens a panel by name (used by dev flags).
 func open_panel(panel_name: String) -> void:
 	match panel_name:
 		"team": team_panel.open(0)
@@ -200,6 +221,8 @@ func open_panel(panel_name: String) -> void:
 		"index": index_panel.open_panel()
 		"settings": settings_panel.open_panel()
 		"craft": craft_panel.open_panel()
+		"daily": daily_panel.open_panel()
+		"achievements": achievements_panel.open_panel()
 
 
 # --- Top info ---------------------------------------------------------------------
@@ -230,6 +253,17 @@ func _refresh_auto() -> void:
 	var on: bool = Game.settings.get("auto_ult", false)
 	_auto_btn.text = "Auto Ult: %s" % ("ON" if on else "OFF")
 	_speed_btn.text = "Speed %dx" % int(Game.settings.get("speed", 1))
+
+
+## Shows how many rewards are waiting, and dims the buttons when there are none.
+func _refresh_badges() -> void:
+	_set_badge(_daily_btn, "Daily", Rewards.dailies_ready())
+	_set_badge(_achievements_btn, "Achievements", Rewards.achievements_ready())
+
+
+func _set_badge(b: Button, text: String, waiting: int) -> void:
+	b.text = "%s (%d)" % [text, waiting] if waiting > 0 else text
+	b.modulate = Color.WHITE if waiting > 0 else Color(0.75, 0.75, 0.8)
 
 
 func _cycle_speed() -> void:

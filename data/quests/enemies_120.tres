@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "enemies_120"
+description = "Defeat %s enemies"
+counter = "enemies_defeated"
+goal = 120
+gems = 5

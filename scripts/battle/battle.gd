@@ -240,6 +240,7 @@ func trigger_ultimate(f: Fighter) -> bool:
 		return false
 	ultimate_started.emit(f)
 	f.ultimate()
+	Rewards.count("ultimates_used")
 	return true
 
 
@@ -254,6 +255,7 @@ func _on_fighter_died(f: Fighter) -> void:
 		return
 	if f.is_enemy:
 		_wave_gold += f.gold_value
+		Rewards.count("enemies_defeated")
 		VFX.float_text(_units, f.position + Vector3(0, 2.6 * f.body_scale, 0), "+%d gold" % f.gold_value, Color(1.0, 0.85, 0.3), 64)
 		Sfx.play("coin", -6.0)
 		if _alive(enemies).is_empty():

@@ -26,6 +26,10 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Blender pipeline: imported .glb models get anime shading automatically (material name tricks), and play idle/attack/ability/ultimate/hit/death animations by name
 - Original-style summoning: Mythic pity points (5,000), Mythic Tokens from maxed Mythics, Mythic Crafting (10 tokens = any Mythic), Auto Summon, Auto-sell duplicates by rarity
 - Battle Stats panel: damage dealt, taken, healed and shielded per team member, for this wave or since the team changed
+- Achievements: 10 goals in tiers (36 claims, 950 gems in total); older saves get credit where it can be worked out
+- Daily rewards: 7-day calendar (70 gems a week); missing a day pauses it
+- Daily quests: 3 a day from a pool of 11, plus a bonus (20 gems a day)
+- Codes: typed in Settings, once per save. Placeholders: `WELCOME`, `FIRSTSUMMONS`
 
 ## Next: identity (creative director)
 - [ ] Fill in `docs/CREATIVE_BRIEF.md`
@@ -47,8 +51,6 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - [ ] Levels scale linearly while costs and enemies scale exponentially: consider % growth, milestones or prestige
 - [ ] Gear upgrading / reforging; gear sets with set bonuses
 - [ ] Story mode (handcrafted stages with goals) next to infinite waves
-- [ ] Daily quests and login rewards
-- [ ] Achievements that grant gems
 - [ ] Boss mechanics (shields, enrage timers, "dodge" prompts)
 
 ## Later: online (big)

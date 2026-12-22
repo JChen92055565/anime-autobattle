@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DailyRewardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/daily_reward_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+day = 4
+gems = 10
+gold_waves = 0
+gear_rarity = -1

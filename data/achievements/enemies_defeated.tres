@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AchievementData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "enemies_defeated"
+display_name = "Monster Hunter"
+description = "Defeat %s enemies"
+counter = "enemies_defeated"
+goals = Array[int]([100, 1000, 5000, 20000])
+gems = Array[int]([5, 15, 30, 50])
+order = 2

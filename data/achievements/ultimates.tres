@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AchievementData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ultimates"
+display_name = "Showstopper"
+description = "Use %s ultimates"
+counter = "ultimates_used"
+goals = Array[int]([10, 100, 1000])
+gems = Array[int]([5, 10, 25])
+order = 8

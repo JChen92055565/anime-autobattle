@@ -8,7 +8,7 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 - **Before every push:** run `powershell -ExecutionPolicy Bypass -File tools\check.ps1` (headless load + 10 s run, uses a throwaway save). Don't push red.
 - Pull right before pushing. If a binary art file conflicts, never auto-resolve: ask which version to keep.
 - Everyone uses **Godot 4.8**. A different version rewrites scene/resource files and causes noise and conflicts.
-- Dev screenshots (throwaway save): `godot --path . -- --test --shot=<png> [--shot-delay=N] [--fill-team] [--team=id,id,..] [--wave=N] [--ult] [--shot-on-heavy] [--shot-on-taunt] [--log-heavy] [--keep] [--summon] [--panel=team|summon|index|settings|craft]`. Godot exe: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\Godot_v4.8-stable_win64_console.exe`.
+- Dev screenshots (throwaway save): `godot --path . -- --test --shot=<png> [--shot-delay=N] [--fill-team] [--team=id,id,..] [--wave=N] [--ult] [--shot-on-heavy] [--shot-on-taunt] [--log-heavy] [--keep] [--summon] [--panel=team|summon|index|settings|craft|daily|achievements]`. Godot exe: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\Godot_v4.8-stable_win64_console.exe`.
 
 ## Rules
 - **Original IP only.** No characters, names, designs or art from existing anime or games.
@@ -20,13 +20,14 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 **Zinus1234 is the creative director.** Before creative decisions (names, characters, worlds, look, tone, monetization), read `docs/CREATIVE_BRIEF.md` and follow it; if it's blank on the topic, ask instead of guessing. Current content is placeholder. `docs/PLAYBOOK.md` has recipes for adding fighters, enemies, worlds, banners, gear, traits, sounds and models. `docs/ROADMAP.md` is the idea menu; update it when something ships. `docs/BLENDER_EXPORT.md` is the Blender pipeline (imported models are auto-toonified by `ModelKit`, animations played by name in `Fighter.play_anim`).
 
 ## Layout
-- Content is data: `.tres` files in `data/fighters|enemies|worlds|banners|gear|traits/`, auto-loaded by the `Content` autoload (`scripts/autoload/content.gd`). Data classes in `scripts/data/`.
+- Content is data: `.tres` files in `data/fighters|enemies|worlds|banners|gear|traits|achievements|daily_rewards|quests|codes/`, auto-loaded by the `Content` autoload (`scripts/autoload/content.gd`). Data classes in `scripts/data/`.
 - `scripts/autoload/game.gd` (`Game`): gold, gems, roster `[{uid,id,level,stars,gear[3]}]`, team (4 roster uids, -1 empty), inventory `[{uid,id,rarity}]`, waves, banners + pity, awakening, gear, traits, unlocks, settings, save v2 (`user://save.json`, migrates v1).
+- `scripts/autoload/rewards.gd` (`Rewards`): lifetime counters (`Rewards.count("name")`), achievements, daily rewards, daily quests, codes. Saved by `Game` under `"rewards"`. Loads before `Game`, so its data arrives through `load_save()`.
 - `scripts/autoload/sfx.gd` (`Sfx`): `Sfx.play("name")` plays `art/audio/sfx/name.wav|ogg`, silent if missing.
 - `scripts/battle/battle.gd` (`Battle`): spawns team + world enemies, targeting, ultimates (`trigger_ultimate`), boss every 10, wipe drops a wave.
 - `scripts/battle/battle_stats.gd` (`BattleStats`, at `battle.stats`): per-uid dealt / taken / healed / shielded. New damage or healing must pass the source's `uid` to `take_damage()` / `heal()` so it is counted.
 - `scripts/battle/fighter.gd` (`Fighter`): placeholder body or `model_scene`, roles, crits, energy, ultimate, heal, HP/energy bars.
 - `scripts/battle/arena.gd`: placeholder arena, `set_colors()` per world. `scripts/main.gd`: environment, world blending, ultimate slow-mo camera, settings, dev flags.
 - `scripts/vfx/vfx.gd`: `toon()`, `glow()`, `hit_burst()`, `shockwave()`, `beam()`, `damage_number()`, `float_text()`, `aura()`.
-- `scripts/ui/`: `HUD`, `Modal` base, `SummonMenu`, `SummonScreen`, `TeamPanel`, `IndexPanel`, `SettingsPanel`, `UIKit`.
+- `scripts/ui/`: `HUD`, `Modal` base, `SummonMenu`, `SummonScreen`, `TeamPanel`, `IndexPanel`, `SettingsPanel` (also codes), `StatsPanel`, `AchievementsPanel`, `DailyPanel`, `GoalRow`, `UIKit`.
 - Prefer `set_anchors_and_offsets_preset` (plain `set_anchors_preset` on a node already in the tree keeps a zero size). Avoid `:=` on Variant values (dictionary reads, ternaries mixing types): give an explicit type.

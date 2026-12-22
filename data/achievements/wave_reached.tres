@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AchievementData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wave_reached"
+display_name = "Wave Climber"
+description = "Reach wave %s"
+counter = "best_wave"
+goals = Array[int]([10, 25, 50, 75, 100])
+gems = Array[int]([10, 20, 40, 60, 100])
+order = 0

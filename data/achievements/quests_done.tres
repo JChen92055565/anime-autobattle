@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AchievementData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "quests_done"
+display_name = "Daily Hero"
+description = "Finish %s daily quests"
+counter = "quests_done"
+goals = Array[int]([3, 30, 100])
+gems = Array[int]([5, 20, 50])
+order = 9

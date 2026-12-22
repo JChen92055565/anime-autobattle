@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AchievementData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/achievement_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gear_found"
+display_name = "Treasure Finder"
+description = "Find %s pieces of gear"
+counter = "gear_found"
+goals = Array[int]([5, 25, 100])
+gems = Array[int]([5, 10, 20])
+order = 7
