@@ -59,6 +59,10 @@ var _action_tween: Tween
 var _flash_tween: Tween
 ## Animations from an imported model (empty names = the model doesn't have that one).
 var _anim: AnimationPlayer
+# Placeholder (chibi) body parts.
+var _eyes: Array = []
+var _weapon_pivot: Node3D
+var _blink_in := 3.0
 var _anim_names := {}
 
 
@@ -83,8 +87,10 @@ func _ready() -> void:
 	_cooldown = randf_range(0.3, attack_interval())
 	_body = Node3D.new()
 	add_child(_body)
-	# Face the other side: team looks toward +X, enemies toward -X.
-	_body.rotation.y = PI / 2.0 if is_enemy else -PI / 2.0
+	# Face the other side (team toward +X, enemies toward -X), turned partly
+	# toward the camera so faces show: a three-quarter view.
+	var turn := deg_to_rad(40.0)
+	_body.rotation.y = (PI / 2.0 + turn) if is_enemy else -(PI / 2.0 + turn)
 	_visual = Node3D.new()
 	_visual.scale = Vector3.ONE * body_scale
 	_body.add_child(_visual)
@@ -120,6 +126,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_face_bar_to_camera()
+	_update_blink(delta)
 	if taunt_left > 0.0:
 		taunt_left -= delta
 		if _taunt_fx:
@@ -156,84 +163,41 @@ func _process(delta: float) -> void:
 
 # --- Look -------------------------------------------------------------------------
 
-func _add_part(mesh: Mesh, mat: Material, pos: Vector3, rot_deg := Vector3.ZERO) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	mi.rotation_degrees = rot_deg
-	_visual.add_child(mi)
-	_flash_meshes.append(mi)
-	return mi
-
-
 func _build_placeholder() -> void:
-	var body_mat := VFX.toon(data.body_color)
-	var skin_mat := VFX.toon(Color(1.0, 0.86, 0.76))
-	var accent_emit := 1.5 if data.rarity >= Rarity.LEGENDARY else 0.6
-	var accent_mat := VFX.toon(data.accent_color, accent_emit)
-	var hair_mat := VFX.toon(data.accent_color.darkened(0.25), 0.2)
+	var parts := Chibi.build(_visual, data, is_enemy, is_heavy())
+	_flash_meshes.append_array(parts["meshes"])
+	_eyes = parts["eyes"]
+	_weapon_pivot = parts["weapon_pivot"]
+	_blink_in = randf_range(1.0, 4.0)
 
-	var torso := CapsuleMesh.new()
-	torso.radius = 0.3
-	torso.height = 1.05
-	_add_part(torso, body_mat, Vector3(0, 0.72, 0))
 
-	var head := SphereMesh.new()
-	head.radius = 0.25
-	head.height = 0.5
-	_add_part(head, skin_mat, Vector3(0, 1.5, 0))
+## Placeholder bodies: blink now and then.
+func _update_blink(delta: float) -> void:
+	if _eyes.is_empty():
+		return
+	_blink_in -= delta
+	if _blink_in <= 0.0:
+		_blink_in = randf_range(2.0, 5.0)
+		for e in _eyes:
+			var t := create_tween()
+			t.tween_property(e, "scale:y", 0.1, 0.05)
+			t.tween_property(e, "scale:y", 1.0, 0.08)
 
-	# Spiky anime hair: a few cones around the top of the head.
-	var spikes := [
-		[Vector3(0, 1.72, 0.05), Vector3(-20, 0, 0)],
-		[Vector3(0.13, 1.68, 0.02), Vector3(-10, 0, -35)],
-		[Vector3(-0.13, 1.68, 0.02), Vector3(-10, 0, 35)],
-		[Vector3(0, 1.62, 0.18), Vector3(-70, 0, 0)],
-		[Vector3(0.08, 1.7, -0.1), Vector3(25, 0, -20)],
-	]
-	for s in spikes:
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.11
-		cone.height = 0.32
-		cone.radial_segments = 8
-		_add_part(cone, hair_mat, s[0], s[1])
 
-	# Scarf / collar in the accent colour.
-	var collar := TorusMesh.new()
-	collar.inner_radius = 0.16
-	collar.outer_radius = 0.27
-	_add_part(collar, accent_mat, Vector3(0, 1.22, 0))
-
-	match data.role:
-		0:
-			# Melee: a glowing blade held out in front (forward is -Z).
-			var blade := BoxMesh.new()
-			blade.size = Vector3(0.07, 1.0, 0.03)
-			_add_part(blade, VFX.toon(data.accent_color, 2.0, true, 0.012), Vector3(0.42, 0.95, -0.28), Vector3(-35, 0, -10))
-			var hilt := BoxMesh.new()
-			hilt.size = Vector3(0.22, 0.05, 0.08)
-			_add_part(hilt, body_mat, Vector3(0.42, 0.55, -0.02), Vector3(-35, 0, -10))
-		1:
-			# Ranged: a floating orb beside the shoulder.
-			var orb := SphereMesh.new()
-			orb.radius = 0.14
-			orb.height = 0.28
-			var orb_mi := _add_part(orb, VFX.glow(data.accent_color, 3.0), Vector3(0.48, 1.25, -0.2))
-			_flash_meshes.erase(orb_mi)
-		2:
-			# Healer: a staff topped with a glowing ring.
-			var staff := CylinderMesh.new()
-			staff.top_radius = 0.025
-			staff.bottom_radius = 0.025
-			staff.height = 1.5
-			_add_part(staff, body_mat, Vector3(0.45, 0.85, -0.1))
-			var ring := TorusMesh.new()
-			ring.inner_radius = 0.1
-			ring.outer_radius = 0.14
-			var ring_mi := _add_part(ring, VFX.glow(data.accent_color, 3.0), Vector3(0.45, 1.66, -0.1), Vector3(90, 0, 0))
-			_flash_meshes.erase(ring_mi)
+## Placeholder bodies: swing the weapon arm (models play their own animation instead).
+func _swing(big: bool) -> void:
+	if _weapon_pivot == null:
+		return
+	var rest := -30.0
+	var t := create_tween()
+	if data.role == 0:
+		t.tween_property(_weapon_pivot, "rotation_degrees:x", -150.0 if big else -120.0, 0.1).set_ease(Tween.EASE_OUT)
+		t.tween_property(_weapon_pivot, "rotation_degrees:x", 40.0, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_property(_weapon_pivot, "rotation_degrees:x", rest, 0.25)
+	else:
+		t.tween_property(_weapon_pivot, "rotation_degrees:x", -85.0, 0.08).set_ease(Tween.EASE_OUT)
+		t.tween_interval(0.12)
+		t.tween_property(_weapon_pivot, "rotation_degrees:x", rest, 0.25)
 
 
 func _build_ready_ring() -> void:
@@ -342,7 +306,8 @@ func ultimate() -> void:
 	_ulting = true
 	_busy = true
 	_update_bar()
-	play_anim("ultimate")
+	if not play_anim("ultimate"):
+		_swing(true)
 	if _action_tween:
 		_action_tween.kill()
 	position = home_position
@@ -389,7 +354,8 @@ func _attack(target: Fighter) -> void:
 	_attack_count += 1
 	add_energy(ENERGY_PER_ATTACK)
 	var is_ability := data.ability_every > 0 and _attack_count % data.ability_every == 0
-	play_anim("ability" if is_ability else "attack")
+	if not play_anim("ability" if is_ability else "attack"):
+		_swing(is_ability)
 	if is_ability:
 		battle.announce_ability(self)
 	if data.role == 2:

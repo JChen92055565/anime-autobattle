@@ -25,7 +25,7 @@ File name: `<rarity number>_<id>.tres` (0 Rare, 1 Epic, 2 Legendary, 3 Mythic, 4
   - Own N different fighters
   - Summon N times
   - `unlock_hint` shows in the Index while it's still locked.
-- **Look:** `size` (1.0 normal, ~1.3 to 1.5 for titans), `body_color`, `accent_color` (placeholder body), or `model_scene` (.glb) + `model_scale` + `model_height`. `portrait` for UI later.
+- **Look:** `size` (1.0 normal, ~1.3 to 1.5 for titans), `body_color`, `accent_color` (placeholder body), or `model_scene` (.glb) + `model_scale` + `model_height`. Without a model, the fighter gets a chibi placeholder built from its data: colours from `body_color` / `accent_color`, hair style from its id, weapon from role, tags and ability style (Titan/heavy = hammer, Blade = sword, Archer = bow, Beast = ears and claws, Guardian/Iron = shoulder pads, Taunt = tower shield, Buff = banner, Revive = lantern), cape for Legendary+, halo for Mythic+. Code: `scripts/vfx/chibi.gd`. `portrait` for UI later.
 
 ## Enemy (`data/enemies/`)
 Same look and ability fields as a fighter, plus `hp_mult`, `atk_mult`, `gold_mult`, `size`. Strength scales with the wave automatically (`battle.gd: enemy_hp / enemy_atk`). Bosses: big `hp_mult` (7+), `size` 1.6 to 2.0, `gold_mult` 8. An enemy only appears once a world lists it.
