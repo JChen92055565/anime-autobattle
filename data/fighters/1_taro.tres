@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_o6epk"]
+
+[resource]
+script = ExtResource("1_o6epk")
+id = "taro"
+display_name = "Taro Ironhide"
+title = "The Anvil"
+lore = "Was a blacksmith until he realised he could just hit things directly."
+rarity = 1
+tags = Array[String](["Titan", "Iron"])
+base_hp = 220.0
+base_atk = 18.0
+attack_interval = 2.8
+ability_name = "Anvil Fall"
+ability_every = 3
+ability_mult = 10.0
+ultimate_name = "Forge of the World"
+ultimate_description = "Hammers the battlefield flat."
+ultimate_mult = 9.0
+body_color = Color(0.3, 0.3, 0.35, 1)
+accent_color = Color(1, 0.5, 0.2, 1)
+size = 1.35

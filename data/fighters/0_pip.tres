@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_50xju"]
+
+[resource]
+script = ExtResource("1_50xju")
+id = "pip"
+display_name = "Pip"
+title = "Candle Witch"
+lore = "Lights a candle for every enemy. Blows them all out together."
+role = 1
+tags = Array[String](["Flame", "Shadow"])
+base_hp = 75.0
+base_atk = 11.0
+attack_interval = 1.3
+ability_name = "Wick Burst"
+ability_mult = 1.6
+ability_style = 1
+ultimate_name = "Thousand Candles"
+ultimate_description = "Every flame in the world flares at once."
+body_color = Color(0.3, 0.2, 0.35, 1)
+accent_color = Color(1, 0.6, 0.25, 1)
+size = 0.9

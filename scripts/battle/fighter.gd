@@ -369,7 +369,11 @@ func _melee(target: Fighter, dmg: float, is_ability: bool, is_crit: bool) -> voi
 	var strike_pos := target.position - dir.normalized() * (0.9 * target.body_scale)
 	strike_pos.y = home_position.y
 	_action_tween = create_tween()
-	if is_ability:
+	if is_ability and is_heavy():
+		# Big wind-up: leap high, hang, then slam down.
+		_action_tween.tween_property(self, "position", home_position - dir.normalized() * 0.6 + Vector3(0, 2.2, 0), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_action_tween.tween_interval(0.12)
+	elif is_ability:
 		# Wind up: hop back, then dash in.
 		_action_tween.tween_property(self, "position", home_position - dir.normalized() * 0.4 + Vector3(0, 0.3, 0), 0.18).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(self, "position", strike_pos, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -433,14 +437,79 @@ func _end_action() -> void:
 func _land_hit(target, dmg: float, is_ability: bool, is_crit := false) -> void:
 	if target == null or not is_instance_valid(target) or not target.alive:
 		return
-	var color := data.accent_color if not is_enemy else Color(1.0, 0.35, 0.3)
-	target.take_damage(dmg, is_ability or is_crit, color, is_crit)
+	if is_ability:
+		_ability_payload(target, dmg, is_crit)
+	else:
+		_deal(target, dmg, false, is_crit)
 	if battle:
 		battle.on_hit(is_ability, is_enemy)
 	Sfx.play("crit" if is_crit else "hit", -4.0 if not is_ability else 0.0)
 
 
-func take_damage(amount: float, big: bool, color: Color, is_crit := false) -> void:
+## Abilities with a multiplier this big count as HEAVY hits.
+const HEAVY_MULT := 8.0
+
+
+func is_heavy() -> bool:
+	return data.role != 2 and data.ability_mult >= HEAVY_MULT
+
+
+## What an ability does when it lands, by ability_style.
+func _ability_payload(target: Fighter, dmg: float, is_crit: bool) -> void:
+	var heavy := is_heavy()
+	var parent := get_parent()
+	match data.ability_style:
+		1:  # Cleave: everyone
+			VFX.shockwave(parent, Vector3(target.position.x, 0.05, target.position.z), data.accent_color, 5.0)
+			for foe in battle.enemies_of(self):
+				_deal(foe, dmg, true, is_crit, heavy)
+		2:  # Barrage: rapid hits on random enemies
+			_deal(target, dmg, true, is_crit)
+			for i in range(1, maxi(1, data.ability_hits)):
+				get_tree().create_timer(0.09 * i, false).timeout.connect(_barrage_hit.bind(dmg))
+		3:  # Execute: more damage the lower their health
+			var missing := 1.0 - target.hp / maxf(target.max_hp, 1.0)
+			_deal(target, dmg * (1.0 + 2.0 * missing), true, is_crit or missing > 0.5, heavy)
+		4:  # Drain: heal for the damage dealt
+			_deal(target, dmg, true, is_crit, heavy)
+			heal(dmg)
+		_:  # Strike
+			_deal(target, dmg, true, is_crit, heavy)
+	if heavy:
+		Engine.set_meta("last_heavy_hit", Time.get_ticks_msec())  # used by the --shot-on-heavy dev flag
+		if OS.get_cmdline_user_args().has("--log-heavy"):
+			print("HEAVY %s on %s for %d at %.2fs" % [data.id, target.data.id, int(dmg), Engine.get_process_frames() / 60.0])
+		VFX.shockwave(parent, Vector3(target.position.x, 0.05, target.position.z), data.accent_color.lightened(0.3), 7.0)
+		VFX.hit_burst(parent, target.position + Vector3(0, 1.2, 0), data.accent_color, true)
+		battle.on_hit(true, is_enemy)
+		Sfx.play("ult_impact", -4.0, 1.15)
+
+
+func _barrage_hit(dmg: float) -> void:
+	if not alive or battle == null:
+		return
+	var foes: Array = battle.enemies_of(self)
+	if foes.is_empty():
+		return
+	var foe: Fighter = foes.pick_random()
+	if data.role == 1:
+		_shoot(foe, false, _deal.bind(foe, dmg, true, false))
+	else:
+		_deal(foe, dmg, true, false)
+		Sfx.play("hit", -6.0, 1.3)
+
+
+## Applies damage to one target, plus this fighter's lifesteal.
+func _deal(target, dmg: float, big: bool, is_crit: bool, huge := false) -> void:
+	if target == null or not is_instance_valid(target) or not target.alive:
+		return
+	var color := data.accent_color if not is_enemy else Color(1.0, 0.35, 0.3)
+	target.take_damage(dmg, big or is_crit, color, is_crit, huge)
+	if data.lifesteal > 0.0:
+		heal(dmg * data.lifesteal)
+
+
+func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge := false) -> void:
 	if not alive:
 		return
 	hp = maxf(hp - amount, 0.0)
@@ -450,7 +519,10 @@ func take_damage(amount: float, big: bool, color: Color, is_crit := false) -> vo
 	var parent := get_parent()
 	VFX.hit_burst(parent, position + Vector3(0, 1.0 * body_scale, 0), color, big)
 	var num_pos := position + Vector3(randf_range(-0.3, 0.3), 2.0 * body_scale, 0)
-	if is_crit:
+	if huge:
+		# Mid-body height so it stays on screen even on giant bosses.
+		VFX.float_text(parent, position + Vector3(randf_range(-0.2, 0.2), 1.3 + 0.4 * body_scale, 0.6), "%s!!" % UIKit.fmt(int(round(amount))), Color(1.0, 0.3, 0.2), 230)
+	elif is_crit:
 		VFX.float_text(parent, num_pos, "%d!" % int(round(amount)), Color(1.0, 0.45, 0.2), 130)
 	else:
 		VFX.damage_number(parent, num_pos, amount, big)

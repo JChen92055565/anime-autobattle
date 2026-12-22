@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_6usi0"]
+
+[resource]
+script = ExtResource("1_6usi0")
+id = "doru"
+display_name = "Doru"
+title = "Leech Monk"
+lore = "Took a vow of poverty. Interpreted it creatively."
+tags = Array[String](["Shrine", "Shadow"])
+base_hp = 120.0
+base_atk = 10.0
+attack_interval = 1.1
+ability_name = "Siphon Palm"
+ability_style = 4
+lifesteal = 0.1
+ultimate_name = "Hungry Sutra"
+ultimate_description = "A prayer that eats."
+ultimate_mult = 4.5
+body_color = Color(0.5, 0.25, 0.25, 1)
+accent_color = Color(1, 0.3, 0.4, 1)

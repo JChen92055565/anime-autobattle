@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_nl2lq"]
+
+[resource]
+script = ExtResource("1_nl2lq")
+id = "garrock"
+display_name = "Garrock"
+title = "Mountain Breaker"
+lore = "Broke a mountain in half to settle an argument. Both halves still sulk."
+rarity = 2
+tags = Array[String](["Titan", "Guardian"])
+base_hp = 300.0
+base_atk = 20.0
+attack_interval = 3.0
+ability_name = "Continental Drop"
+ability_every = 3
+ability_mult = 12.0
+ultimate_name = "Tectonic Rage"
+ultimate_description = "The ground forgets it was ever flat."
+ultimate_mult = 12.0
+body_color = Color(0.4, 0.32, 0.28, 1)
+accent_color = Color(1, 0.55, 0.2, 1)
+size = 1.5

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_3kqk7"]
+
+[resource]
+script = ExtResource("1_3kqk7")
+id = "shirabi"
+display_name = "Shirabi"
+title = "Ninefold Fox"
+lore = "Nine tails, nine names, nine kingdoms that regret meeting her."
+rarity = 4
+role = 1
+tags = Array[String](["Beast", "Flame"])
+base_hp = 170.0
+base_atk = 9.0
+attack_interval = 0.9
+ability_name = "Ninefold Flame"
+ability_every = 3
+ability_mult = 1.6
+ability_style = 2
+ability_hits = 9
+ultimate_name = "Foxfire Dominion"
+ultimate_description = "Nine tails, nine suns, no survivors."
+ultimate_mult = 9.0
+body_color = Color(0.98, 0.95, 0.92, 1)
+accent_color = Color(1, 0.5, 0.25, 1)

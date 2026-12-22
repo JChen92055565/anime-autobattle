@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_1dsba"]
+
+[resource]
+script = ExtResource("1_1dsba")
+id = "grove"
+display_name = "Old Grove"
+title = "The Rooted Mother"
+lore = "A tree that got tired of watching wars and decided to end one."
+rarity = 2
+role = 2
+tags = Array[String](["Beast", "Guardian"])
+base_hp = 220.0
+base_atk = 15.0
+attack_interval = 1.4
+ability_name = "Sap Bloom"
+ability_every = 3
+ability_mult = 2.4
+ultimate_name = "Thousand-Year Spring"
+ultimate_description = "Roots, blossoms, and a second chance for everyone."
+ultimate_mult = 4.5
+body_color = Color(0.35, 0.45, 0.25, 1)
+accent_color = Color(0.6, 1, 0.45, 1)
+size = 1.4

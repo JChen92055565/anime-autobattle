@@ -8,5 +8,4 @@ extends FighterData
 @export var hp_mult: float = 1.0
 @export var atk_mult: float = 1.0
 @export var gold_mult: float = 1.0
-## Visual size. Bosses are usually 1.6 to 2.0.
-@export var size: float = 1.0
+# Visual size: `size`, in the Look group (shared with fighters).

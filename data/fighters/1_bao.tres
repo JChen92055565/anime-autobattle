@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_bdkjk"]
+
+[resource]
+script = ExtResource("1_bdkjk")
+id = "bao"
+display_name = "Bao"
+title = "Tea Sage"
+lore = "Will not fight until you finish your tea. Will not stop after."
+rarity = 1
+role = 2
+tags = Array[String](["Shrine", "Wind"])
+base_hp = 120.0
+attack_interval = 1.25
+ability_name = "Second Pour"
+ability_mult = 2.1
+ultimate_name = "Endless Teatime"
+ultimate_description = "Everyone sits down. Everyone gets better."
+ultimate_mult = 3.5
+body_color = Color(0.55, 0.7, 0.5, 1)
+accent_color = Color(0.75, 1, 0.7, 1)
+size = 0.95

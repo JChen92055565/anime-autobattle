@@ -25,6 +25,15 @@ extends Resource
 @export var ability_name: String = "Special"
 @export var ability_every: int = 4
 @export var ability_mult: float = 2.5
+## How the ability lands (Healers ignore this):
+## Strike: one big hit. Cleave: hits every enemy. Barrage: `ability_hits` quick
+## hits on random enemies (mult is per hit). Execute: up to 3x damage the lower
+## the target's health. Drain: heals itself for the damage dealt.
+## Any ability with mult >= 8 is a HEAVY hit: giant numbers, shockwave, big shake.
+@export_enum("Strike", "Cleave", "Barrage", "Execute", "Drain") var ability_style: int = 0
+@export var ability_hits: int = 5
+## Passive: heals for this fraction of all damage dealt (0.1 = 10%).
+@export var lifesteal: float = 0.0
 
 @export_group("Ultimate")
 ## Charges up in battle; the player clicks the fighter's card to unleash it
@@ -51,5 +60,7 @@ extends Resource
 @export var model_scale: float = 1.0
 ## Height of the model's head, so the health bar sits above it.
 @export var model_height: float = 2.0
+## Visual size on the battlefield. Titans ~1.3, bosses 1.6 to 2.0.
+@export var size: float = 1.0
 ## Portrait for UI cards (optional).
 @export var portrait: Texture2D

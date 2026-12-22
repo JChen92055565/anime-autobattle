@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_e2kbe"]
+
+[resource]
+script = ExtResource("1_e2kbe")
+id = "ryuuga"
+display_name = "Ryuuga"
+title = "Dragon-Blooded"
+lore = "His grandmother was a dragon. He has her temper and none of her patience."
+rarity = 3
+tags = Array[String](["Flame", "Titan"])
+base_hp = 260.0
+base_atk = 18.0
+attack_interval = 2.6
+ability_name = "Dragonfall"
+ability_every = 3
+ability_mult = 8.0
+ability_style = 1
+ultimate_name = "Wyrm Inferno"
+ultimate_description = "For one breath, he is the dragon."
+ultimate_mult = 14.0
+body_color = Color(0.45, 0.1, 0.08, 1)
+accent_color = Color(1, 0.45, 0.1, 1)
+size = 1.45

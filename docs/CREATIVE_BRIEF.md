@@ -30,7 +30,13 @@ Currently: Rare, Epic, Legendary, Mythic, Secret. Odds 70 / 23 / 5.5 / 1.4 / 0.1
 - **How should each tier feel when pulled?** (colours, sounds, how long the reveal builds)
 
 ## 5. Roster
-Current placeholder fighters: Kaito, Mira, Bront, Suzu, Hana (Rare); Ren, Yuki (Epic); Akane, Goran, Celeste (Legendary); Seraphine, Ignis* (Mythic); Vesper, Kuroha* (Secret). *Unlock-only.
+Current placeholder fighters (32):
+- Rare: Kaito, Mira, Bront, Suzu, Hana, Oka (heavy), Rin, Tobi, Pip, Doru
+- Epic: Ren, Yuki, Taro (heavy), Nyx, Kenji, Lumi, Bao
+- Legendary: Akane, Goran, Celeste, Garrock (heavy), Sable, Aira, Old Grove
+- Mythic: Seraphine, Ignis*, Ryuuga (heavy cleave), Mirelle
+- Secret: Vesper, Kuroha*, Gravemaw* (heavy), Shirabi
+*Unlock-only. Heavy = slow attacks that hit for giant numbers.
 - **Launch roster size goal:**
 - **Character list** (name, rarity, role, vibe, signature move):
 
@@ -45,7 +51,7 @@ Current placeholders: Sky Ruins (wave 1), Ember Wastes (20), Frozen Sanctum (40)
 | | | | | |
 
 ## 7. Traits (team synergies)
-Current: Blade, Flame, Guardian, Shrine, Light, Wind, Storm, Frost, Void.
+Current: Blade, Flame, Guardian, Shrine, Light, Wind, Storm, Frost, Void, Titan, Shadow, Beast, Iron.
 - **Which families of characters should exist?** (elements? factions? schools? anime-archetypes?)
 
 ## 8. Monetization stance

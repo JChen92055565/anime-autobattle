@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_liead"]
+
+[resource]
+script = ExtResource("1_liead")
+id = "aira"
+display_name = "Aira"
+title = "Storm Herald"
+lore = "Announces storms. Then personally delivers them."
+rarity = 2
+role = 1
+tags = Array[String](["Storm", "Wind"])
+base_hp = 120.0
+base_atk = 9.0
+attack_interval = 0.95
+ability_name = "Chain Lightning"
+ability_mult = 1.2
+ability_style = 2
+ability_hits = 8
+ultimate_name = "Sky Splitter"
+ultimate_description = "The storm finally gets to say what it means."
+ultimate_mult = 6.5
+body_color = Color(0.3, 0.35, 0.55, 1)
+accent_color = Color(0.6, 0.85, 1, 1)

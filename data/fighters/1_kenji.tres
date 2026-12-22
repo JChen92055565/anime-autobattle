@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_pifvi"]
+
+[resource]
+script = ExtResource("1_pifvi")
+id = "kenji"
+display_name = "Kenji Redline"
+title = "Wide Arc"
+lore = "Draws his sword exactly once per fight. Never needs to again."
+rarity = 1
+tags = Array[String](["Blade", "Iron"])
+base_hp = 140.0
+base_atk = 13.0
+ability_name = "Horizon Cut"
+ability_mult = 2.0
+ability_style = 1
+ultimate_name = "Redline"
+ultimate_description = "One cut that crosses the whole horizon."
+ultimate_mult = 5.5
+body_color = Color(0.6, 0.12, 0.12, 1)
+accent_color = Color(1, 0.85, 0.85, 1)

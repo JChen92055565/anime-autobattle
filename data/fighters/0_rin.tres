@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_ti3mo"]
+
+[resource]
+script = ExtResource("1_ti3mo")
+id = "rin"
+display_name = "Rin"
+title = "Alley Cat"
+lore = "Steals snacks, wallets and, occasionally, kills."
+tags = Array[String](["Shadow", "Beast"])
+base_hp = 80.0
+base_atk = 7.0
+attack_interval = 0.6
+ability_name = "Pounce"
+ability_every = 5
+ability_mult = 2.6
+ability_style = 3
+ultimate_name = "Nine Lives"
+ultimate_description = "Strikes from nine directions at once."
+body_color = Color(0.15, 0.15, 0.2, 1)
+accent_color = Color(1, 0.85, 0.3, 1)
+size = 0.85

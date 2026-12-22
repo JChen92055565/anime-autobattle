@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trait_data.gd" id="1_6cdx4"]
+
+[resource]
+script = ExtResource("1_6cdx4")
+tag = "Beast"
+display_name = "Beast"
+description = "The pack runs faster together."
+color = Color(0.7, 1, 0.5, 1)
+thresholds = Array[int]([2, 3])
+atk_bonus = Array[float]([0.0, 0.0])
+hp_bonus = Array[float]([0.05, 0.1])
+speed_bonus = Array[float]([0.1, 0.2])

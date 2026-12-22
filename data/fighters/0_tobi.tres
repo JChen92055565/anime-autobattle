@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_bysan"]
+
+[resource]
+script = ExtResource("1_bysan")
+id = "tobi"
+display_name = "Tobi"
+title = "Pebble Slinger"
+lore = "Has a pebble for every occasion, and a pocket for every pebble."
+role = 1
+tags = Array[String](["Wind", "Beast"])
+base_hp = 80.0
+base_atk = 7.0
+attack_interval = 1.0
+ability_name = "Rock Storm"
+ability_mult = 0.9
+ability_style = 2
+ultimate_name = "Hailstone Hour"
+ultimate_description = "It starts raining rocks. Hard."
+ultimate_mult = 4.5
+body_color = Color(0.45, 0.55, 0.35, 1)
+accent_color = Color(0.8, 1, 0.6, 1)
+size = 0.9

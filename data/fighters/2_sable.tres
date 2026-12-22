@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_nyfgu"]
+
+[resource]
+script = ExtResource("1_nyfgu")
+id = "sable"
+display_name = "Sable"
+title = "Night Executioner"
+lore = "Every target on her list is crossed out. She's on page forty."
+rarity = 2
+tags = Array[String](["Shadow", "Blade"])
+base_hp = 140.0
+base_atk = 20.0
+attack_interval = 1.0
+ability_name = "Last Rites"
+ability_every = 3
+ability_mult = 3.0
+ability_style = 3
+ultimate_name = "Midnight Verdict"
+ultimate_description = "Sentence first. Trial never."
+ultimate_mult = 7.0
+body_color = Color(0.08, 0.08, 0.1, 1)
+accent_color = Color(0.6, 0.7, 1, 1)

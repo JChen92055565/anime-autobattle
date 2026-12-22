@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trait_data.gd" id="1_bd1s6"]
+
+[resource]
+script = ExtResource("1_bd1s6")
+tag = "Iron"
+display_name = "Iron"
+description = "Armoured to the teeth."
+color = Color(0.75, 0.78, 0.85, 1)
+thresholds = Array[int]([2, 3])
+atk_bonus = Array[float]([0.0, 0.0])
+hp_bonus = Array[float]([0.2, 0.35])

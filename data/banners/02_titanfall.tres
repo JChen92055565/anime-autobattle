@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BannerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_30r7d"]
+[ext_resource type="Resource" path="res://data/fighters/2_garrock.tres" id="2_nw6rg"]
+[ext_resource type="Resource" path="res://data/fighters/3_ryuuga.tres" id="3_6a5kp"]
+[ext_resource type="Script" path="res://scripts/data/banner_data.gd" id="4_eni81"]
+
+[resource]
+script = ExtResource("4_eni81")
+id = "titanfall"
+display_name = "Titanfall"
+description = "Garrock and Ryuuga rate-up! Huge, slow, and they hit for five digits."
+order = 2
+currency = 1
+cost_single = 30
+cost_ten = 270
+featured = Array[ExtResource("1_30r7d")]([ExtResource("2_nw6rg"), ExtResource("3_6a5kp")])
+featured_share = 0.6
+rarity_weights = Array[float]([60.0, 28.0, 9.0, 2.8, 0.2])
+accent = Color(1, 0.55, 0.2, 1)

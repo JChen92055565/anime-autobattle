@@ -213,6 +213,10 @@ func _build_details() -> void:
 	_details.add_child(UIKit.label("%s   (%s)" % [data.title, " ".join(data.tags)], 18, Color(1, 1, 1, 0.65), 2))
 	_details.add_child(UIKit.label("Level %d   %s   HP %d   ATK %d" % [level, roles[data.role], int(s["hp"]), int(s["atk"])], 22))
 	_details.add_child(UIKit.label("Speed %+d%%   Crit %d%%" % [int(round(s["speed"] * 100.0)), int(round(s["crit"] * 100.0))], 20, Color(1, 1, 1, 0.75), 2))
+	if data.role != 2:
+		var styles := ["Strike", "Cleave (all enemies)", "Barrage x%d" % data.ability_hits, "Execute", "Drain"]
+		var heavy := "  HEAVY" if data.ability_mult >= Fighter.HEAVY_MULT else ""
+		_details.add_child(UIKit.label("Ability: %s  (%s, x%s)%s" % [data.ability_name, styles[data.ability_style], str(data.ability_mult), heavy], 18, Color(1, 1, 1, 0.75), 2))
 	_details.add_child(UIKit.label("Ultimate: %s" % data.ultimate_name, 20, data.accent_color.lightened(0.3), 4))
 
 	var cost := Game.level_up_cost(e)

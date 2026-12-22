@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_7m0n7"]
+
+[resource]
+script = ExtResource("1_7m0n7")
+id = "oka"
+display_name = "Oka"
+title = "The Boulder"
+lore = "Slow to anger. Slower to move. Never needs a second swing."
+tags = Array[String](["Titan", "Iron"])
+base_hp = 190.0
+base_atk = 14.0
+attack_interval = 2.6
+ability_name = "Boulder Drop"
+ability_every = 3
+ability_mult = 8.0
+ultimate_name = "Landslide"
+ultimate_description = "Brings the whole mountainside down."
+ultimate_mult = 7.0
+body_color = Color(0.45, 0.4, 0.35, 1)
+accent_color = Color(1, 0.75, 0.35, 1)
+size = 1.3

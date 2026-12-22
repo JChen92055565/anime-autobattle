@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_hfknl"]
+
+[resource]
+script = ExtResource("1_hfknl")
+id = "gravemaw"
+display_name = "Gravemaw"
+title = "The World Eater"
+lore = "Ate a moon once. Says it was underseasoned."
+rarity = 4
+tags = Array[String](["Titan", "Void"])
+base_hp = 400.0
+base_atk = 22.0
+attack_interval = 3.4
+ability_name = "Bite of the World"
+ability_every = 2
+ability_mult = 20.0
+ability_style = 1
+lifesteal = 0.15
+ultimate_name = "Final Supper"
+ultimate_description = "He opens his mouth. The horizon goes with it."
+ultimate_mult = 25.0
+summonable = false
+unlock_type = 3
+unlock_value = 25
+unlock_hint = "Collect enough heroes and something hungry takes notice."
+body_color = Color(0.1, 0.05, 0.1, 1)
+accent_color = Color(1, 0.2, 0.35, 1)
+size = 1.7

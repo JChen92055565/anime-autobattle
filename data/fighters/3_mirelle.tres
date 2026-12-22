@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_xx3bn"]
+
+[resource]
+script = ExtResource("1_xx3bn")
+id = "mirelle"
+display_name = "Mirelle"
+title = "Clockwork Saint"
+lore = "Wound up centuries ago and never once ran slow."
+rarity = 3
+role = 1
+tags = Array[String](["Storm", "Iron"])
+base_hp = 150.0
+base_atk = 9.0
+attack_interval = 1.0
+ability_name = "Second Hand Storm"
+ability_every = 3
+ability_mult = 0.9
+ability_style = 2
+ability_hits = 12
+ultimate_name = "Stopped Time"
+ultimate_description = "Everything freezes. Everything breaks."
+ultimate_mult = 8.0
+body_color = Color(0.7, 0.6, 0.35, 1)
+accent_color = Color(1, 0.85, 0.45, 1)

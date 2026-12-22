@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_y5t4n"]
+
+[resource]
+script = ExtResource("1_y5t4n")
+id = "lumi"
+display_name = "Lumi"
+title = "Moth Lantern"
+lore = "Follows the brightest thing in the room. Usually it's her."
+rarity = 1
+role = 1
+tags = Array[String](["Light", "Beast"])
+base_atk = 14.0
+ability_name = "Moonsip"
+ability_mult = 2.6
+ability_style = 4
+lifesteal = 0.08
+ultimate_name = "Lantern Swarm"
+ultimate_description = "A thousand moths, each carrying a little light."
+ultimate_mult = 5.5
+body_color = Color(0.85, 0.85, 0.7, 1)
+accent_color = Color(0.9, 1, 0.6, 1)

@@ -74,7 +74,7 @@ func _spawn_team() -> void:
 		var data := Game.get_data(e["id"])
 		var s := Game.combat_stats(e)
 		var f := Fighter.new()
-		f.setup(data, int(e["level"]), false, s["hp"], s["atk"], self)
+		f.setup(data, int(e["level"]), false, s["hp"], s["atk"], self, data.size)
 		f.speed = s["speed"]
 		f.crit = s["crit"]
 		f.stars = int(e.get("stars", 1))

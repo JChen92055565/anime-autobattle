@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trait_data.gd" id="1_grthj"]
+
+[resource]
+script = ExtResource("1_grthj")
+tag = "Titan"
+display_name = "Titan"
+description = "Huge, slow, and hits like a landslide."
+color = Color(1, 0.55, 0.2, 1)
+thresholds = Array[int]([2, 3])
+atk_bonus = Array[float]([0.2, 0.4])
+hp_bonus = Array[float]([0.15, 0.3])

@@ -14,6 +14,8 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Trait synergies from fighter tags; awakening (stars) from duplicates
 - Index (collection book), Settings (quality, volume, fullscreen), autosave, offline gold
 - Placeholder synthesized sound effects
+- 32 fighters; ability styles (Strike, Cleave, Barrage, Execute, Drain), HEAVY hits, lifesteal, fighter size
+- Titanfall banner; Titan, Shadow, Beast and Iron traits
 
 ## Next: identity (creative director)
 - [ ] Fill in `docs/CREATIVE_BRIEF.md`

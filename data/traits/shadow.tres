@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trait_data.gd" id="1_nh32a"]
+
+[resource]
+script = ExtResource("1_nh32a")
+tag = "Shadow"
+display_name = "Shadow"
+description = "Strike first, from somewhere you didn't look."
+color = Color(0.6, 0.5, 0.9, 1)
+thresholds = Array[int]([2, 3])
+atk_bonus = Array[float]([0.0, 0.0])
+speed_bonus = Array[float]([0.05, 0.1])
+crit_bonus = Array[float]([0.08, 0.15])
