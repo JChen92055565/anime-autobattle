@@ -32,6 +32,9 @@ const MYTHIC_POINTS_PER_PULL := 50
 ## Once a Mythic is at max stars, each extra copy becomes a Mythic Token.
 ## This many tokens craft any Mythic you choose.
 const TOKENS_PER_CRAFT := 10
+## Same for Secrets: extra copies of a maxed Secret become Secret Tokens, and
+## this many craft any Secret you choose (unlock-only ones included).
+const SECRET_TOKENS_PER_CRAFT := 2
 
 ## Battle speed options (the Speed button cycles through these).
 const SPEEDS := [1, 2, 3]
@@ -67,6 +70,7 @@ var inventory: Array = []
 ## auto_sell: rarities that get sold the moment you pull them (never new fighters, never Secrets).
 var settings: Dictionary = {"auto_ult": false, "quality": 2, "volume": 0.8, "fullscreen": false, "speed": 1, "auto_sell": []}
 var mythic_tokens: int = 0
+var secret_tokens: int = 0
 ## Mythic pity points per banner id.
 var mythic_points: Dictionary = {}
 var next_uid: int = 1
@@ -353,6 +357,9 @@ func summon(banner: BannerData, count: int) -> Array:
 		if data.rarity == Rarity.MYTHIC and has_maxed(data.id):
 			mythic_tokens += 1
 			results.append({"data": data, "new": false, "token": true})
+		elif data.rarity == Rarity.SECRET and has_maxed(data.id):
+			secret_tokens += 1
+			results.append({"data": data, "new": false, "token": true})
 		elif not is_new and auto_sells(data.rarity):
 			var value: int = SELL_BASE[data.rarity]
 			sold_gold += value
@@ -396,6 +403,19 @@ func craft_mythic(id: String) -> Dictionary:
 	if data == null or data.rarity != Rarity.MYTHIC or mythic_tokens < TOKENS_PER_CRAFT:
 		return {}
 	mythic_tokens -= TOKENS_PER_CRAFT
+	return _crafted(id)
+
+
+## Spends SECRET_TOKENS_PER_CRAFT Secret Tokens on any Secret you choose.
+func craft_secret(id: String) -> Dictionary:
+	var data := get_data(id)
+	if data == null or data.rarity != Rarity.SECRET or secret_tokens < SECRET_TOKENS_PER_CRAFT:
+		return {}
+	secret_tokens -= SECRET_TOKENS_PER_CRAFT
+	return _crafted(id)
+
+
+func _crafted(id: String) -> Dictionary:
 	var e := _add_to_roster(id)
 	_auto_fill_team()
 	roster_changed.emit()
@@ -733,7 +753,7 @@ func save_game() -> void:
 		"version": SAVE_VERSION,
 		"gold": gold, "gems": gems, "wave": wave, "best_wave": best_wave,
 		"total_summons": total_summons, "pity": pity, "next_uid": next_uid,
-		"mythic_tokens": mythic_tokens, "mythic_points": mythic_points,
+		"mythic_tokens": mythic_tokens, "secret_tokens": secret_tokens, "mythic_points": mythic_points,
 		"roster": roster, "team": team, "inventory": inventory, "settings": settings,
 		"last_seen": Time.get_unix_time_from_system(),
 	}
@@ -759,6 +779,7 @@ func load_game() -> void:
 	total_summons = int(parsed.get("total_summons", 0))
 	next_uid = int(parsed.get("next_uid", 1))
 	mythic_tokens = int(parsed.get("mythic_tokens", 0))
+	secret_tokens = int(parsed.get("secret_tokens", 0))
 	mythic_points = {}
 	var saved_points = parsed.get("mythic_points", {})
 	if typeof(saved_points) == TYPE_DICTIONARY:
@@ -823,6 +844,7 @@ func _new_game() -> void:
 	total_summons = 0
 	pity = {}
 	mythic_tokens = 0
+	secret_tokens = 0
 	mythic_points = {}
 	roster = []
 	inventory = []

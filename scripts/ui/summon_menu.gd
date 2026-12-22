@@ -47,7 +47,7 @@ func _build_options() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_options.add_child(spacer)
-	var craft := UIKit.button("Mythic Crafting (%d tokens)" % Game.mythic_tokens, Color(0.75, 0.3, 0.7), 20)
+	var craft := UIKit.button("Crafting  (%d Mythic / %d Secret tokens)" % [Game.mythic_tokens, Game.secret_tokens], Color(0.75, 0.3, 0.7), 20)
 	craft.pressed.connect(func():
 		close_panel()
 		hud.craft_panel.open_panel())

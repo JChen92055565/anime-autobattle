@@ -216,7 +216,8 @@ func _mini_card(r: Dictionary) -> Control:
 ## "+1 Mythic Token" / "Auto-sold" note for pulls that didn't join the roster.
 func _extra_label(r: Dictionary, size: int) -> Label:
 	if r.get("token", false):
-		return UIKit.label("Maxed: +1 Mythic Token", size, Color(1.0, 0.5, 0.9), 4)
+		var secret: bool = r["data"].rarity == Rarity.SECRET
+		return UIKit.label("Maxed: +1 %s Token" % ("Secret" if secret else "Mythic"), size, Rarity.color_of(r["data"].rarity).lightened(0.2), 4)
 	if r.has("sold"):
 		return UIKit.label("Auto-sold +%s gold" % UIKit.fmt(int(r["sold"])), size, Color(1, 1, 1, 0.55), 4)
 	var l := Label.new()
