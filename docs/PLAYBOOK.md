@@ -43,7 +43,7 @@ File name: `<start wave>_<id>.tres`. A world lasts from `start_wave` until the n
 - Pity (Legendary+ within 50) is tracked per banner.
 
 ## Gear (`data/gear/`)
-`slot` (Weapon / Armor / Charm), `atk`, `hp`, `speed` (%), `crit` (%), `color`, `icon`. Drops roll a rarity which multiplies the stats. Drop rates: `Game.WAVE_DROP_CHANCE`; bosses always drop Epic+.
+`slot` (Weapon / Armor / Charm), `atk` (%), `hp` (%), `speed` (%), `crit` (%), `color`, `icon`. All gear stats are percentages (8 = +8%), so gear stays useful at any level. Drops roll a rarity which multiplies them (Rare x1 up to Secret x5.5). Drop rates: `Game.WAVE_DROP_CHANCE`; bosses always drop Epic+.
 
 ## Trait (`data/traits/`)
 `tag` (matches fighter tags), `thresholds` e.g. `[2, 4]`, and per-threshold bonus arrays the same length: `atk_bonus`, `hp_bonus`, `speed_bonus`, `crit_bonus` (0.15 = +15%).

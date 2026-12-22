@@ -13,7 +13,12 @@ func _build() -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 14)
 	_list.custom_minimum_size = Vector2(980, 0)
-	body.add_child(_list)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(1010, 600)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(_list)
+	body.add_child(scroll)
 	_options = HBoxContainer.new()
 	_options.add_theme_constant_override("separation", 10)
 	body.add_child(_options)
@@ -76,13 +81,15 @@ func _banner_card(b: BannerData) -> Control:
 	for i in weights.size():
 		odds.append("%s %s%%" % [Rarity.NAMES[i], str(weights[i])])
 	info.add_child(UIKit.label("  ".join(odds), 16, Color(1, 1, 1, 0.55), 2))
+	if b.guarantee_in_ten >= 0:
+		info.add_child(UIKit.label("%s or better guaranteed in every x10" % Rarity.name_of(b.guarantee_in_ten), 20, Rarity.color_of(b.guarantee_in_ten).lightened(0.2), 4))
 	info.add_child(UIKit.label("Legendary+ guaranteed in %d      Mythic pity: %s / %s" % [Game.pity_left(b), UIKit.fmt(Game.mythic_points_of(b)), UIKit.fmt(Game.MYTHIC_PITY_POINTS)], 18, Color(1, 1, 1, 0.7), 2))
 
 	var btns := VBoxContainer.new()
 	btns.add_theme_constant_override("separation", 8)
 	row.add_child(btns)
 	var cur := "gold" if b.currency == 0 else "gems"
-	for count in [1, 10]:
+	for count in ([10] if b.ten_only else [1, 10]):
 		var cost := Game.summon_cost(b, count)
 		var btn := UIKit.button("x%d   %s %s" % [count, UIKit.fmt(cost), cur], b.accent, 24)
 		btn.custom_minimum_size = Vector2(250, 0)

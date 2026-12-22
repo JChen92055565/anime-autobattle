@@ -19,6 +19,8 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Battle speed 1x / 2x / 3x; selling fighters (confirm for levelled, awakened or Legendary+) and bulk "sell spare copies"; favorites (can't be sold or used for awakening); Mythic+ sales require typing the fighter's name
 - Taunt tanks (Brakka, Vael): force enemies to attack them and heal; armor stat
 - Supports: Buff (Kiri, Solenne), Shield (Tamo, Aegira), Revive (Fen, Lirien)
+- Premium Summon: 500 gems for x10, 20% Legendary / 1% Mythic odds, a Legendary guaranteed in every x10 (banner options `ten_only`, `guarantee_in_ten`)
+- Gear stats are percentages, so gear stays useful at any level
 - Chibi placeholder fighters: big-headed bodies with anime eyes, 5 hair styles, role/tag weapons, capes and halos by rarity, blinking and weapon swings; three-quarter view toward the camera
 - Blender pipeline: imported .glb models get anime shading automatically (material name tricks), and play idle/attack/ability/ultimate/hit/death animations by name
 - Original-style summoning: Mythic pity points (5,000), Mythic Tokens from maxed Mythics, Mythic Crafting (10 tokens = any Mythic), Auto Summon, Auto-sell duplicates by rarity

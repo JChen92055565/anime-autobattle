@@ -6,5 +6,5 @@
 script = ExtResource("1_gchv4")
 id = "iron_blade"
 display_name = "Iron Blade"
-atk = 6.0
+atk = 8.0
 color = Color(0.75, 0.78, 0.85, 1)

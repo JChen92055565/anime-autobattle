@@ -171,7 +171,7 @@ func item_stats(it: Dictionary) -> Dictionary:
 	if g == null:
 		return {"atk": 0.0, "hp": 0.0, "speed": 0.0, "crit": 0.0}
 	var m: float = Rarity.STAT_MULT[int(it["rarity"])]
-	return {"atk": g.atk * m, "hp": g.hp * m, "speed": g.speed * m / 100.0, "crit": g.crit * m / 100.0}
+	return {"atk": g.atk * m / 100.0, "hp": g.hp * m / 100.0, "speed": g.speed * m / 100.0, "crit": g.crit * m / 100.0}
 
 
 func gear_stats(e: Dictionary) -> Dictionary:
@@ -235,8 +235,8 @@ func combat_stats(e: Dictionary, with_traits := true) -> Dictionary:
 	var g := gear_stats(e)
 	var t := trait_bonus() if with_traits else {"atk": 0.0, "hp": 0.0, "speed": 0.0, "crit": 0.0}
 	return {
-		"hp": (b["hp"] + g["hp"]) * (1.0 + t["hp"]),
-		"atk": (b["atk"] + g["atk"]) * (1.0 + t["atk"]),
+		"hp": b["hp"] * (1.0 + g["hp"] + t["hp"]),
+		"atk": b["atk"] * (1.0 + g["atk"] + t["atk"]),
 		"speed": maxf(-0.5, g["speed"] + t["speed"]),
 		"crit": clampf(0.05 + g["crit"] + t["crit"], 0.0, 0.75),
 	}
@@ -253,7 +253,7 @@ func power_of(e: Dictionary) -> int:
 
 func item_power(it: Dictionary) -> int:
 	var s := item_stats(it)
-	return int(s["atk"] * 4.0 + s["hp"] * 0.2 + s["speed"] * 150.0 + s["crit"] * 150.0)
+	return int((s["atk"] + s["hp"] * 0.5 + s["speed"] + s["crit"]) * 1000.0)
 
 
 func level_up_cost(e: Dictionary) -> int:
@@ -339,8 +339,15 @@ func summon(banner: BannerData, count: int) -> Array:
 		return []
 	var results: Array = []
 	var sold_gold := 0
+	var rarities: Array[int] = []
 	for i in count:
-		var rarity := _roll_with_pity(banner)
+		rarities.append(_roll_with_pity(banner))
+	# Banner guarantee: if no pull in the x10 reached it, the last pull is upgraded.
+	if count >= 10 and banner.guarantee_in_ten >= 0 and rarities.max() < banner.guarantee_in_ten:
+		rarities[-1] = banner.guarantee_in_ten
+		if banner.guarantee_in_ten >= Rarity.LEGENDARY:
+			pity[banner.id] = 0
+	for rarity in rarities:
 		var data := _pick_fighter(banner, rarity)
 		var is_new := not owns(data.id)
 		if data.rarity == Rarity.MYTHIC and has_maxed(data.id):

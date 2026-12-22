@@ -227,9 +227,9 @@ func _do_sell(uid: int) -> void:
 func _stat_text(s: Dictionary) -> String:
 	var parts: Array[String] = []
 	if s["atk"] != 0.0:
-		parts.append("ATK +%d" % int(s["atk"]))
+		parts.append("ATK %+d%%" % int(round(s["atk"] * 100.0)))
 	if s["hp"] != 0.0:
-		parts.append("HP +%d" % int(s["hp"]))
+		parts.append("HP %+d%%" % int(round(s["hp"] * 100.0)))
 	if s["speed"] != 0.0:
 		parts.append("SPD %+d%%" % int(round(s["speed"] * 100.0)))
 	if s["crit"] != 0.0:

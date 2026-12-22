@@ -6,7 +6,9 @@ extends Resource
 @export var id: String = ""
 @export var display_name: String = "Gear"
 @export_enum("Weapon", "Armor", "Charm") var slot: int = 0
+## Percent attack (8 = +8% attack). Percentages keep gear useful at every level.
 @export var atk: float = 0.0
+## Percent max HP (10 = +10% HP).
 @export var hp: float = 0.0
 ## Percent attack speed (10 = attacks 10% faster).
 @export var speed: float = 0.0

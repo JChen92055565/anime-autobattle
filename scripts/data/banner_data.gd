@@ -11,6 +11,10 @@ extends Resource
 @export_enum("Gold", "Gems") var currency: int = 0
 @export var cost_single: int = 100
 @export var cost_ten: int = 900
+## Only offer x10 pulls (no x1 button).
+@export var ten_only: bool = false
+## Every x10 pull contains at least one fighter of this rarity or better.
+@export_enum("None:-1", "Rare:0", "Epic:1", "Legendary:2", "Mythic:3") var guarantee_in_ten: int = -1
 ## Rate-up fighters. When a pull lands on a featured fighter's rarity, it is
 ## that fighter `featured_share` of the time.
 @export var featured: Array[FighterData] = []

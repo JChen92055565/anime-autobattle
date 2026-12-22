@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BannerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/banner_data.gd" id="1_prem"]
+
+[resource]
+script = ExtResource("1_prem")
+id = "premium"
+display_name = "Premium Summon"
+description = "The big one. Legendary odds are almost 4x the standard banner, and every x10 has at least one Legendary. Paid with gems from bosses."
+order = -1
+currency = 1
+cost_single = 50
+cost_ten = 500
+ten_only = true
+guarantee_in_ten = 2
+rarity_weights = Array[float]([29.8, 49.0, 20.0, 1.0, 0.2])
+accent = Color(1, 0.8, 0.3, 1)
