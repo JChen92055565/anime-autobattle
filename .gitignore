@@ -1,0 +1,23 @@
+# Godot's cache / import folder (rebuilt automatically when the project opens)
+.godot/
+*.translation
+
+# Exported game builds
+builds/
+export/
+*.exe
+*.pck
+
+# Blender backup files
+*.blend1
+*.blend2
+
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / tool folders
+.vscode/
+.idea/
+.claude/settings.local.json

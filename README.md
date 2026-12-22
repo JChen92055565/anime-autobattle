@@ -1,0 +1,67 @@
+# Anime Legends (working title)
+
+An original anime auto-battler made in **Godot 4**. Summon fighters, put four of them on your team, and watch them clear waves of enemies on their own. Spend the gold on more summons and level-ups, and push to higher waves. Every 10th wave is a boss.
+
+All characters are our own. Never add characters, names or art from existing anime.
+
+## First-time setup (do this once)
+
+1. **Install Git:** https://git-scm.com/download/win (keep all the default options). It includes Git LFS.
+2. **Install Godot 4** (standard version, not .NET): https://godotengine.org/download
+3. **Install a Git app.** Pick one:
+   - **Anchorpoint** (recommended for artists): https://www.anchorpoint.app, handles LFS and file locking for you
+   - **GitHub Desktop**: https://desktop.github.com
+4. **Get the project:** in your Git app, clone the repo (the owner will send you an invite link).
+5. **Open it:** start Godot, click **Import**, choose the `project.godot` file in the cloned folder, then **Run** (F5).
+
+## Everyday workflow
+
+1. **Pull** before you start working (get your partner's changes).
+2. Work.
+3. **Commit** with a short message saying what you did ("Add Akane model", "Faster summon animation").
+4. **Push** so your partner gets it.
+
+**The one rule:** don't both edit the same art file (`.blend`, `.png`, `.glb`) at the same time. Git can't merge those, so one person's work would be lost. Tell each other what you're working on, or lock the file in Anchorpoint. Scripts and scenes are text, so Git can usually merge those.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| Mouse | Everything (summon, team, upgrades) |
+| F11 | Toggle fullscreen |
+| F9 | Wipe the save and start over (testing) |
+
+## Where things live
+
+| Folder | What's in it |
+|---|---|
+| `data/fighters/` | One `.tres` file per fighter. Stats, rarity, colours, ability. Edit in Godot's Inspector. |
+| `scripts/` | Game code (GDScript). |
+| `shaders/` | The anime look: `toon` (cel shading), `outline`, `glow` (bloom effects). |
+| `art/source/` | Blender working files (`.blend`). Godot ignores this folder. |
+| `art/models/` | Exported models (`.glb`) that the game uses. |
+| `art/textures/`, `art/audio/` | Textures, music and sound effects. |
+
+## Adding a new fighter
+
+1. In Godot's FileSystem panel, right-click a file in `data/fighters/` → **Duplicate**.
+2. Name it `<rarity number>_<name>.tres` (0 Rare, 1 Epic, 2 Legendary, 3 Mythic, 4 Secret).
+3. Click it and change the fields in the Inspector. Give it a unique `id`.
+4. It shows up in summons automatically.
+
+## Putting a Blender model in the game
+
+1. Save your `.blend` in `art/source/`.
+2. In Blender: **File → Export → glTF 2.0**, format **glTF Binary (.glb)**, save into `art/models/`.
+   - Model faces the camera in Blender's **Front view** (numpad 1), feet at the origin, about 2 units tall.
+3. In Godot, click the fighter's `.tres`, drag the `.glb` into **Model Scene**, and set **Model Height** to the top of the head.
+4. For the anime look, give the model's meshes a material that uses `shaders/toon.gdshader` (outline: `shaders/outline.gdshader` as the material's Next Pass).
+
+To replace the placeholder arena: export the arena as `.glb`, select the **Main** node in `scenes/main.tscn`, and drag it into **Arena Model**.
+
+## Tuning
+
+- **Summon odds, rarity colours, stat multipliers:** `scripts/data/rarity.gd`
+- **Costs, pity, offline earnings, starting gold:** top of `scripts/autoload/game.gd`
+- **Enemy strength per wave, boss frequency:** `scripts/battle/battle.gd`
+- **Bloom, fog, lighting, camera:** `scripts/main.gd`

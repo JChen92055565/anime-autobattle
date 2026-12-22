@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "goran"
+display_name = "Goran Stormbreaker"
+title = "Thunder Fist"
+rarity = 2
+role = 0
+base_hp = 190.0
+base_atk = 14.0
+attack_interval = 1.15
+ability_name = "Heaven's Hammer"
+ability_every = 4
+ability_mult = 3.0
+body_color = Color(0.35, 0.35, 0.45, 1)
+accent_color = Color(1, 0.95, 0.3, 1)

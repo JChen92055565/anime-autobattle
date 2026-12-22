@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "bront"
+display_name = "Bront"
+title = "Iron Wall"
+rarity = 0
+role = 0
+base_hp = 170.0
+base_atk = 8.0
+attack_interval = 1.4
+ability_name = "Shoulder Bash"
+ability_every = 4
+ability_mult = 2.2
+body_color = Color(0.5, 0.38, 0.3, 1)
+accent_color = Color(1, 0.7, 0.4, 1)

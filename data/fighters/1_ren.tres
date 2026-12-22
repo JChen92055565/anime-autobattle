@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "ren"
+display_name = "Ren Ashfall"
+title = "Twin Ember"
+rarity = 1
+role = 0
+base_hp = 120.0
+base_atk = 15.0
+attack_interval = 0.9
+ability_name = "Cinder Dance"
+ability_every = 5
+ability_mult = 3.0
+body_color = Color(0.2, 0.15, 0.18, 1)
+accent_color = Color(1, 0.45, 0.15, 1)

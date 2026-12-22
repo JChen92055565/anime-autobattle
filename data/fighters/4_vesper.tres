@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "vesper"
+display_name = "Vesper"
+title = "The Hollow King"
+rarity = 4
+role = 1
+base_hp = 150.0
+base_atk = 24.0
+attack_interval = 1.0
+ability_name = "Event Horizon"
+ability_every = 3
+ability_mult = 4.0
+body_color = Color(0.08, 0.05, 0.12, 1)
+accent_color = Color(0.75, 0.3, 1, 1)

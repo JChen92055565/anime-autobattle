@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "yuki"
+display_name = "Yuki Hoshino"
+title = "Frost Lantern"
+rarity = 1
+role = 1
+base_hp = 95.0
+base_atk = 16.0
+attack_interval = 1.25
+ability_name = "Glacier Lance"
+ability_every = 4
+ability_mult = 2.8
+body_color = Color(0.75, 0.85, 1, 1)
+accent_color = Color(0.5, 0.9, 1, 1)

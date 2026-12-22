@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = "suzu"
+display_name = "Suzu"
+title = "Shrine Spark"
+rarity = 0
+role = 1
+base_hp = 85.0
+base_atk = 12.0
+attack_interval = 1.2
+ability_name = "Paper Charm"
+ability_every = 4
+ability_mult = 2.4
+body_color = Color(0.92, 0.92, 0.96, 1)
+accent_color = Color(1, 0.4, 0.45, 1)
