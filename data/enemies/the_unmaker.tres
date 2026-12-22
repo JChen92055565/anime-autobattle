@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1_kssy2")
-hp_mult = 10.0
-atk_mult = 2.3
+hp_mult = 5.5
+atk_mult = 1.7
 gold_mult = 8.0
 size = 2.0
 id = "the_unmaker"
@@ -14,6 +14,6 @@ role = 1
 attack_interval = 1.4
 ability_name = "Oblivion"
 ability_every = 3
-ability_mult = 2.8
+ability_mult = 2.0
 body_color = Color(0.02, 0.02, 0.04, 1)
 accent_color = Color(0.9, 0.3, 1, 1)
