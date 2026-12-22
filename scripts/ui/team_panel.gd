@@ -8,6 +8,7 @@ var _selected := -1      # roster uid
 var _gear_slot := -1     # >= 0 while picking gear for that slot
 var _sell_armed := -1    # uid waiting for its "are you sure?" second click
 var _spares_armed := false
+var _name_dialog: ConfirmNameDialog
 
 var _slot_box: VBoxContainer
 var _list: VBoxContainer
@@ -44,6 +45,9 @@ func _build() -> void:
 	_details.custom_minimum_size = Vector2(400, 0)
 	cols.add_child(_details)
 
+	_name_dialog = ConfirmNameDialog.new()
+	add_child(_name_dialog)
+
 	for s in [Game.roster_changed, Game.team_changed, Game.currency_changed, Game.inventory_changed]:
 		s.connect(refresh)
 
@@ -53,6 +57,8 @@ func open(slot: int) -> void:
 	_selected = Game.team[slot]
 	_gear_slot = -1
 	_spares_armed = false
+	_sell_armed = -1
+	_name_dialog.hide()
 	open_panel()
 
 
@@ -210,6 +216,14 @@ func _build_gear_picker() -> void:
 	_list.add_child(salvage)
 
 
+func _do_sell(uid: int) -> void:
+	_sell_armed = -1
+	if Game.sell(uid) > 0:
+		Sfx.play("coin")
+		_selected = Game.team[_slot]
+	refresh()
+
+
 func _stat_text(s: Dictionary) -> String:
 	var parts: Array[String] = []
 	if s["atk"] != 0.0:
@@ -289,11 +303,17 @@ func _build_details() -> void:
 			_sell_armed = _selected
 			refresh()
 			return
-		_sell_armed = -1
-		if Game.sell(_selected) > 0:
-			Sfx.play("coin")
-			_selected = Game.team[_slot]
-			refresh())
+		if data.rarity >= Game.SELL_TYPE_NAME_RARITY:
+			# Rarest fighters: also type the name.
+			var uid := _selected
+			_name_dialog.ask(data.display_name,
+				"Sell %s %s for %s gold?" % [Rarity.name_of(data.rarity), data.display_name, UIKit.fmt(value)],
+				func(): _do_sell(uid),
+				func():
+					_sell_armed = -1
+					refresh())
+			return
+		_do_sell(_selected))
 
 	var in_slot: bool = Game.team[_slot] == _selected
 	var put := UIKit.button("In %s" % Game.SLOT_NAMES[_slot] if in_slot else "Put in %s" % Game.SLOT_NAMES[_slot], UIKit.ACCENT, 22)

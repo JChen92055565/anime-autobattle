@@ -418,6 +418,10 @@ func sell_value(e: Dictionary) -> int:
 	return SELL_BASE[mini(r, SELL_BASE.size() - 1)] * int(e.get("stars", 1)) + spent / 2
 
 
+## At this rarity and above, selling also makes you type the fighter's name.
+const SELL_TYPE_NAME_RARITY := Rarity.MYTHIC
+
+
 ## Selling these asks "are you sure?" first: levelled, awakened, or Legendary and up.
 func sell_needs_confirm(e: Dictionary) -> bool:
 	var data := get_data(e["id"])
