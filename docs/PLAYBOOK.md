@@ -31,7 +31,7 @@ File name: `<rarity number>_<id>.tres` (0 Rare, 1 Epic, 2 Legendary, 3 Mythic, 4
 Same look and ability fields as a fighter, plus `hp_mult`, `atk_mult`, `gold_mult`, `size`. Strength scales with the wave automatically (`battle.gd: enemy_hp / enemy_atk`). Bosses: big `hp_mult` (7+), `size` 1.6 to 2.0, `gold_mult` 8. An enemy only appears once a world lists it.
 
 ## World (`data/worlds/`)
-File name: `<start wave>_<id>.tres`. A world lasts from `start_wave` until the next world.
+File name: `<start wave>_<id>.tres`. A world lasts from `start_wave` until the next world. Bosses come every 10th wave, so never start a world on a multiple of 10 or it opens with a boss. The current worlds start at 1, 25, 45, 65: five normal waves in each new area before its first boss.
 - `enemies` (pool for normal waves), `boss` (every 10th wave)
 - Look: `sky_top`, `sky_horizon`, `ambient`, `fog`, `sun`, `rune`, `floor_color`. These blend in over 2.5 s when the world changes.
 - `arena_model` (.glb from Blender) replaces the placeholder arena. `music` plays while in the world.

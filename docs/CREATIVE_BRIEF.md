@@ -45,7 +45,7 @@ Current placeholder fighters (40):
 | | | | | | |
 
 ## 6. Worlds
-Current placeholders: Sky Ruins (wave 1), Ember Wastes (20), Frozen Sanctum (40), Void Rift (60).
+Current placeholders: Sky Ruins (waves 1-24), Ember Wastes (25-44), Frozen Sanctum (45-64), Void Rift (65+).
 | World | Starts at wave | Look | Enemies | Boss |
 |---|---|---|---|---|
 | | | | | |
