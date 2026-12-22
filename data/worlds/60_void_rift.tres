@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WorldData" format=3]
+
+[ext_resource type="Resource" path="res://data/enemies/the_unmaker.tres" id="1_rbcgi"]
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="2_j636r"]
+[ext_resource type="Resource" path="res://data/enemies/void_spawn.tres" id="3_2rw7g"]
+[ext_resource type="Resource" path="res://data/enemies/null_knight.tres" id="4_7cpgi"]
+[ext_resource type="Resource" path="res://data/enemies/wisp.tres" id="5_pdmxm"]
+[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="6_3p5mj"]
+
+[resource]
+script = ExtResource("6_3p5mj")
+id = "void_rift"
+display_name = "Void Rift"
+description = "Where the map ends and something else begins."
+start_wave = 60
+enemies = Array[ExtResource("2_j636r")]([ExtResource("3_2rw7g"), ExtResource("4_7cpgi"), ExtResource("5_pdmxm")])
+boss = ExtResource("1_rbcgi")
+sky_top = Color(0, 0, 0.02, 1)
+sky_horizon = Color(0.35, 0.1, 0.45, 1)
+ambient = Color(0.35, 0.3, 0.55, 1)
+fog = Color(0.25, 0.15, 0.35, 1)
+sun = Color(0.8, 0.7, 1, 1)
+rune = Color(0.7, 0.3, 1, 1)
+floor_color = Color(0.15, 0.12, 0.2, 1)

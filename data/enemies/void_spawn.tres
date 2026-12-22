@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_am7xo"]
+
+[resource]
+script = ExtResource("1_am7xo")
+atk_mult = 1.25
+size = 0.9
+id = "void_spawn"
+display_name = "Void Spawn"
+ability_name = "Unravel"
+ability_mult = 2.2
+body_color = Color(0.05, 0.04, 0.08, 1)
+accent_color = Color(0.7, 0.2, 1, 1)

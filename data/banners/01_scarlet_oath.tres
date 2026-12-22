@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BannerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_5gjtq"]
+[ext_resource type="Resource" path="res://data/fighters/2_akane.tres" id="2_4q3ta"]
+[ext_resource type="Script" path="res://scripts/data/banner_data.gd" id="3_hg7el"]
+
+[resource]
+script = ExtResource("3_hg7el")
+id = "scarlet_oath"
+display_name = "Scarlet Oath"
+description = "Akane Crimsonveil rate-up! Better odds for Legendary and up. Paid with gems."
+order = 1
+currency = 1
+cost_single = 30
+cost_ten = 270
+featured = Array[ExtResource("1_5gjtq")]([ExtResource("2_4q3ta")])
+featured_share = 0.6
+rarity_weights = Array[float]([60.0, 28.0, 9.0, 2.8, 0.2])
+accent = Color(1, 0.25, 0.3, 1)

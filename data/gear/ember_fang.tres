@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/gear_data.gd" id="1_6v4p5"]
+
+[resource]
+script = ExtResource("1_6v4p5")
+id = "ember_fang"
+display_name = "Ember Fang"
+atk = 8.0
+crit = 5.0
+color = Color(1, 0.5, 0.2, 1)

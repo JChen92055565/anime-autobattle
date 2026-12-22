@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_s8njc"]
+
+[resource]
+script = ExtResource("1_s8njc")
+id = "kuroha"
+display_name = "Kuroha"
+title = "Eclipse Wanderer"
+lore = "Only appears to those who have walked far enough into the dark."
+rarity = 4
+tags = Array[String](["Void", "Blade"])
+base_hp = 180.0
+base_atk = 26.0
+attack_interval = 0.9
+ability_name = "Umbra Step"
+ability_every = 3
+ability_mult = 3.8
+ultimate_name = "Total Eclipse"
+ultimate_description = "Day goes dark. Then the cutting starts."
+ultimate_mult = 8.5
+summonable = false
+unlock_type = 1
+unlock_value = 25
+unlock_hint = "Walk far enough and the dark walks with you."
+body_color = Color(0.05, 0.05, 0.08, 1)
+accent_color = Color(0.4, 1, 0.9, 1)

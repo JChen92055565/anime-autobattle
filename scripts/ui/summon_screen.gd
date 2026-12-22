@@ -74,7 +74,8 @@ func _process(delta: float) -> void:
 		s.shadow_color = Color(rainbow, 0.6)
 
 
-func play(results: Array, hud) -> void:
+## headline: optional title instead of "Summoning..." (e.g. "SECRET UNLOCKED").
+func play(results: Array, hud, headline := "") -> void:
 	if _playing:
 		return
 	_hud = hud
@@ -93,7 +94,9 @@ func play(results: Array, hud) -> void:
 		best = maxi(best, r["data"].rarity)
 
 	# 1. Orb forms in the lowest colour.
-	_status.text = "Summoning..."
+	_status.text = headline if headline != "" else "Summoning..."
+	_status.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
+	Sfx.play("summon_start")
 	_set_orb(Rarity.color_of(Rarity.RARE))
 	_orb.set_meta("base_scale", 0.0)
 	var t := create_tween()
@@ -108,6 +111,7 @@ func play(results: Array, hud) -> void:
 		_set_orb(Rarity.color_of(tier))
 		_orb.set_meta("base_scale", 1.0 + 0.15 * tier)
 		_status.text = Rarity.name_of(tier).to_upper() + "!"
+		Sfx.play("tier_up", 0.0, 1.0 + 0.12 * tier, 0.0)
 		_status.add_theme_color_override("font_color", Rarity.color_of(tier))
 		if _hud:
 			_hud.flash(Rarity.color_of(tier), 0.35 + 0.1 * tier, 0.3)
@@ -116,7 +120,8 @@ func play(results: Array, hud) -> void:
 
 	# 3. Burst into the results.
 	_orb.hide()
-	_status.text = ""
+	_status.text = headline
+	Sfx.play("reveal_big" if best >= Rarity.LEGENDARY else "reveal")
 	if _hud:
 		_hud.flash(Rarity.color_of(best).lightened(0.5), 0.9, 0.5)
 	if results.size() == 1:
@@ -180,7 +185,7 @@ func _big_card(r: Dictionary) -> Control:
 	box.add_child(rarity_label)
 	box.add_child(UIKit.label(data.display_name, 56, Color.WHITE, 10))
 	box.add_child(UIKit.label(data.title, 26, Color(1, 1, 1, 0.7), 4))
-	var s := Game.stats_for(data, int(entry["level"]))
+	var s := Game.combat_stats(entry, false)
 	var role := "Melee" if data.role == 0 else "Ranged"
 	box.add_child(UIKit.label("%s    HP %d    ATK %d" % [role, int(s["hp"]), int(s["atk"])], 26))
 	box.add_child(UIKit.label("Ability: %s" % data.ability_name, 24, data.accent_color.lightened(0.3), 4))

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_uysoq"]
+
+[resource]
+script = ExtResource("1_uysoq")
+hp_mult = 8.5
+atk_mult = 2.1
+gold_mult = 8.0
+size = 1.8
+id = "glacier_empress"
+display_name = "Glacier Empress"
+role = 1
+attack_interval = 1.5
+ability_name = "Blizzard"
+ability_every = 3
+body_color = Color(0.7, 0.8, 0.95, 1)
+accent_color = Color(0.5, 1, 1, 1)

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WorldData" format=3]
+
+[ext_resource type="Resource" path="res://data/enemies/molten_colossus.tres" id="1_bvmgq"]
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="2_gxgbb"]
+[ext_resource type="Resource" path="res://data/enemies/cinder_imp.tres" id="3_yyb8q"]
+[ext_resource type="Resource" path="res://data/enemies/ash_hound.tres" id="4_r3b0v"]
+[ext_resource type="Resource" path="res://data/enemies/magma_husk.tres" id="5_21oh2"]
+[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="6_uqjvs"]
+
+[resource]
+script = ExtResource("6_uqjvs")
+id = "ember_wastes"
+display_name = "Ember Wastes"
+description = "A desert that never stopped burning."
+start_wave = 20
+enemies = Array[ExtResource("2_gxgbb")]([ExtResource("3_yyb8q"), ExtResource("4_r3b0v"), ExtResource("5_21oh2")])
+boss = ExtResource("1_bvmgq")
+sky_top = Color(0.12, 0.03, 0.02, 1)
+sky_horizon = Color(1, 0.45, 0.15, 1)
+ambient = Color(0.7, 0.4, 0.35, 1)
+fog = Color(0.7, 0.35, 0.2, 1)
+sun = Color(1, 0.7, 0.45, 1)
+rune = Color(1, 0.5, 0.15, 1)
+floor_color = Color(0.35, 0.22, 0.2, 1)

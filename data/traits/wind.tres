@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trait_data.gd" id="1_06ahy"]
+
+[resource]
+script = ExtResource("1_06ahy")
+tag = "Wind"
+display_name = "Wind"
+description = "Everyone moves a little faster."
+color = Color(0.6, 1, 0.6, 1)
+thresholds = Array[int]([1, 2])
+atk_bonus = Array[float]([0.0, 0.0])
+speed_bonus = Array[float]([0.1, 0.2])

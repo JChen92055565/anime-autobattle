@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/gear_data.gd" id="1_ohrda"]
+
+[resource]
+script = ExtResource("1_ohrda")
+id = "shadow_cloak"
+display_name = "Shadow Cloak"
+slot = 1
+atk = 2.0
+hp = 50.0
+speed = 5.0
+color = Color(0.35, 0.25, 0.5, 1)

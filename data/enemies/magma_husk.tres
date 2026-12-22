@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_cca45"]
+
+[resource]
+script = ExtResource("1_cca45")
+hp_mult = 1.6
+atk_mult = 0.9
+size = 1.2
+id = "magma_husk"
+display_name = "Magma Husk"
+attack_interval = 1.7
+ability_name = "Eruption"
+ability_mult = 2.4
+body_color = Color(0.15, 0.06, 0.04, 1)
+accent_color = Color(1, 0.35, 0.05, 1)

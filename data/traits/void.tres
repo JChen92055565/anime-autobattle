@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trait_data.gd" id="1_obaxa"]
+
+[resource]
+script = ExtResource("1_obaxa")
+tag = "Void"
+display_name = "Void"
+description = "Nothing fears nothing."
+color = Color(0.75, 0.3, 1, 1)
+thresholds = Array[int]([1, 2])
+atk_bonus = Array[float]([0.2, 0.4])

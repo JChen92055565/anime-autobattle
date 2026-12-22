@@ -1,13 +1,18 @@
 class_name FighterData
 extends Resource
 ## One collectible fighter. Each fighter is a .tres file in res://data/fighters/
-## and shows up in summons automatically. Edit them in the Inspector.
+## and is picked up automatically. Edit them in the Inspector.
 
 @export var id: String = ""
 @export var display_name: String = "Fighter"
 @export var title: String = ""
+@export_multiline var lore: String = ""
 @export_enum("Rare", "Epic", "Legendary", "Mythic", "Secret") var rarity: int = 0
-@export_enum("Melee", "Ranged") var role: int = 0
+## Melee dashes in, Ranged shoots, Healer heals the most hurt ally.
+@export_enum("Melee", "Ranged", "Healer") var role: int = 0
+## Trait tags (e.g. "Blade", "Flame"). Fielding several fighters with the same
+## tag activates that trait's bonus (see res://data/traits/).
+@export var tags: Array[String] = []
 
 @export_group("Stats")
 @export var base_hp: float = 100.0
@@ -16,10 +21,26 @@ extends Resource
 @export var attack_interval: float = 1.2
 
 @export_group("Ability")
+## Fires automatically on every Nth attack.
 @export var ability_name: String = "Special"
-## The ability fires on every Nth attack.
 @export var ability_every: int = 4
 @export var ability_mult: float = 2.5
+
+@export_group("Ultimate")
+## Charges up in battle; the player clicks the fighter's card to unleash it
+## (or Auto Ult fires it). Hits every enemy; a Healer's heals every ally.
+@export var ultimate_name: String = "Ultimate"
+@export_multiline var ultimate_description: String = ""
+@export var ultimate_mult: float = 5.0
+
+@export_group("Obtaining")
+## False = can't be summoned; only obtainable through the unlock condition.
+@export var summonable: bool = true
+@export_enum("None", "Reach wave", "Beat a boss with 3+ of a tag", "Own N different fighters", "Summon N times") var unlock_type: int = 0
+@export var unlock_value: int = 0
+@export var unlock_tag: String = ""
+## Shown in the Index before it's unlocked. Keep it mysterious.
+@export var unlock_hint: String = ""
 
 @export_group("Look")
 @export var body_color: Color = Color(0.9, 0.9, 0.9)
@@ -30,3 +51,5 @@ extends Resource
 @export var model_scale: float = 1.0
 ## Height of the model's head, so the health bar sits above it.
 @export var model_height: float = 2.0
+## Portrait for UI cards (optional).
+@export var portrait: Texture2D

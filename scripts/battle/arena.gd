@@ -4,6 +4,7 @@ extends Node3D
 ## drifting light motes. Replace by setting `arena_model` on the Main node.
 
 var _rune_mat: ShaderMaterial
+var _floor_mat: ShaderMaterial
 var _crystals: Array[Node3D] = []
 var _time := 0.0
 
@@ -24,6 +25,13 @@ func _process(delta: float) -> void:
 		var c := _crystals[i]
 		c.rotation.y += delta * 0.8
 		c.position.y = float(c.get_meta("base_y")) + sin(_time * 1.3 + i) * 0.15
+
+
+## Recolours the arena for a world (called by Main on world change).
+func set_colors(rune: Color, floor_color: Color, duration := 2.0) -> void:
+	var t := create_tween().set_parallel(true)
+	t.tween_property(_rune_mat, "shader_parameter/color", rune, duration)
+	t.tween_property(_floor_mat, "shader_parameter/albedo", floor_color, duration)
 
 
 func _mesh(mesh: Mesh, mat: Material, pos: Vector3, rot_deg := Vector3.ZERO, parent: Node = null) -> MeshInstance3D:
@@ -49,7 +57,8 @@ func _build_ground() -> void:
 	top.bottom_radius = 7.0
 	top.height = 0.1
 	top.radial_segments = 64
-	_mesh(top, VFX.toon(Color(0.3, 0.28, 0.4), 0.0, false), Vector3(0, -0.04, 0))
+	_floor_mat = VFX.toon(Color(0.3, 0.28, 0.4), 0.0, false)
+	_mesh(top, _floor_mat, Vector3(0, -0.04, 0))
 
 	# Centre line dividing the two sides.
 	var line := BoxMesh.new()

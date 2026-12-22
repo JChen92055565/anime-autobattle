@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WorldData" format=3]
+
+[ext_resource type="Resource" path="res://data/enemies/glacier_empress.tres" id="1_2he4f"]
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="2_k2ddg"]
+[ext_resource type="Resource" path="res://data/enemies/frost_wraith.tres" id="3_irnlc"]
+[ext_resource type="Resource" path="res://data/enemies/ice_knight.tres" id="4_k3thh"]
+[ext_resource type="Resource" path="res://data/enemies/shade.tres" id="5_fis0g"]
+[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="6_vflku"]
+
+[resource]
+script = ExtResource("6_vflku")
+id = "frozen_sanctum"
+display_name = "Frozen Sanctum"
+description = "A temple sealed in ice for a thousand years."
+start_wave = 40
+enemies = Array[ExtResource("2_k2ddg")]([ExtResource("3_irnlc"), ExtResource("4_k3thh"), ExtResource("5_fis0g")])
+boss = ExtResource("1_2he4f")
+sky_top = Color(0.02, 0.06, 0.15, 1)
+sky_horizon = Color(0.45, 0.75, 0.95, 1)
+ambient = Color(0.5, 0.6, 0.8, 1)
+fog = Color(0.6, 0.75, 0.9, 1)
+sun = Color(0.85, 0.92, 1, 1)
+rune = Color(0.5, 1, 1, 1)
+floor_color = Color(0.4, 0.45, 0.55, 1)

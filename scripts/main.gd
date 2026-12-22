@@ -1,46 +1,63 @@
 extends Node3D
 ## Builds the scene: environment and lighting, camera, arena, battle and HUD.
+## Reacts to world changes (sky/lighting blend), ultimates (slow-mo camera) and settings.
 
-## Optional: a finished arena from Blender (.glb). Replaces the placeholder arena.
+## Optional: a finished arena from Blender (.glb). A world's own arena_model wins over this.
 @export var arena_model: PackedScene
 
 var camera: Camera3D
 var battle: Battle
 var hud: HUD
+var env: Environment
+var sky_mat: ProceduralSkyMaterial
+var sun: DirectionalLight3D
+var arena: Node3D
+var music: AudioStreamPlayer
+
 var _shake := 0.0
 var _cam_base := Vector3(0, 3.9, 8.6)
 var _cam_target := Vector3(0, 1.1, 0)
+var _focus := Vector3.ZERO
+var _focus_amount := 0.0
+var _cinematic_busy := false
 var _time := 0.0
+var _world_tween: Tween
 
 
 func _ready() -> void:
 	_build_environment()
 	_build_lights()
 	_build_camera()
-	if arena_model:
-		add_child(arena_model.instantiate())
-	else:
-		add_child(Arena.new())
+	_set_arena(arena_model)
+	music = AudioStreamPlayer.new()
+	music.volume_db = -8.0
+	add_child(music)
 
 	battle = Battle.new()
 	add_child(battle)
 	battle.hit_landed.connect(_on_hit_landed)
 	battle.ability_used.connect(_on_ability_used)
+	battle.ultimate_started.connect(_on_ultimate)
+	battle.world_changed.connect(_on_world_changed)
 
 	hud = HUD.new()
 	add_child(hud)
 	hud.setup(self, battle)
 
+	Game.settings_changed.connect(_apply_settings)
+	_apply_settings()
 	battle.restart()
 	_handle_dev_args()
 
 
 ## Dev helper: `godot --path . -- --test --shot=C:/out.png [--shot-delay=4] [--summon]`
-## saves a screenshot and quits. --summon does a free x10 summon first.
+## saves a screenshot and quits. Other flags: --fill-team, --open-team, --wave=N,
+## --ult (fires an ultimate just before the shot), --panel=summon|index|settings.
 func _handle_dev_args() -> void:
 	var shot := ""
 	var delay := 4.0
 	var summon := false
+	var ult := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			shot = a.trim_prefix("--shot=")
@@ -48,18 +65,35 @@ func _handle_dev_args() -> void:
 			delay = float(a.trim_prefix("--shot-delay="))
 		elif a == "--summon":
 			summon = true
+		elif a == "--ult":
+			ult = true
+		elif a.begins_with("--wave="):
+			Game.wave = int(a.trim_prefix("--wave="))
+			Game.best_wave = Game.wave
+			battle.restart.call_deferred()
 		elif a == "--open-team":
 			hud.team_panel.open.call_deferred(0)
+		elif a.begins_with("--panel="):
+			hud.open_panel.call_deferred(a.trim_prefix("--panel="))
 		elif a == "--fill-team":
-			Game.add_gold(Game.SUMMON_COST * 3)
-			Game.summon(3)
+			Game.add_gold(300)
+			Game.summon(Content.banners[0], 3)
 	if shot == "":
 		return
 	if summon:
 		await get_tree().create_timer(0.5).timeout
-		Game.add_gold(Game.SUMMON_10_COST)
-		hud._on_summon(10)
-	await get_tree().create_timer(delay).timeout
+		Game.add_gold(Content.banners[0].cost_ten)
+		hud.do_summon(Content.banners[0], 10)
+	if ult:
+		await get_tree().create_timer(maxf(0.1, delay - 0.6)).timeout
+		for f in battle.team:
+			if is_instance_valid(f) and f.alive:
+				f.energy = Fighter.ENERGY_MAX
+				battle.trigger_ultimate(f)
+				break
+		await get_tree().create_timer(0.6, true, false, true).timeout
+	else:
+		await get_tree().create_timer(delay).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(shot)
 	get_tree().quit()
@@ -67,10 +101,11 @@ func _handle_dev_args() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	# Slow idle drift so the scene never looks frozen, plus shake on hits.
+	# Slow idle drift so the scene never looks frozen; pull in toward a fighter during ultimates.
 	var drift := Vector3(sin(_time * 0.15) * 0.4, sin(_time * 0.21) * 0.1, 0)
-	camera.position = _cam_base + drift
-	camera.look_at(_cam_target, Vector3.UP)
+	var close_pos := _focus + Vector3(0.0, 1.4, 4.6)
+	camera.position = (_cam_base + drift).lerp(close_pos, _focus_amount * 0.75)
+	camera.look_at(_cam_target.lerp(_focus, _focus_amount), Vector3.UP)
 	if _shake > 0.0:
 		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.25
 		camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.25
@@ -83,15 +118,14 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo:
-		if key.keycode == KEY_F9:
-			Game.reset_save()
-			hud.toast("Save wiped. Fresh start.")
-		elif key.keycode == KEY_F11:
-			var mode := DisplayServer.window_get_mode()
-			if mode == DisplayServer.WINDOW_MODE_FULLSCREEN:
-				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-			else:
-				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		match key.keycode:
+			KEY_F9:
+				Game.reset_save()
+				hud.toast("Save wiped. Fresh start.")
+			KEY_F11:
+				Game.set_setting("fullscreen", not Game.settings.get("fullscreen", false))
+			KEY_1, KEY_2, KEY_3, KEY_4:
+				battle.trigger_slot(key.keycode - KEY_1)
 
 
 func shake(amount: float) -> void:
@@ -110,11 +144,92 @@ func _on_ability_used(f: Fighter) -> void:
 		hud.show_ability(f)
 
 
-# --- Scene setup ----------------------------------------------------------------
+# --- Ultimate cinematic -----------------------------------------------------------
+
+func _on_ultimate(f: Fighter) -> void:
+	hud.show_ultimate(f)
+	Sfx.play("ult_charge")
+	if _cinematic_busy:
+		return
+	_cinematic_busy = true
+	_focus = f.position + Vector3(0, 1.2, 0)
+	var t := create_tween().set_ignore_time_scale(true)
+	t.tween_property(self, "_focus_amount", 1.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	Engine.time_scale = 0.3
+	await get_tree().create_timer(0.75, true, false, true).timeout
+	Engine.time_scale = 1.0
+	shake(1.0)
+	var back := create_tween().set_ignore_time_scale(true)
+	back.tween_property(self, "_focus_amount", 0.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await back.finished
+	_cinematic_busy = false
+
+
+# --- Worlds -----------------------------------------------------------------------
+
+func _on_world_changed(world: WorldData) -> void:
+	if world == null:
+		return
+	var first := _world_tween == null
+	if _world_tween:
+		_world_tween.kill()
+	var d := 0.01 if first else 2.5
+	_world_tween = create_tween().set_parallel(true)
+	_world_tween.tween_property(sky_mat, "sky_top_color", world.sky_top, d)
+	_world_tween.tween_property(sky_mat, "sky_horizon_color", world.sky_horizon, d)
+	_world_tween.tween_property(sky_mat, "ground_horizon_color", world.sky_horizon.darkened(0.5), d)
+	_world_tween.tween_property(env, "ambient_light_color", world.ambient, d)
+	_world_tween.tween_property(env, "fog_light_color", world.fog, d)
+	_world_tween.tween_property(env, "volumetric_fog_albedo", world.fog.lightened(0.4), d)
+	_world_tween.tween_property(sun, "light_color", world.sun, d)
+	if world.arena_model:
+		_set_arena(world.arena_model)
+	elif arena is Arena:
+		(arena as Arena).set_colors(world.rune, world.floor_color, d)
+	elif arena_model == null:
+		_set_arena(null)
+		(arena as Arena).set_colors(world.rune, world.floor_color, 0.01)
+	if world.music and music.stream != world.music:
+		music.stream = world.music
+		music.play()
+	if not first:
+		hud.banner(world.display_name.to_upper(), world.rune.lightened(0.3), 2.0)
+		hud.flash(world.sky_horizon, 0.5, 0.8)
+
+
+func _set_arena(scene: PackedScene) -> void:
+	if arena:
+		arena.queue_free()
+	arena = scene.instantiate() if scene else Arena.new()
+	add_child(arena)
+
+
+# --- Settings ---------------------------------------------------------------------
+
+## quality: 0 Low, 1 Medium, 2 High, 3 Ultra
+func _apply_settings() -> void:
+	var q := clampi(int(Game.settings.get("quality", 2)), 0, 3)
+	env.glow_enabled = q >= 1
+	env.ssao_enabled = q >= 2
+	env.ssil_enabled = q >= 3
+	env.volumetric_fog_enabled = q >= 2
+	sun.shadow_enabled = q >= 1
+	var vp := get_viewport()
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
+	vp.scaling_3d_scale = 0.75 if q == 0 else 1.0
+	var vol := clampf(float(Game.settings.get("volume", 0.8)), 0.0, 1.0)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol, 0.0001)))
+	var want_full: bool = Game.settings.get("fullscreen", false)
+	var is_full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	if want_full != is_full and DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if want_full else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+# --- Scene setup ------------------------------------------------------------------
 
 func _build_environment() -> void:
-	var env := Environment.new()
-	var sky_mat := ProceduralSkyMaterial.new()
+	env = Environment.new()
+	sky_mat = ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.04, 0.03, 0.12)
 	sky_mat.sky_horizon_color = Color(0.75, 0.3, 0.4)
 	sky_mat.sky_curve = 0.12
@@ -145,7 +260,6 @@ func _build_environment() -> void:
 	env.ssao_enabled = true
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 1.5
-
 	env.ssil_enabled = true
 
 	# Distance haze plus light shafts through volumetric fog.
@@ -168,7 +282,7 @@ func _build_environment() -> void:
 
 
 func _build_lights() -> void:
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.86, 0.72)
 	sun.light_energy = 1.5
 	sun.rotation_degrees = Vector3(-52, -35, 0)

@@ -5,12 +5,24 @@ extends Node3D
 
 signal died(fighter: Fighter)
 
+const ENERGY_MAX := 100.0
+const ENERGY_PER_ATTACK := 14.0
+const ENERGY_PER_HIT := 6.0
+
 var data: FighterData
 var level := 1
+var stars := 1
+var slot := -1
 var is_enemy := false
 var max_hp := 100.0
 var hp := 100.0
 var atk := 10.0
+## Fraction: 0.2 = attacks 20% faster.
+var speed := 0.0
+## Fraction: 0.1 = 10% crit chance.
+var crit := 0.05
+var energy := 0.0
+var gold_value := 0
 var body_scale := 1.0
 var alive := true
 ## The Battle node. Untyped to avoid a circular class reference.
@@ -19,6 +31,7 @@ var home_position := Vector3.ZERO
 
 var _cooldown := 0.0
 var _busy := false
+var _ulting := false
 var _attack_count := 0
 var _phase := 0.0
 var _time := 0.0
@@ -28,6 +41,8 @@ var _flash_meshes: Array[GeometryInstance3D] = []
 var _bar_pivot: Node3D
 var _bar_fill: MeshInstance3D
 var _bar_mat: StandardMaterial3D
+var _energy_fill: MeshInstance3D
+var _ready_ring: MeshInstance3D
 var _action_tween: Tween
 var _flash_tween: Tween
 
@@ -43,10 +58,14 @@ func setup(p_data: FighterData, p_level: int, p_enemy: bool, p_hp: float, p_atk:
 	body_scale = p_scale
 
 
+func attack_interval() -> float:
+	return data.attack_interval / maxf(1.0 + speed, 0.2)
+
+
 func _ready() -> void:
 	home_position = position
 	_phase = randf() * TAU
-	_cooldown = randf_range(0.3, data.attack_interval)
+	_cooldown = randf_range(0.3, attack_interval())
 	_body = Node3D.new()
 	add_child(_body)
 	# Face the other side: team looks toward +X, enemies toward -X.
@@ -64,14 +83,15 @@ func _ready() -> void:
 	else:
 		_build_placeholder()
 	if data.rarity >= Rarity.LEGENDARY and not is_enemy:
-		var a := VFX.aura(Rarity.color_of(data.rarity), 0.6 * body_scale)
-		add_child(a)
+		add_child(VFX.aura(Rarity.color_of(data.rarity), 0.6 * body_scale))
 		var glow_light := OmniLight3D.new()
 		glow_light.light_color = Rarity.color_of(data.rarity)
 		glow_light.light_energy = 1.2
 		glow_light.omni_range = 2.5
 		glow_light.position = Vector3(0, 1.0, 0)
 		add_child(glow_light)
+	if not is_enemy:
+		_build_ready_ring()
 	_build_bar()
 	# Pop in.
 	scale = Vector3.ONE * 0.01
@@ -82,21 +102,27 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_face_bar_to_camera()
+	if _ready_ring:
+		_ready_ring.visible = alive and ult_ready()
+		_ready_ring.rotation.y += delta * 2.0
 	if not alive:
 		return
-	if _body:
+	if _body and not _ulting:
 		_body.position.y = sin(_time * 3.0 + _phase) * 0.04
 	if _busy or battle == null or not battle.is_fighting():
+		return
+	if not is_enemy and ult_ready() and Game.settings.get("auto_ult", false):
+		battle.trigger_ultimate(self)
 		return
 	_cooldown -= delta
 	if _cooldown <= 0.0:
 		var target = battle.pick_target(self)
 		if target:
-			_cooldown = data.attack_interval
+			_cooldown = attack_interval()
 			_attack(target)
 
 
-# --- Look -----------------------------------------------------------------------
+# --- Look -------------------------------------------------------------------------
 
 func _add_part(mesh: Mesh, mat: Material, pos: Vector3, rot_deg := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -148,21 +174,50 @@ func _build_placeholder() -> void:
 	collar.outer_radius = 0.27
 	_add_part(collar, accent_mat, Vector3(0, 1.22, 0))
 
-	if data.role == 0:
-		# Melee: a glowing blade held out in front (forward is -Z).
-		var blade := BoxMesh.new()
-		blade.size = Vector3(0.07, 1.0, 0.03)
-		_add_part(blade, VFX.toon(data.accent_color, 2.0, true, 0.012), Vector3(0.42, 0.95, -0.28), Vector3(-35, 0, -10))
-		var hilt := BoxMesh.new()
-		hilt.size = Vector3(0.22, 0.05, 0.08)
-		_add_part(hilt, body_mat, Vector3(0.42, 0.55, -0.02), Vector3(-35, 0, -10))
-	else:
-		# Ranged: a floating orb beside the shoulder.
-		var orb := SphereMesh.new()
-		orb.radius = 0.14
-		orb.height = 0.28
-		var orb_mi := _add_part(orb, VFX.glow(data.accent_color, 3.0), Vector3(0.48, 1.25, -0.2))
-		_flash_meshes.erase(orb_mi)
+	match data.role:
+		0:
+			# Melee: a glowing blade held out in front (forward is -Z).
+			var blade := BoxMesh.new()
+			blade.size = Vector3(0.07, 1.0, 0.03)
+			_add_part(blade, VFX.toon(data.accent_color, 2.0, true, 0.012), Vector3(0.42, 0.95, -0.28), Vector3(-35, 0, -10))
+			var hilt := BoxMesh.new()
+			hilt.size = Vector3(0.22, 0.05, 0.08)
+			_add_part(hilt, body_mat, Vector3(0.42, 0.55, -0.02), Vector3(-35, 0, -10))
+		1:
+			# Ranged: a floating orb beside the shoulder.
+			var orb := SphereMesh.new()
+			orb.radius = 0.14
+			orb.height = 0.28
+			var orb_mi := _add_part(orb, VFX.glow(data.accent_color, 3.0), Vector3(0.48, 1.25, -0.2))
+			_flash_meshes.erase(orb_mi)
+		2:
+			# Healer: a staff topped with a glowing ring.
+			var staff := CylinderMesh.new()
+			staff.top_radius = 0.025
+			staff.bottom_radius = 0.025
+			staff.height = 1.5
+			_add_part(staff, body_mat, Vector3(0.45, 0.85, -0.1))
+			var ring := TorusMesh.new()
+			ring.inner_radius = 0.1
+			ring.outer_radius = 0.14
+			var ring_mi := _add_part(ring, VFX.glow(data.accent_color, 3.0), Vector3(0.45, 1.66, -0.1), Vector3(90, 0, 0))
+			_flash_meshes.erase(ring_mi)
+
+
+func _build_ready_ring() -> void:
+	_ready_ring = MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.62
+	torus.outer_radius = 0.7
+	torus.rings = 48
+	torus.ring_segments = 6
+	_ready_ring.mesh = torus
+	_ready_ring.material_override = VFX.glow(data.accent_color, 4.0)
+	_ready_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ready_ring.position.y = 0.04
+	_ready_ring.scale = Vector3(1, 0.2, 1)
+	_ready_ring.visible = false
+	add_child(_ready_ring)
 
 
 func _build_bar() -> void:
@@ -173,8 +228,9 @@ func _build_bar() -> void:
 
 	var bg := MeshInstance3D.new()
 	var bg_quad := QuadMesh.new()
-	bg_quad.size = Vector2(1.04, 0.13)
+	bg_quad.size = Vector2(1.04, 0.13 if is_enemy else 0.19)
 	bg.mesh = bg_quad
+	bg.position.y = 0.0 if is_enemy else -0.03
 	bg.material_override = VFX.flat(Color(0.03, 0.02, 0.06, 0.75), 1)
 	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bar_pivot.add_child(bg)
@@ -188,12 +244,23 @@ func _build_bar() -> void:
 	_bar_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bar_pivot.add_child(_bar_fill)
 
+	if not is_enemy:
+		_energy_fill = MeshInstance3D.new()
+		var eq := QuadMesh.new()
+		eq.size = Vector2(1.0, 0.04)
+		_energy_fill.mesh = eq
+		_energy_fill.material_override = VFX.flat(Color(0.4, 0.8, 1.0), 2)
+		_energy_fill.position.y = -0.08
+		_energy_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_bar_pivot.add_child(_energy_fill)
+
 	var label := Label3D.new()
-	label.text = "%s  Lv%d" % [data.display_name, level] if not is_enemy else data.display_name
+	var star_text := "" if stars <= 1 else "  " + "*".repeat(stars)
+	label.text = data.display_name if is_enemy else "%s  Lv%d%s" % [data.display_name, level, star_text]
 	label.font_size = 40
 	label.outline_size = 10
 	label.pixel_size = 0.004
-	label.modulate = Rarity.color_of(data.rarity).lightened(0.3) if not is_enemy else Color(1, 0.75, 0.75)
+	label.modulate = Color(1, 0.75, 0.75) if is_enemy else Rarity.color_of(data.rarity).lightened(0.3)
 	label.no_depth_test = true
 	label.render_priority = 3
 	label.outline_render_priority = 2
@@ -210,6 +277,10 @@ func _update_bar() -> void:
 	_bar_fill.position.x = -(1.0 - pct) * 0.5
 	if not is_enemy:
 		_bar_mat.albedo_color = Color(1, 0.3, 0.3).lerp(Color(0.3, 1.0, 0.45), pct)
+	if _energy_fill:
+		var e := clampf(energy / ENERGY_MAX, 0.0, 1.0)
+		_energy_fill.scale.x = maxf(e, 0.001)
+		_energy_fill.position.x = -(1.0 - e) * 0.5
 
 
 func _face_bar_to_camera() -> void:
@@ -218,22 +289,81 @@ func _face_bar_to_camera() -> void:
 		_bar_pivot.global_transform.basis = cam.global_transform.basis
 
 
-# --- Combat ---------------------------------------------------------------------
+# --- Energy & ultimate ------------------------------------------------------------
+
+func ult_ready() -> bool:
+	return energy >= ENERGY_MAX and not _ulting
+
+
+func add_energy(amount: float) -> void:
+	if is_enemy or not alive:
+		return
+	energy = minf(energy + amount, ENERGY_MAX)
+	_update_bar()
+
+
+## Called by Battle. Charges up (slow-mo happens in Main), then unleashes.
+func ultimate() -> void:
+	if not ult_ready():
+		return
+	energy = 0.0
+	_ulting = true
+	_busy = true
+	_update_bar()
+	if _action_tween:
+		_action_tween.kill()
+	position = home_position
+	var color := data.accent_color
+	_action_tween = create_tween()
+	_action_tween.tween_property(_body, "position:y", 0.9, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_callback(func(): VFX.hit_burst(get_parent(), position + Vector3(0, 1.8, 0), color, true))
+	_action_tween.tween_interval(0.12)
+	_action_tween.tween_callback(_ultimate_strike)
+	_action_tween.tween_interval(0.3)
+	_action_tween.tween_property(_body, "position:y", 0.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_action_tween.tween_callback(func():
+		_ulting = false
+		_busy = false)
+
+
+func _ultimate_strike() -> void:
+	if battle == null:
+		return
+	var parent := get_parent()
+	var amount := atk * data.ultimate_mult
+	if data.role == 2:
+		for ally in battle.allies_of(self):
+			VFX.beam(parent, ally.position, data.accent_color)
+			ally.heal(amount * 0.5)
+	else:
+		for foe in battle.enemies_of(self):
+			VFX.beam(parent, foe.position, data.accent_color)
+			foe.take_damage(amount * randf_range(0.95, 1.05), true, data.accent_color, true)
+	battle.on_hit(true, is_enemy)
+	Sfx.play("ult_impact")
+
+
+# --- Combat -----------------------------------------------------------------------
 
 func _attack(target: Fighter) -> void:
 	_busy = true
 	_attack_count += 1
+	add_energy(ENERGY_PER_ATTACK)
 	var is_ability := data.ability_every > 0 and _attack_count % data.ability_every == 0
-	var dmg := atk * (data.ability_mult if is_ability else 1.0) * randf_range(0.9, 1.1)
 	if is_ability:
 		battle.announce_ability(self)
+	if data.role == 2:
+		_heal_cast(target, is_ability)
+		return
+	var is_crit := randf() < crit
+	var dmg := atk * (data.ability_mult if is_ability else 1.0) * randf_range(0.9, 1.1) * (2.0 if is_crit else 1.0)
 	if data.role == 0:
-		_melee(target, dmg, is_ability)
+		_melee(target, dmg, is_ability, is_crit)
 	else:
-		_ranged(target, dmg, is_ability)
+		_ranged(target, dmg, is_ability, is_crit)
 
 
-func _melee(target: Fighter, dmg: float, is_ability: bool) -> void:
+func _melee(target: Fighter, dmg: float, is_ability: bool, is_crit: bool) -> void:
 	var dir := target.position - position
 	dir.y = 0.0
 	var strike_pos := target.position - dir.normalized() * (0.9 * target.body_scale)
@@ -243,34 +373,56 @@ func _melee(target: Fighter, dmg: float, is_ability: bool) -> void:
 		# Wind up: hop back, then dash in.
 		_action_tween.tween_property(self, "position", home_position - dir.normalized() * 0.4 + Vector3(0, 0.3, 0), 0.18).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(self, "position", strike_pos, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_action_tween.tween_callback(_land_hit.bind(target, dmg, is_ability))
+	_action_tween.tween_callback(_land_hit.bind(target, dmg, is_ability, is_crit))
 	_action_tween.tween_interval(0.1)
 	_action_tween.tween_property(self, "position", home_position, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_callback(_end_action)
 
 
-func _ranged(target: Fighter, dmg: float, is_ability: bool) -> void:
+func _shoot(target: Fighter, big: bool, on_arrive: Callable) -> float:
 	var proj := MeshInstance3D.new()
 	var s := SphereMesh.new()
-	s.radius = 0.22 if is_ability else 0.11
+	s.radius = 0.22 if big else 0.11
 	s.height = s.radius * 2.0
 	proj.mesh = s
-	proj.material_override = VFX.glow(data.accent_color, 6.0 if is_ability else 4.0)
+	proj.material_override = VFX.glow(data.accent_color, 6.0 if big else 4.0)
 	proj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	get_parent().add_child(proj)
 	proj.position = position + Vector3(0, 1.25 * body_scale, 0)
 	var end := target.position + Vector3(0, 1.0 * target.body_scale, 0)
-	var flight := 0.32 if is_ability else 0.24
+	var flight := 0.32 if big else 0.24
 	var pt := proj.create_tween()
 	pt.tween_property(proj, "position", end, flight).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	pt.tween_callback(_land_hit.bind(target, dmg, is_ability))
+	pt.tween_callback(on_arrive)
 	pt.tween_callback(proj.queue_free)
-	# Small recoil on the caster.
+	return flight
+
+
+func _ranged(target: Fighter, dmg: float, is_ability: bool, is_crit: bool) -> void:
+	var flight := _shoot(target, is_ability, _land_hit.bind(target, dmg, is_ability, is_crit))
+	_recoil(flight)
+
+
+func _heal_cast(target: Fighter, is_ability: bool) -> void:
+	if is_ability:
+		for ally in battle.allies_of(self):
+			ally.heal(atk * data.ability_mult * 0.5)
+		VFX.shockwave(get_parent(), Vector3(position.x, 0.05, position.z), data.accent_color, 4.0)
+		_recoil(0.2)
+	else:
+		var amount := atk * 1.2
+		var flight := _shoot(target, false, func():
+			if is_instance_valid(target) and target.alive:
+				target.heal(amount))
+		_recoil(flight)
+
+
+func _recoil(wait: float) -> void:
 	var back := Vector3(0.25 if is_enemy else -0.25, 0, 0)
 	_action_tween = create_tween()
 	_action_tween.tween_property(self, "position", home_position + back, 0.08)
 	_action_tween.tween_property(self, "position", home_position, 0.2)
-	_action_tween.tween_interval(maxf(0.0, flight - 0.2))
+	_action_tween.tween_interval(maxf(0.0, wait - 0.2))
 	_action_tween.tween_callback(_end_action)
 
 
@@ -278,24 +430,30 @@ func _end_action() -> void:
 	_busy = false
 
 
-func _land_hit(target, dmg: float, is_ability: bool) -> void:
+func _land_hit(target, dmg: float, is_ability: bool, is_crit := false) -> void:
 	if target == null or not is_instance_valid(target) or not target.alive:
 		return
 	var color := data.accent_color if not is_enemy else Color(1.0, 0.35, 0.3)
-	target.take_damage(dmg, is_ability, color)
+	target.take_damage(dmg, is_ability or is_crit, color, is_crit)
 	if battle:
 		battle.on_hit(is_ability, is_enemy)
+	Sfx.play("crit" if is_crit else "hit", -4.0 if not is_ability else 0.0)
 
 
-func take_damage(amount: float, big: bool, color: Color) -> void:
+func take_damage(amount: float, big: bool, color: Color, is_crit := false) -> void:
 	if not alive:
 		return
 	hp = maxf(hp - amount, 0.0)
+	add_energy(ENERGY_PER_HIT)
 	_update_bar()
 	_flash()
 	var parent := get_parent()
 	VFX.hit_burst(parent, position + Vector3(0, 1.0 * body_scale, 0), color, big)
-	VFX.damage_number(parent, position + Vector3(randf_range(-0.3, 0.3), 2.0 * body_scale, 0), amount, big)
+	var num_pos := position + Vector3(randf_range(-0.3, 0.3), 2.0 * body_scale, 0)
+	if is_crit:
+		VFX.float_text(parent, num_pos, "%d!" % int(round(amount)), Color(1.0, 0.45, 0.2), 130)
+	else:
+		VFX.damage_number(parent, num_pos, amount, big)
 	# Knockback wiggle on the body.
 	if _body:
 		var push := 0.18 if is_enemy else -0.18
@@ -304,6 +462,18 @@ func take_damage(amount: float, big: bool, color: Color) -> void:
 		kt.tween_property(_body, "position:x", 0.0, 0.12)
 	if hp <= 0.0:
 		_die()
+
+
+func heal(amount: float) -> void:
+	if not alive:
+		return
+	var before := hp
+	hp = minf(hp + amount, max_hp)
+	_update_bar()
+	var healed := hp - before
+	if healed >= 1.0:
+		VFX.float_text(get_parent(), position + Vector3(randf_range(-0.3, 0.3), 2.0 * body_scale, 0), "+%d" % int(healed), Color(0.45, 1.0, 0.55), 70)
+		VFX.hit_burst(get_parent(), position + Vector3(0, 1.0, 0), Color(0.45, 1.0, 0.55), false)
 
 
 func heal_full() -> void:

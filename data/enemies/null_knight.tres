@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_4t28d"]
+
+[resource]
+script = ExtResource("1_4t28d")
+hp_mult = 1.7
+atk_mult = 1.1
+size = 1.2
+id = "null_knight"
+display_name = "Null Knight"
+attack_interval = 1.5
+ability_name = "Erase"
+body_color = Color(0.06, 0.05, 0.1, 1)
+accent_color = Color(0.3, 1, 0.9, 1)

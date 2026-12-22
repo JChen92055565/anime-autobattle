@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BannerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_1klny"]
+[ext_resource type="Script" path="res://scripts/data/banner_data.gd" id="2_cvinr"]
+
+[resource]
+script = ExtResource("2_cvinr")
+id = "standard"
+display_name = "Standard Summon"
+description = "Every summonable fighter. Paid with gold."

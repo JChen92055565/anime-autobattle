@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_6buap"]
+
+[resource]
+script = ExtResource("1_6buap")
+hp_mult = 8.0
+atk_mult = 2.0
+gold_mult = 8.0
+size = 1.9
+id = "molten_colossus"
+display_name = "Molten Colossus"
+attack_interval = 1.7
+ability_name = "Meteor Fist"
+ability_every = 3
+ability_mult = 2.4
+body_color = Color(0.12, 0.04, 0.03, 1)
+accent_color = Color(1, 0.4, 0.05, 1)

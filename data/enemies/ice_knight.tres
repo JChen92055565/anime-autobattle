@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_oldgr"]
+
+[resource]
+script = ExtResource("1_oldgr")
+hp_mult = 1.5
+size = 1.15
+id = "ice_knight"
+display_name = "Ice Knight"
+attack_interval = 1.5
+ability_name = "Glacial Strike"
+ability_every = 5
+ability_mult = 2.4
+body_color = Color(0.5, 0.6, 0.75, 1)
+accent_color = Color(0.6, 0.95, 1, 1)

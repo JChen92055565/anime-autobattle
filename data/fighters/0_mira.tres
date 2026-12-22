@@ -1,19 +1,21 @@
-[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FighterData" format=3]
 
-[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_gdnue"]
 
 [resource]
-script = ExtResource("1_data")
+script = ExtResource("1_gdnue")
 id = "mira"
 display_name = "Mira"
 title = "Windstep Archer"
-rarity = 0
+lore = "Hunts on the wind's schedule, never her own."
 role = 1
+tags = Array[String](["Wind", "Archer"])
 base_hp = 80.0
 base_atk = 13.0
 attack_interval = 1.3
 ability_name = "Gale Arrow"
-ability_every = 4
 ability_mult = 2.4
+ultimate_name = "Skyfall Volley"
+ultimate_description = "A storm of arrows from a cloudless sky."
 body_color = Color(0.28, 0.5, 0.3, 1)
 accent_color = Color(0.6, 1, 0.5, 1)

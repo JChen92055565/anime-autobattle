@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_alhva"]
+
+[resource]
+script = ExtResource("1_alhva")
+hp_mult = 0.9
+atk_mult = 1.2
+size = 0.95
+id = "frost_wraith"
+display_name = "Frost Wraith"
+role = 1
+attack_interval = 1.4
+ability_name = "Chill"
+ability_mult = 2.0
+body_color = Color(0.6, 0.7, 0.85, 1)
+accent_color = Color(0.4, 0.9, 1, 1)

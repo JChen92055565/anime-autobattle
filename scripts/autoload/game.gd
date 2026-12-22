@@ -1,40 +1,59 @@
 extends Node
-## Global game state (autoloaded as "Game"): gold, owned fighters, team,
-## wave progress, summoning and saving. UI and battle code talk to this.
+## Global game state (autoloaded as "Game"): currencies, owned fighters, gear,
+## team, waves, summoning, unlocks, settings and saving.
+## Content (fighters, worlds, banners...) comes from the Content autoload.
 
-signal gold_changed(gold: int)
+signal currency_changed
 signal roster_changed
 signal team_changed
+signal inventory_changed
 signal wave_changed(wave: int)
+signal fighter_unlocked(entry: Dictionary, data: FighterData)
+signal gear_dropped(item: Dictionary)
+signal settings_changed
 
 const SAVE_PATH := "user://save.json"
-const FIGHTER_DIR := "res://data/fighters"
+const SAVE_VERSION := 2
 const STARTER_ID := "kaito"
 const START_GOLD := 300
+const START_GEMS := 30
 
-const SUMMON_COST := 100
-const SUMMON_10_COST := 900
-## A Legendary-or-better is guaranteed within this many summons.
+## A Legendary-or-better is guaranteed within this many summons (per banner).
 const PITY_LIMIT := 50
 const TEAM_SIZE := 4
 const SLOT_NAMES := ["Front Left", "Front Right", "Back Left", "Back Right"]
+const GEAR_SLOTS := ["Weapon", "Armor", "Charm"]
+
+## Awakening: merge a duplicate to gain a star. Each star past 1 adds STAR_BONUS stats.
+const MAX_STARS := 5
+const STAR_BONUS := 0.2
+
+## Gear drop chance per normal wave. Bosses always drop Epic or better.
+const WAVE_DROP_CHANCE := 0.15
+## Gems from bosses: BOSS_GEMS + wave / 5.
+const BOSS_GEMS := 5
 
 ## Offline earnings: share of the normal gold rate, and the time cap.
 const OFFLINE_RATE := 0.5
 const OFFLINE_CAP_SECONDS := 8 * 3600
-## Rough seconds a wave takes, used for the offline estimate.
 const SECONDS_PER_WAVE := 12.0
 
 var gold: int = 0
+var gems: int = 0
 var wave: int = 1
 var best_wave: int = 1
-var pity: int = 0
-## Owned fighters. Each entry: {"id": String, "level": int}
+var total_summons: int = 0
+## Summons since the last Legendary+, per banner id.
+var pity: Dictionary = {}
+## Owned fighters: {"uid": int, "id": String, "level": int, "stars": int, "gear": [uid, uid, uid]}
 var roster: Array = []
-## Team slots hold roster indices, -1 for empty.
+## Team slots hold roster uids, -1 for empty.
 var team: Array = [-1, -1, -1, -1]
-## Every FighterData by id, loaded from FIGHTER_DIR.
-var fighter_db: Dictionary = {}
+## Owned gear: {"uid": int, "id": String, "rarity": int}
+var inventory: Array = []
+var settings: Dictionary = {"auto_ult": false, "quality": 2, "volume": 0.8, "fullscreen": false}
+var next_uid: int = 1
+
 ## Set on load if the player earned gold while away (for the welcome popup).
 var offline_gold_earned: int = 0
 var offline_seconds: int = 0
@@ -49,7 +68,6 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--test"):
 		_save_path = "user://save_test.json"
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
-	_load_fighter_db()
 	load_game()
 	_save_timer = Timer.new()
 	_save_timer.wait_time = 15.0
@@ -63,118 +81,38 @@ func _notification(what: int) -> void:
 		save_game()
 
 
-# --- Fighter database ---------------------------------------------------------
+func _uid() -> int:
+	next_uid += 1
+	return next_uid - 1
 
-func _load_fighter_db() -> void:
-	fighter_db.clear()
-	for file in DirAccess.get_files_at(FIGHTER_DIR):
-		# Exported builds rename resources to *.tres.remap.
-		var fname: String = file.trim_suffix(".remap")
-		if not fname.ends_with(".tres"):
-			continue
-		var res := load(FIGHTER_DIR + "/" + fname)
-		if res is FighterData:
-			var data: FighterData = res
-			if data.id == "":
-				data.id = fname.get_basename()
-			fighter_db[data.id] = data
-	if fighter_db.is_empty():
-		push_error("No fighters found in %s" % FIGHTER_DIR)
 
+# --- Lookups ----------------------------------------------------------------------
 
 func get_data(id: String) -> FighterData:
-	return fighter_db.get(id, null)
+	return Content.fighter(id)
 
 
-func fighters_of_rarity(rarity: int) -> Array:
+func entry(uid: int) -> Dictionary:
+	for e in roster:
+		if e["uid"] == uid:
+			return e
+	return {}
+
+
+func item(uid: int) -> Dictionary:
+	for it in inventory:
+		if it["uid"] == uid:
+			return it
+	return {}
+
+
+## One Dictionary (or null) per team slot.
+func team_entries() -> Array:
 	var out: Array = []
-	for data in fighter_db.values():
-		if data.rarity == rarity:
-			out.append(data)
+	for uid in team:
+		var e := entry(uid) if uid != -1 else {}
+		out.append(e if not e.is_empty() else null)
 	return out
-
-
-# --- Stats ----------------------------------------------------------------------
-
-func stats_for(data: FighterData, level: int) -> Dictionary:
-	var growth := 1.0 + 0.15 * float(level - 1)
-	var mult: float = Rarity.STAT_MULT[data.rarity]
-	return {
-		"hp": data.base_hp * growth * mult,
-		"atk": data.base_atk * growth * mult,
-	}
-
-
-func power_of(entry: Dictionary) -> int:
-	var data := get_data(entry["id"])
-	if data == null:
-		return 0
-	var s := stats_for(data, int(entry["level"]))
-	var dps: float = s["atk"] / maxf(data.attack_interval, 0.1)
-	return int(s["hp"] * 0.2 + dps * 4.0)
-
-
-func level_up_cost(entry: Dictionary) -> int:
-	var data := get_data(entry["id"])
-	var level := int(entry["level"])
-	var mult: float = Rarity.COST_MULT[data.rarity] if data else 1.0
-	return int(50.0 * pow(1.35, level - 1) * mult)
-
-
-# --- Gold -----------------------------------------------------------------------
-
-func add_gold(amount: int) -> void:
-	gold += amount
-	gold_changed.emit(gold)
-
-
-func spend_gold(amount: int) -> bool:
-	if gold < amount:
-		return false
-	gold -= amount
-	gold_changed.emit(gold)
-	return true
-
-
-# --- Summoning ------------------------------------------------------------------
-
-## Summons `count` fighters if the player can afford it.
-## Returns the new roster entries (empty if not enough gold).
-func summon(count: int) -> Array:
-	var cost := SUMMON_10_COST if count >= 10 else SUMMON_COST * count
-	if not spend_gold(cost):
-		return []
-	var results: Array = []
-	for i in count:
-		var rarity := _roll_with_pity()
-		var data := _pick_fighter(rarity)
-		var is_new := not owns(data.id)
-		var entry := {"id": data.id, "level": 1}
-		roster.append(entry)
-		results.append({"entry": entry, "data": data, "new": is_new})
-	_auto_fill_team()
-	roster_changed.emit()
-	save_game()
-	return results
-
-
-func _roll_with_pity() -> int:
-	pity += 1
-	var rarity := Rarity.roll()
-	if pity >= PITY_LIMIT and rarity < Rarity.LEGENDARY:
-		rarity = Rarity.LEGENDARY
-	if rarity >= Rarity.LEGENDARY:
-		pity = 0
-	return rarity
-
-
-## Picks a random fighter of the rarity, falling back to lower tiers if none exist.
-func _pick_fighter(rarity: int) -> FighterData:
-	for r in range(rarity, -1, -1):
-		var pool := fighters_of_rarity(r)
-		if not pool.is_empty():
-			return pool.pick_random()
-	return fighter_db.values()[0]
 
 
 func owns(id: String) -> bool:
@@ -184,29 +122,250 @@ func owns(id: String) -> bool:
 	return false
 
 
-## Puts new fighters into empty team slots.
+func unique_owned() -> int:
+	var ids := {}
+	for e in roster:
+		ids[e["id"]] = true
+	return ids.size()
+
+
+func team_tag_count(tag: String) -> int:
+	var n := 0
+	for e in team_entries():
+		if e != null and get_data(e["id"]).tags.has(tag):
+			n += 1
+	return n
+
+
+# --- Stats ------------------------------------------------------------------------
+
+## Level, stars and rarity. No gear or traits.
+func base_stats(e: Dictionary) -> Dictionary:
+	var data := get_data(e["id"])
+	var growth := 1.0 + 0.15 * float(int(e["level"]) - 1)
+	var star := 1.0 + STAR_BONUS * float(int(e.get("stars", 1)) - 1)
+	var mult: float = Rarity.STAT_MULT[data.rarity]
+	return {"hp": data.base_hp * growth * star * mult, "atk": data.base_atk * growth * star * mult}
+
+
+func item_stats(it: Dictionary) -> Dictionary:
+	var g: GearData = Content.gear.get(it["id"], null)
+	if g == null:
+		return {"atk": 0.0, "hp": 0.0, "speed": 0.0, "crit": 0.0}
+	var m: float = Rarity.STAT_MULT[int(it["rarity"])]
+	return {"atk": g.atk * m, "hp": g.hp * m, "speed": g.speed * m / 100.0, "crit": g.crit * m / 100.0}
+
+
+func gear_stats(e: Dictionary) -> Dictionary:
+	var total := {"atk": 0.0, "hp": 0.0, "speed": 0.0, "crit": 0.0}
+	for uid in e.get("gear", []):
+		if uid == -1:
+			continue
+		var it := item(uid)
+		if it.is_empty():
+			continue
+		var s := item_stats(it)
+		for k in total:
+			total[k] += s[k]
+	return total
+
+
+## Traits active for the current team: [{"trait": TraitData, "count": int, "tier": int}]
+## tier is -1 when below the first threshold.
+func active_traits() -> Array:
+	var counts := {}
+	for e in team_entries():
+		if e == null:
+			continue
+		for tag in get_data(e["id"]).tags:
+			counts[tag] = counts.get(tag, 0) + 1
+	var out: Array = []
+	for tag in counts:
+		var t: TraitData = Content.traits.get(tag, null)
+		if t == null:
+			continue
+		var tier := -1
+		for i in t.thresholds.size():
+			if counts[tag] >= t.thresholds[i]:
+				tier = i
+		out.append({"trait": t, "count": counts[tag], "tier": tier})
+	out.sort_custom(func(a, b): return a["tier"] > b["tier"])
+	return out
+
+
+func trait_bonus() -> Dictionary:
+	var b := {"atk": 0.0, "hp": 0.0, "speed": 0.0, "crit": 0.0}
+	for a in active_traits():
+		var tier: int = a["tier"]
+		if tier < 0:
+			continue
+		var t: TraitData = a["trait"]
+		b["atk"] += _at(t.atk_bonus, tier)
+		b["hp"] += _at(t.hp_bonus, tier)
+		b["speed"] += _at(t.speed_bonus, tier)
+		b["crit"] += _at(t.crit_bonus, tier)
+	return b
+
+
+func _at(arr: Array, i: int) -> float:
+	return float(arr[i]) if i < arr.size() else 0.0
+
+
+## Final battle stats: (base + gear) x traits.
+func combat_stats(e: Dictionary, with_traits := true) -> Dictionary:
+	var b := base_stats(e)
+	var g := gear_stats(e)
+	var t := trait_bonus() if with_traits else {"atk": 0.0, "hp": 0.0, "speed": 0.0, "crit": 0.0}
+	return {
+		"hp": (b["hp"] + g["hp"]) * (1.0 + t["hp"]),
+		"atk": (b["atk"] + g["atk"]) * (1.0 + t["atk"]),
+		"speed": maxf(-0.5, g["speed"] + t["speed"]),
+		"crit": clampf(0.05 + g["crit"] + t["crit"], 0.0, 0.75),
+	}
+
+
+func power_of(e: Dictionary) -> int:
+	var data := get_data(e["id"])
+	if data == null:
+		return 0
+	var s := combat_stats(e, false)
+	var dps: float = s["atk"] * (1.0 + s["speed"]) * (1.0 + s["crit"]) / maxf(data.attack_interval, 0.1)
+	return int(s["hp"] * 0.2 + dps * 4.0)
+
+
+func item_power(it: Dictionary) -> int:
+	var s := item_stats(it)
+	return int(s["atk"] * 4.0 + s["hp"] * 0.2 + s["speed"] * 150.0 + s["crit"] * 150.0)
+
+
+func level_up_cost(e: Dictionary) -> int:
+	var data := get_data(e["id"])
+	var mult: float = Rarity.COST_MULT[data.rarity] if data else 1.0
+	return int(50.0 * pow(1.35, int(e["level"]) - 1) * mult)
+
+
+# --- Currency -----------------------------------------------------------------------
+
+func add_gold(amount: int) -> void:
+	gold += amount
+	currency_changed.emit()
+
+
+func add_gems(amount: int) -> void:
+	gems += amount
+	currency_changed.emit()
+
+
+## currency: 0 gold, 1 gems
+func can_afford(currency: int, amount: int) -> bool:
+	return (gold if currency == 0 else gems) >= amount
+
+
+func spend(currency: int, amount: int) -> bool:
+	if not can_afford(currency, amount):
+		return false
+	if currency == 0:
+		gold -= amount
+	else:
+		gems -= amount
+	currency_changed.emit()
+	return true
+
+
+# --- Summoning ------------------------------------------------------------------------
+
+func summon_cost(banner: BannerData, count: int) -> int:
+	return banner.cost_ten if count >= 10 else banner.cost_single * count
+
+
+func pity_left(banner: BannerData) -> int:
+	return PITY_LIMIT - int(pity.get(banner.id, 0))
+
+
+## Summons `count` fighters on a banner if affordable.
+## Returns [{"entry", "data", "new"}] (empty if not enough currency).
+func summon(banner: BannerData, count: int) -> Array:
+	if not spend(banner.currency, summon_cost(banner, count)):
+		return []
+	var results: Array = []
+	for i in count:
+		var rarity := _roll_with_pity(banner)
+		var data := _pick_fighter(banner, rarity)
+		var is_new := not owns(data.id)
+		var e := _add_to_roster(data.id)
+		results.append({"entry": e, "data": data, "new": is_new})
+	total_summons += count
+	_auto_fill_team()
+	roster_changed.emit()
+	check_unlocks()
+	save_game()
+	return results
+
+
+func _roll_with_pity(banner: BannerData) -> int:
+	var count: int = int(pity.get(banner.id, 0)) + 1
+	var weights: Array = Rarity.WEIGHTS
+	if banner.rarity_weights.size() == Rarity.NAMES.size():
+		weights = banner.rarity_weights
+	var rarity := Rarity.roll(weights)
+	if count >= PITY_LIMIT and rarity < Rarity.LEGENDARY:
+		rarity = Rarity.LEGENDARY
+	if rarity >= Rarity.LEGENDARY:
+		count = 0
+	pity[banner.id] = count
+	return rarity
+
+
+## Featured fighters get their share of their rarity; otherwise any summonable
+## fighter of the rarity, falling back to lower tiers if none exist.
+func _pick_fighter(banner: BannerData, rarity: int) -> FighterData:
+	var featured := banner.featured.filter(func(f): return f != null and f.rarity == rarity)
+	if not featured.is_empty() and randf() < banner.featured_share:
+		return featured.pick_random()
+	for r in range(rarity, -1, -1):
+		var pool := Content.summonable_of_rarity(r)
+		if not pool.is_empty():
+			return pool.pick_random()
+	return Content.fighters.values()[0]
+
+
+func _add_to_roster(id: String) -> Dictionary:
+	var e := {"uid": _uid(), "id": id, "level": 1, "stars": 1, "gear": [-1, -1, -1]}
+	roster.append(e)
+	return e
+
+
+## Puts fighters into empty team slots, best first.
 func _auto_fill_team() -> void:
 	var changed := false
+	var candidates := roster.duplicate()
+	candidates.sort_custom(func(a, b): return power_of(a) > power_of(b))
 	for slot in TEAM_SIZE:
 		if team[slot] != -1:
 			continue
-		for i in roster.size():
-			if not team.has(i):
-				team[slot] = i
+		for e in candidates:
+			if not team.has(e["uid"]) and not _team_has_id(e["id"]):
+				team[slot] = e["uid"]
 				changed = true
 				break
 	if changed:
 		team_changed.emit()
 
 
-# --- Team -----------------------------------------------------------------------
+func _team_has_id(id: String) -> bool:
+	for e in team_entries():
+		if e != null and e["id"] == id:
+			return true
+	return false
 
-func set_slot(slot: int, roster_index: int) -> void:
-	var existing := team.find(roster_index)
-	if existing != -1 and roster_index != -1:
-		# Already in another slot: swap.
-		team[existing] = team[slot]
-	team[slot] = roster_index
+
+# --- Team & upgrades ------------------------------------------------------------------
+
+func set_slot(slot: int, uid: int) -> void:
+	var existing := team.find(uid)
+	if existing != -1 and uid != -1:
+		team[existing] = team[slot]  # already in another slot: swap
+	team[slot] = uid
 	team_changed.emit()
 	save_game()
 
@@ -217,37 +376,131 @@ func clear_slot(slot: int) -> void:
 	save_game()
 
 
-func team_entries() -> Array:
-	var out: Array = []
-	for idx in team:
-		out.append(roster[idx] if idx >= 0 and idx < roster.size() else null)
-	return out
-
-
-func level_up(roster_index: int) -> bool:
-	var entry: Dictionary = roster[roster_index]
-	if not spend_gold(level_up_cost(entry)):
+func level_up(uid: int) -> bool:
+	var e := entry(uid)
+	if e.is_empty() or not spend(0, level_up_cost(e)):
 		return false
-	entry["level"] = int(entry["level"]) + 1
+	e["level"] = int(e["level"]) + 1
 	roster_changed.emit()
-	if team.has(roster_index):
+	if team.has(uid):
 		team_changed.emit()
 	save_game()
 	return true
 
 
-# --- Waves ----------------------------------------------------------------------
+## A duplicate of this fighter that can be merged in (not on the team, lowest level).
+func awaken_fodder(e: Dictionary) -> Dictionary:
+	var best: Dictionary = {}
+	for other in roster:
+		if other["uid"] == e["uid"] or other["id"] != e["id"] or team.has(other["uid"]):
+			continue
+		if best.is_empty() or int(other["level"]) < int(best["level"]):
+			best = other
+	return best
+
+
+func awaken(uid: int) -> bool:
+	var e := entry(uid)
+	if e.is_empty() or int(e.get("stars", 1)) >= MAX_STARS:
+		return false
+	var fodder := awaken_fodder(e)
+	if fodder.is_empty():
+		return false
+	roster.erase(fodder)  # its gear simply becomes unequipped
+	e["stars"] = int(e.get("stars", 1)) + 1
+	roster_changed.emit()
+	if team.has(uid):
+		team_changed.emit()
+	save_game()
+	return true
+
+
+# --- Gear -----------------------------------------------------------------------------
+
+func roll_gear(min_rarity := 0) -> Dictionary:
+	if Content.gear.is_empty():
+		return {}
+	var g: GearData = Content.gear.values().pick_random()
+	var it := {"uid": _uid(), "id": g.id, "rarity": maxi(min_rarity, Rarity.roll())}
+	inventory.append(it)
+	inventory_changed.emit()
+	gear_dropped.emit(it)
+	return it
+
+
+## Roster uid of the fighter wearing this item, or -1.
+func equipped_by(item_uid: int) -> int:
+	for e in roster:
+		if e.get("gear", []).has(item_uid):
+			return e["uid"]
+	return -1
+
+
+func equip(entry_uid: int, item_uid: int) -> void:
+	var e := entry(entry_uid)
+	var it := item(item_uid)
+	if e.is_empty() or it.is_empty():
+		return
+	var g: GearData = Content.gear[it["id"]]
+	var holder := equipped_by(item_uid)
+	if holder != -1:
+		var o := entry(holder)
+		o["gear"][o["gear"].find(item_uid)] = -1
+	e["gear"][g.slot] = item_uid
+	_gear_changed(entry_uid)
+
+
+func unequip(entry_uid: int, slot: int) -> void:
+	var e := entry(entry_uid)
+	if e.is_empty():
+		return
+	e["gear"][slot] = -1
+	_gear_changed(entry_uid)
+
+
+func _gear_changed(entry_uid: int) -> void:
+	inventory_changed.emit()
+	roster_changed.emit()
+	if team.has(entry_uid):
+		team_changed.emit()
+	save_game()
+
+
+func salvage_value(it: Dictionary) -> int:
+	return 20 * (int(it["rarity"]) + 1) * (int(it["rarity"]) + 1)
+
+
+## Salvages every unequipped item at or below `max_rarity`. Returns gold gained.
+func salvage_below(max_rarity: int) -> int:
+	var total := 0
+	for it in inventory.duplicate():
+		if int(it["rarity"]) <= max_rarity and equipped_by(it["uid"]) == -1:
+			total += salvage_value(it)
+			inventory.erase(it)
+	if total > 0:
+		add_gold(total)
+		inventory_changed.emit()
+		save_game()
+	return total
+
+
+# --- Waves ------------------------------------------------------------------------------
 
 func wave_gold(w: int, enemy_count: int, boss: bool) -> int:
-	var per_enemy := 8 + 3 * w
-	return per_enemy * enemy_count * (8 if boss else 1)
+	return (8 + 3 * w) * enemy_count * (8 if boss else 1)
 
 
-func on_wave_cleared(reward: int) -> void:
+func on_wave_cleared(reward: int, boss: bool) -> void:
 	add_gold(reward)
+	if boss:
+		add_gems(BOSS_GEMS + int(wave / 5.0))
+		roll_gear(Rarity.EPIC)
+	elif randf() < WAVE_DROP_CHANCE:
+		roll_gear()
 	wave += 1
 	best_wave = maxi(best_wave, wave)
 	wave_changed.emit(wave)
+	check_unlocks(boss)
 
 
 func on_team_wiped() -> void:
@@ -255,17 +508,51 @@ func on_team_wiped() -> void:
 	wave_changed.emit(wave)
 
 
-# --- Save / load ----------------------------------------------------------------
+# --- Secret unlocks ---------------------------------------------------------------------
+
+## Grants any fighter whose unlock condition is now met.
+func check_unlocks(boss_cleared := false) -> void:
+	for f in Content.fighters.values():
+		if f.unlock_type == 0 or owns(f.id):
+			continue
+		var ok := false
+		match f.unlock_type:
+			1: ok = best_wave >= f.unlock_value
+			2: ok = boss_cleared and team_tag_count(f.unlock_tag) >= f.unlock_value
+			3: ok = unique_owned() >= f.unlock_value
+			4: ok = total_summons >= f.unlock_value
+		if ok:
+			var e := _add_to_roster(f.id)
+			roster_changed.emit()
+			fighter_unlocked.emit(e, f)
+			save_game()
+
+
+func unlock_text(f: FighterData) -> String:
+	match f.unlock_type:
+		1: return "Reach wave %d" % f.unlock_value
+		2: return "Beat a boss with %d+ %s fighters" % [f.unlock_value, f.unlock_tag]
+		3: return "Own %d different fighters" % f.unlock_value
+		4: return "Summon %d times" % f.unlock_value
+	return ""
+
+
+# --- Settings ---------------------------------------------------------------------------
+
+func set_setting(key: String, value) -> void:
+	settings[key] = value
+	settings_changed.emit()
+	save_game()
+
+
+# --- Save / load ------------------------------------------------------------------------
 
 func save_game() -> void:
 	var data := {
-		"version": 1,
-		"gold": gold,
-		"wave": wave,
-		"best_wave": best_wave,
-		"pity": pity,
-		"roster": roster,
-		"team": team,
+		"version": SAVE_VERSION,
+		"gold": gold, "gems": gems, "wave": wave, "best_wave": best_wave,
+		"total_summons": total_summons, "pity": pity, "next_uid": next_uid,
+		"roster": roster, "team": team, "inventory": inventory, "settings": settings,
 		"last_seen": Time.get_unix_time_from_system(),
 	}
 	var f := FileAccess.open(_save_path, FileAccess.WRITE)
@@ -277,25 +564,61 @@ func load_game() -> void:
 	if not FileAccess.file_exists(_save_path):
 		_new_game()
 		return
-	var text := FileAccess.get_file_as_string(_save_path)
-	var parsed = JSON.parse_string(text)
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_warning("Save file unreadable, starting fresh.")
 		_new_game()
 		return
+	var version := int(parsed.get("version", 1))
 	gold = int(parsed.get("gold", START_GOLD))
+	gems = int(parsed.get("gems", START_GEMS))
 	wave = int(parsed.get("wave", 1))
 	best_wave = int(parsed.get("best_wave", wave))
-	pity = int(parsed.get("pity", 0))
+	total_summons = int(parsed.get("total_summons", 0))
+	next_uid = int(parsed.get("next_uid", 1))
+	var saved_settings = parsed.get("settings", {})
+	if typeof(saved_settings) == TYPE_DICTIONARY:
+		settings.merge(saved_settings, true)
+	pity = {}
+	var saved_pity = parsed.get("pity", {})
+	if typeof(saved_pity) == TYPE_DICTIONARY:
+		for k in saved_pity:
+			pity[str(k)] = int(saved_pity[k])
+
 	roster = []
-	for e in parsed.get("roster", []):
-		if typeof(e) == TYPE_DICTIONARY and fighter_db.has(str(e.get("id", ""))):
-			roster.append({"id": str(e["id"]), "level": int(e.get("level", 1))})
+	var index_to_uid := {}  # version 1 saves stored team as roster indices
+	var raw_roster: Array = parsed.get("roster", [])
+	for i in raw_roster.size():
+		var r = raw_roster[i]
+		if typeof(r) != TYPE_DICTIONARY or get_data(str(r.get("id", ""))) == null:
+			continue
+		var uid := int(r.get("uid", -1))
+		if uid <= 0:
+			uid = _uid()
+		next_uid = maxi(next_uid, uid + 1)
+		var gear_uids: Array = [-1, -1, -1]
+		var raw_gear = r.get("gear", [])
+		if typeof(raw_gear) == TYPE_ARRAY:
+			for s in mini(raw_gear.size(), 3):
+				gear_uids[s] = int(raw_gear[s])
+		roster.append({"uid": uid, "id": str(r["id"]), "level": int(r.get("level", 1)), "stars": int(r.get("stars", 1)), "gear": gear_uids})
+		index_to_uid[i] = uid
+
+	inventory = []
+	for it in parsed.get("inventory", []):
+		if typeof(it) == TYPE_DICTIONARY and Content.gear.has(str(it.get("id", ""))):
+			var uid := int(it.get("uid", _uid()))
+			next_uid = maxi(next_uid, uid + 1)
+			inventory.append({"uid": uid, "id": str(it["id"]), "rarity": int(it.get("rarity", 0))})
+
 	team = [-1, -1, -1, -1]
 	var saved_team: Array = parsed.get("team", [])
 	for i in mini(saved_team.size(), TEAM_SIZE):
-		var idx := int(saved_team[i])
-		team[i] = idx if idx >= 0 and idx < roster.size() else -1
+		var v := int(saved_team[i])
+		if version < 2:
+			team[i] = index_to_uid.get(v, -1)
+		else:
+			team[i] = v if not entry(v).is_empty() else -1
 	if roster.is_empty():
 		_new_game()
 		return
@@ -304,14 +627,17 @@ func load_game() -> void:
 
 func _new_game() -> void:
 	gold = START_GOLD
+	gems = START_GEMS
 	wave = 1
 	best_wave = 1
-	pity = 0
+	total_summons = 0
+	pity = {}
 	roster = []
+	inventory = []
+	next_uid = 1
 	team = [-1, -1, -1, -1]
-	var starter_id := STARTER_ID if fighter_db.has(STARTER_ID) else str(fighter_db.keys()[0])
-	roster.append({"id": starter_id, "level": 1})
-	team[0] = 0
+	var starter_id := STARTER_ID if Content.fighters.has(STARTER_ID) else str(Content.fighters.keys()[0])
+	team[0] = _add_to_roster(starter_id)["uid"]
 	save_game()
 
 
@@ -334,7 +660,8 @@ func reset_save() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
 	offline_gold_earned = 0
 	_new_game()
-	gold_changed.emit(gold)
+	currency_changed.emit()
 	roster_changed.emit()
+	inventory_changed.emit()
 	team_changed.emit()
 	wave_changed.emit(wave)

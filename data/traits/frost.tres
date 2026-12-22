@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trait_data.gd" id="1_sff4k"]
+
+[resource]
+script = ExtResource("1_sff4k")
+tag = "Frost"
+display_name = "Frost"
+description = "Cold, precise, deadly."
+color = Color(0.5, 0.9, 1, 1)
+thresholds = Array[int]([1, 2])
+atk_bonus = Array[float]([0.0, 0.0])
+crit_bonus = Array[float]([0.08, 0.15])

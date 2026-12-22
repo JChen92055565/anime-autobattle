@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trait_data.gd" id="1_i01t2"]
+
+[resource]
+script = ExtResource("1_i01t2")
+tag = "Blade"
+display_name = "Blade"
+description = "Sword fighters sharpen each other."
+color = Color(0.6, 0.85, 1, 1)
+crit_bonus = Array[float]([0.05, 0.1])

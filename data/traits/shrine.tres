@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trait_data.gd" id="1_juk3d"]
+
+[resource]
+script = ExtResource("1_juk3d")
+tag = "Shrine"
+display_name = "Shrine"
+description = "Blessings stack."
+color = Color(1, 0.5, 0.55, 1)
+thresholds = Array[int]([2, 3])
+atk_bonus = Array[float]([0.08, 0.15])
+hp_bonus = Array[float]([0.1, 0.2])

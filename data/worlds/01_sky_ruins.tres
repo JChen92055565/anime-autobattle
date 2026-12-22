@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WorldData" format=3]
+
+[ext_resource type="Resource" path="res://data/enemies/ruin_warden.tres" id="1_2njw4"]
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="2_mkn3j"]
+[ext_resource type="Resource" path="res://data/enemies/shade.tres" id="3_fapa6"]
+[ext_resource type="Resource" path="res://data/enemies/wisp.tres" id="4_u2jt1"]
+[ext_resource type="Resource" path="res://data/enemies/hollow.tres" id="5_yoxbq"]
+[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="6_jatge"]
+
+[resource]
+script = ExtResource("6_jatge")
+id = "sky_ruins"
+display_name = "Sky Ruins"
+description = "Floating ruins of a kingdom that fell upward."
+enemies = Array[ExtResource("2_mkn3j")]([ExtResource("3_fapa6"), ExtResource("4_u2jt1"), ExtResource("5_yoxbq")])
+boss = ExtResource("1_2njw4")

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_tno5b"]
+
+[resource]
+script = ExtResource("1_tno5b")
+id = "celeste"
+display_name = "Celeste"
+title = "Choir of Dawn"
+lore = "Her songs were banned in three cities for making soldiers cry."
+rarity = 2
+role = 2
+tags = Array[String](["Light", "Shrine"])
+base_hp = 130.0
+base_atk = 14.0
+ability_name = "Hymn"
+ability_mult = 2.0
+ultimate_name = "Sanctuary"
+ultimate_description = "A pillar of light restores every ally."
+ultimate_mult = 3.5
+body_color = Color(0.98, 0.95, 0.85, 1)
+accent_color = Color(1, 0.9, 0.5, 1)

@@ -1,45 +1,27 @@
 class_name TeamPanel
-extends Control
-## Team and upgrades screen: pick a slot, pick a fighter from your collection,
-## put them in the slot or level them up with gold.
+extends Modal
+## Team, upgrades and gear: pick a slot, pick a fighter, then put them in the
+## slot, level them up, awaken them with a duplicate, or change their gear.
 
 var _slot := 0
-var _selected := -1  # roster index
+var _selected := -1      # roster uid
+var _gear_slot := -1     # >= 0 while picking gear for that slot
 
 var _slot_box: VBoxContainer
 var _list: VBoxContainer
 var _details: VBoxContainer
+var _traits: Label
 
 
-func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-
-	var panel := UIKit.panel(UIKit.BG, Color(1, 1, 1, 0.18), 24)
-	add_child(panel)
-	UIKit.place(panel, 0.5, 0.5)
-
-	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 14)
-	panel.add_child(outer)
-
-	var header := HBoxContainer.new()
-	var title := UIKit.label("Team & Upgrades", 40, Color.WHITE, 8)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	var close := UIKit.button("Close", Color(0.4, 0.4, 0.5), 24)
-	close.pressed.connect(hide)
-	header.add_child(close)
-	outer.add_child(header)
+func _build() -> void:
+	title = "Team & Gear"
+	_title_label.text = title
+	_traits = UIKit.label("", 20, Color(1, 1, 1, 0.75), 4)
+	body.add_child(_traits)
 
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 22)
-	outer.add_child(cols)
+	body.add_child(cols)
 
 	_slot_box = VBoxContainer.new()
 	_slot_box.add_theme_constant_override("separation", 10)
@@ -47,7 +29,7 @@ func _ready() -> void:
 	cols.add_child(_slot_box)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(560, 620)
+	scroll.custom_minimum_size = Vector2(580, 620)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	cols.add_child(scroll)
 	_list = VBoxContainer.new()
@@ -56,46 +38,58 @@ func _ready() -> void:
 	scroll.add_child(_list)
 
 	_details = VBoxContainer.new()
-	_details.add_theme_constant_override("separation", 12)
-	_details.custom_minimum_size = Vector2(380, 0)
+	_details.add_theme_constant_override("separation", 10)
+	_details.custom_minimum_size = Vector2(400, 0)
 	cols.add_child(_details)
 
-	Game.roster_changed.connect(_refresh)
-	Game.team_changed.connect(_refresh)
-	Game.gold_changed.connect(func(_g): _refresh())
+	for s in [Game.roster_changed, Game.team_changed, Game.currency_changed, Game.inventory_changed]:
+		s.connect(refresh)
 
 
 func open(slot: int) -> void:
 	_slot = slot
 	_selected = Game.team[slot]
-	show()
-	_refresh()
+	_gear_slot = -1
+	open_panel()
 
 
-func _refresh() -> void:
+func refresh() -> void:
 	if not visible:
 		return
+	if _selected != -1 and Game.entry(_selected).is_empty():
+		_selected = -1
+	_build_traits()
 	_build_slots()
-	_build_list()
+	if _gear_slot >= 0 and _selected != -1:
+		_build_gear_picker()
+	else:
+		_build_roster_list()
 	_build_details()
 
 
-func _clear(node: Node) -> void:
-	for c in node.get_children():
-		c.queue_free()
+func _build_traits() -> void:
+	var parts: Array[String] = []
+	for a in Game.active_traits():
+		var t: TraitData = a["trait"]
+		var next := ""
+		var tier: int = a["tier"]
+		if tier + 1 < t.thresholds.size():
+			next = "/%d" % t.thresholds[tier + 1]
+		parts.append("%s %d%s%s" % [t.display_name, a["count"], next, " (on)" if tier >= 0 else ""])
+	_traits.text = "Team traits:  " + ("   ".join(parts) if not parts.is_empty() else "none yet (field fighters who share a tag)")
 
 
 func _build_slots() -> void:
-	_clear(_slot_box)
+	clear(_slot_box)
 	_slot_box.add_child(UIKit.label("Slots", 24, Color(1, 1, 1, 0.7), 4))
 	var entries := Game.team_entries()
 	for slot in Game.TEAM_SIZE:
-		var entry = entries[slot]
+		var e = entries[slot]
 		var text := "%s\n(empty)" % Game.SLOT_NAMES[slot]
 		var color := Color(0.35, 0.35, 0.45)
-		if entry != null:
-			var data := Game.get_data(entry["id"])
-			text = "%s\n%s  Lv%d" % [Game.SLOT_NAMES[slot], data.display_name, int(entry["level"])]
+		if e != null:
+			var data := Game.get_data(e["id"])
+			text = "%s\n%s  Lv%d" % [Game.SLOT_NAMES[slot], data.display_name, int(e["level"])]
 			color = Rarity.color_of(data.rarity)
 		var b := UIKit.button(text, color, 20)
 		b.custom_minimum_size = Vector2(250, 76)
@@ -107,7 +101,8 @@ func _build_slots() -> void:
 		b.pressed.connect(func():
 			_slot = slot
 			_selected = Game.team[slot]
-			_refresh())
+			_gear_slot = -1
+			refresh())
 		_slot_box.add_child(b)
 	var remove := UIKit.button("Empty this slot", Color(0.6, 0.25, 0.3), 20)
 	remove.disabled = Game.team[_slot] == -1
@@ -115,67 +110,148 @@ func _build_slots() -> void:
 	_slot_box.add_child(remove)
 
 
-func _sorted_roster() -> Array:
-	var idx: Array = range(Game.roster.size())
-	idx.sort_custom(func(a, b):
-		var ea: Dictionary = Game.roster[a]
-		var eb: Dictionary = Game.roster[b]
-		var ra: int = Game.get_data(ea["id"]).rarity
-		var rb: int = Game.get_data(eb["id"]).rarity
+func _build_roster_list() -> void:
+	clear(_list)
+	_list.add_child(UIKit.label("Your fighters (%d)" % Game.roster.size(), 24, Color(1, 1, 1, 0.7), 4))
+	var sorted := Game.roster.duplicate()
+	sorted.sort_custom(func(a, b):
+		var ra: int = Game.get_data(a["id"]).rarity
+		var rb: int = Game.get_data(b["id"]).rarity
 		if ra != rb:
 			return ra > rb
-		return Game.power_of(ea) > Game.power_of(eb))
-	return idx
-
-
-func _build_list() -> void:
-	_clear(_list)
-	_list.add_child(UIKit.label("Your fighters (%d)" % Game.roster.size(), 24, Color(1, 1, 1, 0.7), 4))
-	for i in _sorted_roster():
-		var entry: Dictionary = Game.roster[i]
-		var data := Game.get_data(entry["id"])
-		var in_team := Game.team.has(i)
-		var text := "%s   %s  Lv%d    Power %s%s" % [
-			Rarity.name_of(data.rarity), data.display_name, int(entry["level"]),
-			UIKit.fmt(Game.power_of(entry)), "    [in team]" if in_team else ""]
-		var b := UIKit.button(text, Rarity.color_of(data.rarity).darkened(0.1 if i == _selected else 0.45), 20)
+		return Game.power_of(a) > Game.power_of(b))
+	for e in sorted:
+		var data := Game.get_data(e["id"])
+		var uid: int = e["uid"]
+		var stars := int(e.get("stars", 1))
+		var text := "%s   %s  Lv%d%s    Power %s%s" % [
+			Rarity.name_of(data.rarity), data.display_name, int(e["level"]),
+			("  " + "*".repeat(stars)) if stars > 1 else "",
+			UIKit.fmt(Game.power_of(e)), "    [team]" if Game.team.has(uid) else ""]
+		var b := UIKit.button(text, Rarity.color_of(data.rarity).darkened(0.1 if uid == _selected else 0.45), 20)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func():
-			_selected = i
-			_refresh())
+			_selected = uid
+			refresh())
 		_list.add_child(b)
 
 
+func _build_gear_picker() -> void:
+	clear(_list)
+	var slot_name: String = Game.GEAR_SLOTS[_gear_slot]
+	var head := HBoxContainer.new()
+	var l := UIKit.label("Pick a %s" % slot_name.to_lower(), 24, Color(1, 1, 1, 0.8), 4)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(l)
+	var back := UIKit.button("Back", Color(0.4, 0.4, 0.5), 20)
+	back.pressed.connect(func():
+		_gear_slot = -1
+		refresh())
+	head.add_child(back)
+	_list.add_child(head)
+
+	var e := Game.entry(_selected)
+	if int(e["gear"][_gear_slot]) != -1:
+		var un := UIKit.button("Unequip", Color(0.55, 0.3, 0.3), 20)
+		un.pressed.connect(func(): Game.unequip(_selected, _gear_slot))
+		_list.add_child(un)
+
+	var items := Game.inventory.filter(func(it): return Content.gear.has(it["id"]) and Content.gear[it["id"]].slot == _gear_slot)
+	items.sort_custom(func(a, b): return Game.item_power(a) > Game.item_power(b))
+	if items.is_empty():
+		_list.add_child(UIKit.label("No %s gear yet.\nEnemies drop gear; bosses always do." % slot_name.to_lower(), 20, Color(1, 1, 1, 0.55), 2))
+	for it in items:
+		var g: GearData = Content.gear[it["id"]]
+		var holder := Game.equipped_by(it["uid"])
+		var worn := ""
+		if holder != -1:
+			worn = "   [on %s]" % Game.get_data(Game.entry(holder)["id"]).display_name
+		var b := UIKit.button("%s %s    %s%s" % [Rarity.name_of(it["rarity"]), g.display_name, _stat_text(Game.item_stats(it)), worn], Rarity.color_of(it["rarity"]).darkened(0.4), 18)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var item_uid: int = it["uid"]
+		b.pressed.connect(func(): Game.equip(_selected, item_uid))
+		_list.add_child(b)
+
+	var salvage := UIKit.button("Salvage unequipped Rare & Epic gear", Color(0.5, 0.4, 0.2), 18)
+	salvage.pressed.connect(func():
+		var got := Game.salvage_below(Rarity.EPIC)
+		if got > 0:
+			Sfx.play("coin"))
+	_list.add_child(salvage)
+
+
+func _stat_text(s: Dictionary) -> String:
+	var parts: Array[String] = []
+	if s["atk"] != 0.0:
+		parts.append("ATK +%d" % int(s["atk"]))
+	if s["hp"] != 0.0:
+		parts.append("HP +%d" % int(s["hp"]))
+	if s["speed"] != 0.0:
+		parts.append("SPD %+d%%" % int(round(s["speed"] * 100.0)))
+	if s["crit"] != 0.0:
+		parts.append("CRIT +%d%%" % int(round(s["crit"] * 100.0)))
+	return "  ".join(parts)
+
+
 func _build_details() -> void:
-	_clear(_details)
-	if _selected < 0 or _selected >= Game.roster.size():
+	clear(_details)
+	var e := Game.entry(_selected) if _selected != -1 else {}
+	if e.is_empty():
 		_details.add_child(UIKit.label("Pick a fighter\nfrom the list.", 26, Color(1, 1, 1, 0.6), 4))
 		return
-	var entry: Dictionary = Game.roster[_selected]
-	var data := Game.get_data(entry["id"])
-	var level := int(entry["level"])
-	var s := Game.stats_for(data, level)
-	var next := Game.stats_for(data, level + 1)
+	var data := Game.get_data(e["id"])
+	var level := int(e["level"])
+	var stars := int(e.get("stars", 1))
+	var s := Game.combat_stats(e, false)
 	var color := Rarity.color_of(data.rarity)
+	var roles := ["Melee", "Ranged", "Healer"]
 
-	_details.add_child(UIKit.label(Rarity.name_of(data.rarity).to_upper(), 22, color, 4))
-	_details.add_child(UIKit.label(data.display_name, 40, Color.WHITE, 8))
-	_details.add_child(UIKit.label(data.title, 22, Color(1, 1, 1, 0.65), 4))
-	_details.add_child(UIKit.label("Level %d    %s" % [level, "Melee" if data.role == 0 else "Ranged"], 24))
-	_details.add_child(UIKit.label("HP   %d  ->  %d" % [int(s["hp"]), int(next["hp"])], 24))
-	_details.add_child(UIKit.label("ATK  %d  ->  %d" % [int(s["atk"]), int(next["atk"])], 24))
-	_details.add_child(UIKit.label("Attacks every %.1fs" % data.attack_interval, 22, Color(1, 1, 1, 0.75), 4))
-	_details.add_child(UIKit.label("Ability: %s\n(every %d attacks, x%.1f damage)" % [data.ability_name, data.ability_every, data.ability_mult], 22, data.accent_color.lightened(0.3), 4))
+	_details.add_child(UIKit.label("%s   %s" % [Rarity.name_of(data.rarity).to_upper(), "*".repeat(stars)], 22, color, 4))
+	_details.add_child(UIKit.label(data.display_name, 38, Color.WHITE, 8))
+	_details.add_child(UIKit.label("%s   (%s)" % [data.title, " ".join(data.tags)], 18, Color(1, 1, 1, 0.65), 2))
+	_details.add_child(UIKit.label("Level %d   %s   HP %d   ATK %d" % [level, roles[data.role], int(s["hp"]), int(s["atk"])], 22))
+	_details.add_child(UIKit.label("Speed %+d%%   Crit %d%%" % [int(round(s["speed"] * 100.0)), int(round(s["crit"] * 100.0))], 20, Color(1, 1, 1, 0.75), 2))
+	_details.add_child(UIKit.label("Ultimate: %s" % data.ultimate_name, 20, data.accent_color.lightened(0.3), 4))
 
-	var cost := Game.level_up_cost(entry)
-	var lvl := UIKit.button("Level up  (%s gold)" % UIKit.fmt(cost), Color(0.95, 0.65, 0.2), 24)
-	lvl.disabled = Game.gold < cost
-	lvl.pressed.connect(func(): Game.level_up(_selected))
+	var cost := Game.level_up_cost(e)
+	var lvl := UIKit.button("Level up  (%s gold)" % UIKit.fmt(cost), Color(0.95, 0.65, 0.2), 22)
+	lvl.disabled = not Game.can_afford(0, cost)
+	lvl.pressed.connect(func():
+		if Game.level_up(_selected):
+			Sfx.play("level_up"))
 	_details.add_child(lvl)
 
+	var fodder := Game.awaken_fodder(e)
+	var aw_text := "Max stars" if stars >= Game.MAX_STARS else ("Awaken  (merge a duplicate)" if not fodder.is_empty() else "Awaken  (needs a duplicate)")
+	var aw := UIKit.button(aw_text, Color(0.75, 0.4, 1.0), 22)
+	aw.disabled = stars >= Game.MAX_STARS or fodder.is_empty()
+	aw.pressed.connect(func():
+		if Game.awaken(_selected):
+			Sfx.play("awaken"))
+	_details.add_child(aw)
+
 	var in_slot: bool = Game.team[_slot] == _selected
-	var put := UIKit.button("In %s" % Game.SLOT_NAMES[_slot] if in_slot else "Put in %s" % Game.SLOT_NAMES[_slot], UIKit.ACCENT, 24)
+	var put := UIKit.button("In %s" % Game.SLOT_NAMES[_slot] if in_slot else "Put in %s" % Game.SLOT_NAMES[_slot], UIKit.ACCENT, 22)
 	put.disabled = in_slot
 	put.pressed.connect(func(): Game.set_slot(_slot, _selected))
 	_details.add_child(put)
+
+	_details.add_child(UIKit.label("Gear", 22, Color(1, 1, 1, 0.7), 4))
+	for gs in Game.GEAR_SLOTS.size():
+		var item_uid := int(e["gear"][gs])
+		var it := Game.item(item_uid) if item_uid != -1 else {}
+		var label: String = Game.GEAR_SLOTS[gs] + ":  "
+		var gcolor := Color(0.3, 0.3, 0.4)
+		if not it.is_empty():
+			label += "%s %s" % [Rarity.name_of(it["rarity"]), Content.gear[it["id"]].display_name]
+			gcolor = Rarity.color_of(it["rarity"]).darkened(0.3)
+		else:
+			label += "(empty)"
+		var gb := UIKit.button(label, gcolor, 18)
+		gb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		gb.pressed.connect(func():
+			_gear_slot = gs
+			refresh())
+		_details.add_child(gb)

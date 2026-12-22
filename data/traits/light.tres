@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trait_data.gd" id="1_7bs8h"]
+
+[resource]
+script = ExtResource("1_7bs8h")
+tag = "Light"
+display_name = "Light"
+description = "Radiance strengthens body and blade."
+color = Color(1, 0.9, 0.5, 1)
+thresholds = Array[int]([2])
+atk_bonus = Array[float]([0.12])
+hp_bonus = Array[float]([0.12])
+speed_bonus = Array[float]([0.0])
+crit_bonus = Array[float]([0.0])

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/gear_data.gd" id="1_i1fx2"]
+
+[resource]
+script = ExtResource("1_i1fx2")
+id = "cloth_robe"
+display_name = "Cloth Robe"
+slot = 1
+hp = 40.0
+color = Color(0.85, 0.8, 0.7, 1)

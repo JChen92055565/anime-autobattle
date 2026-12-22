@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_kssy2"]
+
+[resource]
+script = ExtResource("1_kssy2")
+hp_mult = 10.0
+atk_mult = 2.3
+gold_mult = 8.0
+size = 2.0
+id = "the_unmaker"
+display_name = "The Unmaker"
+role = 1
+attack_interval = 1.4
+ability_name = "Oblivion"
+ability_every = 3
+ability_mult = 2.8
+body_color = Color(0.02, 0.02, 0.04, 1)
+accent_color = Color(0.9, 0.3, 1, 1)

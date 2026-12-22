@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_xo4sn"]
+
+[resource]
+script = ExtResource("1_xo4sn")
+id = "ignis"
+display_name = "Ignis"
+title = "Phoenix Heir"
+lore = "Hatched from the ashes of a world boss. Remembers being it."
+rarity = 3
+role = 1
+tags = Array[String](["Flame"])
+base_hp = 150.0
+base_atk = 22.0
+attack_interval = 1.0
+ability_name = "Rebirth Flare"
+ability_every = 3
+ability_mult = 3.4
+ultimate_name = "Phoenix Ascension"
+ultimate_description = "Burns the battlefield clean."
+ultimate_mult = 7.5
+summonable = false
+unlock_type = 2
+unlock_value = 3
+unlock_tag = "Flame"
+unlock_hint = "Some fires only answer to other fires."
+body_color = Color(0.35, 0.08, 0.05, 1)
+accent_color = Color(1, 0.55, 0.1, 1)

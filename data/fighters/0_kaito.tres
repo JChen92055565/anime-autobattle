@@ -1,19 +1,19 @@
-[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FighterData" format=3]
 
-[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_2sd2y"]
 
 [resource]
-script = ExtResource("1_data")
+script = ExtResource("1_2sd2y")
 id = "kaito"
 display_name = "Kaito"
 title = "Wandering Blade"
-rarity = 0
-role = 0
+lore = "A swordsman who has walked every road but the one home."
+tags = Array[String](["Blade", "Wanderer"])
 base_hp = 110.0
-base_atk = 12.0
 attack_interval = 1.1
 ability_name = "Rising Cut"
-ability_every = 4
 ability_mult = 2.4
+ultimate_name = "Thousand Paces"
+ultimate_description = "Blinks between every enemy in a single breath."
 body_color = Color(0.22, 0.3, 0.55, 1)
 accent_color = Color(0.6, 0.85, 1, 1)

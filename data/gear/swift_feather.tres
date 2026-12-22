@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/gear_data.gd" id="1_o6mq4"]
+
+[resource]
+script = ExtResource("1_o6mq4")
+id = "swift_feather"
+display_name = "Swift Feather"
+slot = 2
+speed = 12.0
+color = Color(0.6, 1, 0.7, 1)

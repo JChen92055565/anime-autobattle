@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_f2d7h"]
+
+[resource]
+script = ExtResource("1_f2d7h")
+hp_mult = 7.0
+atk_mult = 1.8
+gold_mult = 8.0
+size = 1.7
+id = "ruin_warden"
+display_name = "Ruin Warden"
+attack_interval = 1.6
+ability_name = "Cataclysm"
+ability_every = 3
+ability_mult = 2.2
+body_color = Color(0.16, 0.08, 0.12, 1)
+accent_color = Color(1, 0.45, 0.1, 1)

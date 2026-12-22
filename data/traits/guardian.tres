@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TraitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trait_data.gd" id="1_wvmxt"]
+
+[resource]
+script = ExtResource("1_wvmxt")
+tag = "Guardian"
+display_name = "Guardian"
+description = "Stand together, fall later."
+color = Color(1, 0.75, 0.4, 1)
+thresholds = Array[int]([2])
+atk_bonus = Array[float]([0.0])
+hp_bonus = Array[float]([0.25])
+speed_bonus = Array[float]([0.0])
+crit_bonus = Array[float]([0.0])

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_80h51"]
+
+[resource]
+script = ExtResource("1_80h51")
+hp_mult = 1.3
+atk_mult = 0.85
+size = 1.1
+id = "hollow"
+display_name = "Hollow"
+attack_interval = 1.6
+ability_name = "Crush"
+ability_every = 5
+ability_mult = 2.2
+body_color = Color(0.2, 0.15, 0.2, 1)
+accent_color = Color(0.8, 0.3, 0.6, 1)

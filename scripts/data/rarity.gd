@@ -35,14 +35,14 @@ static func color_of(rarity: int) -> Color:
 	return COLORS[clampi(rarity, 0, COLORS.size() - 1)]
 
 
-## Rolls a rarity using WEIGHTS.
-static func roll() -> int:
+## Rolls a rarity using WEIGHTS (or custom weights, e.g. from a banner).
+static func roll(weights: Array = WEIGHTS) -> int:
 	var total := 0.0
-	for w in WEIGHTS:
-		total += w
+	for w in weights:
+		total += float(w)
 	var r := randf() * total
-	for i in WEIGHTS.size():
-		r -= WEIGHTS[i]
+	for i in weights.size():
+		r -= float(weights[i])
 		if r <= 0.0:
 			return i
 	return RARE

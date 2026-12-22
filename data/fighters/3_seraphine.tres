@@ -1,19 +1,22 @@
-[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FighterData" format=3]
 
-[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_tysy8"]
 
 [resource]
-script = ExtResource("1_data")
+script = ExtResource("1_tysy8")
 id = "seraphine"
 display_name = "Seraphine"
 title = "The Dawnblade"
+lore = "The first light of a morning that never ended."
 rarity = 3
-role = 0
+tags = Array[String](["Light", "Blade"])
 base_hp = 160.0
 base_atk = 20.0
 attack_interval = 0.95
 ability_name = "Daybreak Judgement"
-ability_every = 4
 ability_mult = 3.6
+ultimate_name = "Second Sunrise"
+ultimate_description = "For a moment, there are two suns."
+ultimate_mult = 7.0
 body_color = Color(1, 0.92, 0.75, 1)
 accent_color = Color(1, 0.8, 0.3, 1)

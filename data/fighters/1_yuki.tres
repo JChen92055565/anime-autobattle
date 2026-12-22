@@ -1,19 +1,23 @@
-[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FighterData" format=3]
 
-[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_mqnb6"]
 
 [resource]
-script = ExtResource("1_data")
+script = ExtResource("1_mqnb6")
 id = "yuki"
 display_name = "Yuki Hoshino"
 title = "Frost Lantern"
+lore = "Carries a lantern that gives off cold instead of light."
 rarity = 1
 role = 1
+tags = Array[String](["Frost", "Shrine"])
 base_hp = 95.0
 base_atk = 16.0
 attack_interval = 1.25
 ability_name = "Glacier Lance"
-ability_every = 4
 ability_mult = 2.8
+ultimate_name = "Absolute Zero"
+ultimate_description = "The air itself freezes solid."
+ultimate_mult = 5.5
 body_color = Color(0.75, 0.85, 1, 1)
 accent_color = Color(0.5, 0.9, 1, 1)

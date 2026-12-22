@@ -124,6 +124,29 @@ static func shockwave(parent: Node, pos: Vector3, color: Color, size := 3.0) -> 
 	t.chain().tween_callback(ring.queue_free)
 
 
+## Pillar of light slamming down from the sky (ultimates).
+static func beam(parent: Node, pos: Vector3, color: Color) -> void:
+	var b := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.45
+	cyl.bottom_radius = 0.45
+	cyl.height = 14.0
+	cyl.radial_segments = 24
+	b.mesh = cyl
+	var mat := glow(color.lightened(0.3), 6.0)
+	b.material_override = mat
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(b)
+	b.position = Vector3(pos.x, 7.0, pos.z)
+	b.scale = Vector3(0.1, 1, 0.1)
+	var t := b.create_tween()
+	t.tween_property(b, "scale", Vector3(1.6, 1, 1.6), 0.08).set_ease(Tween.EASE_OUT)
+	t.tween_property(b, "scale", Vector3(0.05, 1, 0.05), 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(mat, "shader_parameter/alpha", 0.0, 0.35)
+	t.tween_callback(b.queue_free)
+	hit_burst(parent, pos + Vector3(0, 1.0, 0), color, true)
+
+
 ## Floating number above a unit.
 static func damage_number(parent: Node, pos: Vector3, amount: float, big := false) -> void:
 	float_text(parent, pos, str(int(round(amount))), Color(1.0, 0.86, 0.25) if big else Color(1, 1, 1), 120 if big else 76)

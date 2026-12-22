@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_a6fp8"]
+
+[resource]
+script = ExtResource("1_a6fp8")
+id = "hana"
+display_name = "Hana"
+title = "Petal Medic"
+lore = "Patches up heroes for a living. Complains about it constantly."
+role = 2
+tags = Array[String](["Shrine", "Light"])
+base_hp = 90.0
+base_atk = 10.0
+attack_interval = 1.3
+ability_name = "Bloom"
+ability_mult = 1.8
+ultimate_name = "Spring Rain"
+ultimate_description = "Healing petals fall over the whole team."
+ultimate_mult = 3.0
+body_color = Color(0.95, 0.75, 0.85, 1)
+accent_color = Color(0.6, 1, 0.7, 1)
