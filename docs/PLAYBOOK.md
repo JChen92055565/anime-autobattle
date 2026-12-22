@@ -55,7 +55,7 @@ Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit
 1. Save the `.blend` in `art/source/` (Godot ignores this folder).
 2. File → Export → glTF 2.0, format **glTF Binary (.glb)**, into `art/models/`. Model faces Blender's Front view (numpad 1), feet at the origin, about 2 units tall.
 3. Drag the `.glb` into the fighter's / enemy's `model_scene` (or a world's `arena_model`).
-4. For the anime look, give its materials `shaders/toon.gdshader` with `shaders/outline.gdshader` as Next Pass.
+4. That's it: the game gives it the anime cel shading + outline and plays its animations automatically. Full checklist: **[BLENDER_EXPORT.md](BLENDER_EXPORT.md)**.
 
 ---
 

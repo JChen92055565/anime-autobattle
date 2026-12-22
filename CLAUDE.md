@@ -17,7 +17,7 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 - Keep code friendly to a beginner reading it: short functions, `##` doc comments on anything tunable.
 
 ## Creative direction
-**Zinus1234 is the creative director.** Before creative decisions (names, characters, worlds, look, tone, monetization), read `docs/CREATIVE_BRIEF.md` and follow it; if it's blank on the topic, ask instead of guessing. Current content is placeholder. `docs/PLAYBOOK.md` has recipes for adding fighters, enemies, worlds, banners, gear, traits, sounds and models. `docs/ROADMAP.md` is the idea menu; update it when something ships.
+**Zinus1234 is the creative director.** Before creative decisions (names, characters, worlds, look, tone, monetization), read `docs/CREATIVE_BRIEF.md` and follow it; if it's blank on the topic, ask instead of guessing. Current content is placeholder. `docs/PLAYBOOK.md` has recipes for adding fighters, enemies, worlds, banners, gear, traits, sounds and models. `docs/ROADMAP.md` is the idea menu; update it when something ships. `docs/BLENDER_EXPORT.md` is the Blender pipeline (imported models are auto-toonified by `ModelKit`, animations played by name in `Fighter.play_anim`).
 
 ## Layout
 - Content is data: `.tres` files in `data/fighters|enemies|worlds|banners|gear|traits/`, auto-loaded by the `Content` autoload (`scripts/autoload/content.gd`). Data classes in `scripts/data/`.

@@ -229,6 +229,8 @@ func _set_arena(scene: PackedScene) -> void:
 	if arena:
 		arena.queue_free()
 	arena = scene.instantiate() if scene else Arena.new()
+	if scene:
+		ModelKit.toonify(arena, true, 0.012)
 	add_child(arena)
 
 

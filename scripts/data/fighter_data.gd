@@ -77,6 +77,9 @@ extends Resource
 ## Leave empty to use the placeholder body.
 @export var model_scene: PackedScene
 @export var model_scale: float = 1.0
+## Swap the model's Blender materials for the game's anime cel shading + outline.
+## Turn off to show the model exactly as exported.
+@export var toon_shading: bool = true
 ## Height of the model's head, so the health bar sits above it.
 @export var model_height: float = 2.0
 ## Visual size on the battlefield. Titans ~1.3, bosses 1.6 to 2.0.

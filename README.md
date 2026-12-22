@@ -71,9 +71,11 @@ Everything in the game right now is placeholder content made to show the systems
 2. In Blender: **File → Export → glTF 2.0**, format **glTF Binary (.glb)**, save into `art/models/`.
    - Model faces the camera in Blender's **Front view** (numpad 1), feet at the origin, about 2 units tall.
 3. In Godot, click the fighter's `.tres`, drag the `.glb` into **Model Scene**, and set **Model Height** to the top of the head.
-4. For the anime look, give the model's meshes a material that uses `shaders/toon.gdshader` (outline: `shaders/outline.gdshader` as the material's Next Pass).
+4. That's it. The game gives it the anime cel shading and outline, and plays its animations (`idle`, `attack`, `ability`, `ultimate`, `hit`, `death`) automatically.
 
-To replace the placeholder arena: export the arena as `.glb`, select the **Main** node in `scenes/main.tscn`, and drag it into **Arena Model**.
+To replace the placeholder arena: export the arena as `.glb` and drag it into a world's **Arena Model** (in `data/worlds/`).
+
+The full checklist (material name tricks like `_glow`, animation names, fixing common problems) is in **`docs/BLENDER_EXPORT.md`**.
 
 ## Tuning
 

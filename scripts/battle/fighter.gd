@@ -57,6 +57,9 @@ var _energy_fill: MeshInstance3D
 var _ready_ring: MeshInstance3D
 var _action_tween: Tween
 var _flash_tween: Tween
+## Animations from an imported model (empty names = the model doesn't have that one).
+var _anim: AnimationPlayer
+var _anim_names := {}
 
 
 func setup(p_data: FighterData, p_level: int, p_enemy: bool, p_hp: float, p_atk: float, p_battle, p_scale := 1.0) -> void:
@@ -92,6 +95,9 @@ func _ready() -> void:
 			(model as Node3D).scale = Vector3.ONE * data.model_scale
 			# glTF models face +Z (Blender's front view, -Y). Turn to this body's -Z forward.
 			(model as Node3D).rotation.y = PI
+		if data.toon_shading:
+			_flash_meshes.append_array(ModelKit.toonify(model))
+		_setup_anims(model)
 	else:
 		_build_placeholder()
 	if data.rarity >= Rarity.LEGENDARY and not is_enemy:
@@ -336,6 +342,7 @@ func ultimate() -> void:
 	_ulting = true
 	_busy = true
 	_update_bar()
+	play_anim("ultimate")
 	if _action_tween:
 		_action_tween.kill()
 	position = home_position
@@ -382,6 +389,7 @@ func _attack(target: Fighter) -> void:
 	_attack_count += 1
 	add_energy(ENERGY_PER_ATTACK)
 	var is_ability := data.ability_every > 0 and _attack_count % data.ability_every == 0
+	play_anim("ability" if is_ability else "attack")
 	if is_ability:
 		battle.announce_ability(self)
 	if data.role == 2:
@@ -707,6 +715,8 @@ func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge 
 	add_energy(ENERGY_PER_HIT)
 	_update_bar()
 	_flash()
+	if not _busy and hp > 0.0:
+		play_anim("hit")
 	var parent := get_parent()
 	VFX.hit_burst(parent, position + Vector3(0, 1.0 * body_scale, 0), color, big)
 	var num_pos := position + Vector3(randf_range(-0.3, 0.3), 2.0 * body_scale, 0)
@@ -764,6 +774,56 @@ func _die() -> void:
 		_action_tween.kill()
 	died.emit(self)
 	var t := create_tween()
-	t.tween_property(self, "scale", Vector3(1.4, 0.05, 1.4), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	t.tween_interval(0.8)
+	if play_anim("death"):
+		# The model has its own death animation: let it play, then sink away.
+		t.tween_interval(_anim.current_animation_length)
+		t.tween_property(self, "scale", Vector3.ZERO, 0.3)
+	else:
+		t.tween_property(self, "scale", Vector3(1.4, 0.05, 1.4), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		t.tween_interval(0.8)
 	t.tween_callback(queue_free)
+
+
+# --- Model animations ---------------------------------------------------------------
+# Name your Blender actions idle / attack / ability / ultimate / hit / death (any case;
+# prefixes like "Armature|" are fine). Missing ones fall back sensibly or are skipped.
+
+const _ANIM_KEYS := {
+	"idle": ["idle", "stand", "breath"],
+	"attack": ["attack", "slash", "punch", "shoot", "cast"],
+	"ability": ["ability", "skill", "special"],
+	"ultimate": ["ultimate", "ult", "super"],
+	"hit": ["hit", "hurt", "damage", "flinch"],
+	"death": ["death", "die", "dead", "ko"],
+}
+
+
+func _setup_anims(model: Node) -> void:
+	_anim = ModelKit.find_anim_player(model)
+	if _anim == null:
+		return
+	for key in _ANIM_KEYS:
+		_anim_names[key] = ModelKit.find_anim(_anim, _ANIM_KEYS[key])
+	# Fallbacks: ability -> attack, ultimate -> ability -> attack.
+	if _anim_names["ability"] == "":
+		_anim_names["ability"] = _anim_names["attack"]
+	if _anim_names["ultimate"] == "":
+		_anim_names["ultimate"] = _anim_names["ability"]
+	var idle: String = _anim_names["idle"]
+	if idle != "":
+		_anim.get_animation(idle).loop_mode = Animation.LOOP_LINEAR
+		_anim.animation_finished.connect(func(_n):
+			if alive:
+				_anim.play(idle, 0.15))
+		_anim.play(idle)
+
+
+## Plays one of the named animations if the model has it. Returns true if it played.
+func play_anim(key: String) -> bool:
+	if _anim == null:
+		return false
+	var anim_name: String = _anim_names.get(key, "")
+	if anim_name == "":
+		return false
+	_anim.play(anim_name, 0.1)
+	return true
