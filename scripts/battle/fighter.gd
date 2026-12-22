@@ -13,6 +13,8 @@ var data: FighterData
 var level := 1
 var stars := 1
 var slot := -1
+## Roster uid of a team member, -1 for enemies. Used by BattleStats.
+var uid := -1
 var is_enemy := false
 var max_hp := 100.0
 var hp := 100.0
@@ -30,6 +32,8 @@ var taunt_left := 0.0
 var _taunt_fx: Node3D
 ## Damage absorbed before HP (from Shield supports).
 var shield_hp := 0.0
+## Roster uid of whoever gave the shield, for BattleStats.
+var _shield_from := -1
 var _shield_fx: MeshInstance3D
 ## Temporary team buff (from Buff supports).
 var buff_left := 0.0
@@ -332,11 +336,11 @@ func _ultimate_strike() -> void:
 	if data.role == 2:
 		for ally in battle.allies_of(self):
 			VFX.beam(parent, ally.position, data.accent_color)
-			ally.heal(amount * 0.5)
+			ally.heal(amount * 0.5, uid)
 	else:
 		for foe in battle.enemies_of(self):
 			VFX.beam(parent, foe.position, data.accent_color)
-			foe.take_damage(amount * randf_range(0.95, 1.05), true, data.accent_color, true)
+			foe.take_damage(amount * randf_range(0.95, 1.05), true, data.accent_color, true, false, uid)
 	battle.on_hit(true, is_enemy)
 	Sfx.play("ult_impact")
 	if data.role != 2:
@@ -416,14 +420,14 @@ func _ranged(target: Fighter, dmg: float, is_ability: bool, is_crit: bool) -> vo
 func _heal_cast(target: Fighter, is_ability: bool) -> void:
 	if is_ability:
 		for ally in battle.allies_of(self):
-			ally.heal(atk * data.ability_mult * 0.5)
+			ally.heal(atk * data.ability_mult * 0.5, uid)
 		VFX.shockwave(get_parent(), Vector3(position.x, 0.05, position.z), data.accent_color, 4.0)
 		_recoil(0.2)
 	else:
 		var amount := atk * 1.2
 		var flight := _shoot(target, false, func():
 			if is_instance_valid(target) and target.alive:
-				target.heal(amount))
+				target.heal(amount, uid))
 		_recoil(flight)
 
 
@@ -478,7 +482,7 @@ func _ability_payload(target: Fighter, dmg: float, is_crit: bool) -> void:
 			_deal(target, dmg * (1.0 + 2.0 * missing), true, is_crit or missing > 0.5, heavy)
 		4:  # Drain: heal for the damage dealt
 			_deal(target, dmg, true, is_crit, heavy)
-			heal(dmg)
+			heal(dmg, uid)
 		5:  # Taunt: pull every enemy onto me and patch myself up
 			_deal(target, dmg, true, is_crit, heavy)
 			start_taunt()
@@ -509,7 +513,7 @@ func start_taunt() -> void:
 		return
 	taunt_left = data.taunt_seconds
 	var hp_before := hp
-	heal(max_hp * data.taunt_heal)
+	heal(max_hp * data.taunt_heal, uid)
 	Engine.set_meta("last_taunt", Time.get_ticks_msec())  # used by the --shot-on-taunt dev flag
 	if OS.get_cmdline_user_args().has("--log-heavy"):
 		print("TAUNT %s healed %d (%d%% -> %d%%) at %.2fs" % [data.id, int(hp - hp_before), int(100 * hp_before / max_hp), int(100 * hp / max_hp), Engine.get_process_frames() / 60.0])
@@ -591,13 +595,15 @@ func _shield_team(strength: float) -> void:
 	_log("SHIELD x%.1f" % strength)
 	VFX.float_text(get_parent(), position + Vector3(0, 2.6 * body_scale, 0), "SHIELDS UP!", data.accent_color.lightened(0.4), 110)
 	for ally in battle.allies_of(self):
-		ally.receive_shield(ally.max_hp * data.shield_pct * strength, data.accent_color)
+		ally.receive_shield(ally.max_hp * data.shield_pct * strength, data.accent_color, uid)
 	Sfx.play("ui_open", -2.0, 0.7)
 
 
-func receive_shield(amount: float, color: Color) -> void:
+func receive_shield(amount: float, color: Color, from_uid := -1) -> void:
 	if not alive:
 		return
+	if amount >= shield_hp:
+		_shield_from = from_uid
 	shield_hp = maxf(shield_hp, amount)
 	if _shield_fx == null:
 		_shield_fx = MeshInstance3D.new()
@@ -628,6 +634,7 @@ func _revive_allies(count: int) -> int:
 		if f == null:
 			break
 		n += 1
+		battle.stats.add(uid, "healed", f.hp)
 		VFX.beam(get_parent(), f.position, data.accent_color)
 		VFX.float_text(get_parent(), f.position + Vector3(0, 2.4 * f.body_scale, 0), "REVIVED!", data.accent_color.lightened(0.4), 120)
 	if n > 0:
@@ -658,12 +665,13 @@ func _deal(target, dmg: float, big: bool, is_crit: bool, huge := false) -> void:
 	if target == null or not is_instance_valid(target) or not target.alive:
 		return
 	var color := data.accent_color if not is_enemy else Color(1.0, 0.35, 0.3)
-	target.take_damage(dmg, big or is_crit, color, is_crit, huge)
+	target.take_damage(dmg, big or is_crit, color, is_crit, huge, uid)
 	if data.lifesteal > 0.0:
-		heal(dmg * data.lifesteal)
+		heal(dmg * data.lifesteal, uid)
 
 
-func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge := false) -> void:
+## from_uid: roster uid of the attacker (-1 for enemies), for BattleStats.
+func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge := false, from_uid := -1) -> void:
 	if not alive:
 		return
 	amount *= 1.0 - clampf(data.armor, 0.0, 0.9)
@@ -671,12 +679,16 @@ func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge 
 		var absorbed := minf(shield_hp, amount)
 		shield_hp -= absorbed
 		amount -= absorbed
+		_count_damage(absorbed, from_uid)
+		if battle:
+			battle.stats.add(_shield_from, "shielded", absorbed)
 		VFX.float_text(get_parent(), position + Vector3(randf_range(-0.3, 0.3), 1.7 * body_scale, 0), str(int(round(absorbed))), Color(0.6, 0.85, 1.0), 64)
 		if shield_hp <= 0.5:
 			_break_shield()
 		if amount <= 0.0:
 			_flash()
 			return
+	_count_damage(minf(hp, amount), from_uid)
 	hp = maxf(hp - amount, 0.0)
 	add_energy(ENERGY_PER_HIT)
 	_update_bar()
@@ -703,13 +715,22 @@ func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge 
 		_die()
 
 
-func heal(amount: float) -> void:
+func _count_damage(amount: float, from_uid: int) -> void:
+	if battle:
+		battle.stats.add(uid, "taken", amount)
+		battle.stats.add(from_uid, "dealt", amount)
+
+
+## from_uid: roster uid of whoever did the healing (-1 for enemies), for BattleStats.
+func heal(amount: float, from_uid: int) -> void:
 	if not alive:
 		return
 	var before := hp
 	hp = minf(hp + amount, max_hp)
 	_update_bar()
 	var healed := hp - before
+	if battle:
+		battle.stats.add(from_uid, "healed", healed)
 	if healed >= 1.0:
 		VFX.float_text(get_parent(), position + Vector3(randf_range(-0.3, 0.3), 2.0 * body_scale, 0), "+%d" % int(healed), Color(0.45, 1.0, 0.55), 70)
 		VFX.hit_burst(get_parent(), position + Vector3(0, 1.0, 0), Color(0.45, 1.0, 0.55), false)

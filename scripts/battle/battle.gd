@@ -20,6 +20,8 @@ const ENEMY_SLOTS := [Vector3(2.2, 0, -1.5), Vector3(2.2, 0, 1.5), Vector3(4.3, 
 const BOSS_EVERY := 10
 
 var state := State.IDLE
+## Damage, healing and shielding per team member (shown by StatsPanel).
+var stats := BattleStats.new()
 var current_world: WorldData
 ## Team fighters by slot (null where the slot is empty).
 var team_by_slot: Array = [null, null, null, null]
@@ -49,6 +51,7 @@ func restart() -> void:
 		c.queue_free()
 	team.clear()
 	enemies.clear()
+	stats.set_team(Game.team)
 	_spawn_team()
 	_start_wave()
 
@@ -83,6 +86,7 @@ func _spawn_member(slot: int, e: Dictionary) -> Fighter:
 	f.crit = s["crit"]
 	f.stars = int(e.get("stars", 1))
 	f.slot = slot
+	f.uid = int(e["uid"])
 	f.position = TEAM_SLOTS[slot]
 	f.died.connect(_on_fighter_died)
 	_units.add_child(f)
@@ -141,6 +145,7 @@ func _start_wave() -> void:
 		world_changed.emit(world)
 	_current_boss = w % BOSS_EVERY == 0
 	_wave_gold = 0
+	stats.start_wave()
 	enemies.clear()
 	if _current_boss and world and world.boss:
 		_spawn_enemy(world.boss, Vector3(3.3, 0, 0), w)

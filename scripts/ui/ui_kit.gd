@@ -61,6 +61,16 @@ static func button(text: String, color := ACCENT, size := 26) -> Button:
 	return b
 
 
+## A thin rounded progress bar without a number on it.
+static func bar(color: Color, height := 10.0) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(0, height)
+	b.add_theme_stylebox_override("background", style(Color(0, 0, 0, 0.6), Color.TRANSPARENT, 4, 0, 0))
+	b.add_theme_stylebox_override("fill", style(color, Color.TRANSPARENT, 4, 0, 0))
+	return b
+
+
 ## Pins a control to an anchor point (0..1 on each axis) with a pixel offset.
 ## It grows away from the screen edge it is pinned to.
 static func place(c: Control, ax: float, ay: float, ox := 0.0, oy := 0.0) -> void:

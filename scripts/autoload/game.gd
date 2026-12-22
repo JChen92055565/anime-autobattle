@@ -68,7 +68,7 @@ var team: Array = [-1, -1, -1, -1]
 ## Owned gear: {"uid": int, "id": String, "rarity": int}
 var inventory: Array = []
 ## auto_sell: rarities that get sold the moment you pull them (never new fighters, never Secrets).
-var settings: Dictionary = {"auto_ult": false, "quality": 2, "volume": 0.8, "fullscreen": false, "speed": 1, "auto_sell": []}
+var settings: Dictionary = {"auto_ult": false, "quality": 2, "volume": 0.8, "fullscreen": false, "speed": 1, "show_stats": true, "auto_sell": []}
 var mythic_tokens: int = 0
 var secret_tokens: int = 0
 ## Mythic pity points per banner id.

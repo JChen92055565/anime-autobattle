@@ -25,6 +25,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Chibi placeholder fighters: big-headed bodies with anime eyes, 5 hair styles, role/tag weapons, capes and halos by rarity, blinking and weapon swings; three-quarter view toward the camera
 - Blender pipeline: imported .glb models get anime shading automatically (material name tricks), and play idle/attack/ability/ultimate/hit/death animations by name
 - Original-style summoning: Mythic pity points (5,000), Mythic Tokens from maxed Mythics, Mythic Crafting (10 tokens = any Mythic), Auto Summon, Auto-sell duplicates by rarity
+- Battle Stats panel: damage dealt, taken, healed and shielded per team member, for this wave or since the team changed
 
 ## Next: identity (creative director)
 - [ ] Fill in `docs/CREATIVE_BRIEF.md`

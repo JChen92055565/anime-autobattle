@@ -12,6 +12,7 @@ var summon_menu: SummonMenu
 var index_panel: IndexPanel
 var settings_panel: SettingsPanel
 var craft_panel: CraftPanel
+var stats_panel: StatsPanel
 
 # Auto Summon
 var _auto_banner: BannerData
@@ -44,6 +45,7 @@ var _time := 0.0
 func setup(p_main, p_battle: Battle) -> void:
 	main = p_main
 	battle = p_battle
+	stats_panel.battle = battle
 	battle.wave_started.connect(_on_wave_started)
 	battle.wave_cleared.connect(_on_wave_cleared)
 	battle.team_wiped.connect(_on_team_wiped)
@@ -153,6 +155,11 @@ func _ready() -> void:
 	_toast_label.modulate.a = 0.0
 	_root.add_child(_toast_label)
 	UIKit.place(_toast_label, 0.5, 1.0, 0, -200)
+
+	# Top-right: battle stats.
+	stats_panel = StatsPanel.new()
+	_root.add_child(stats_panel)
+	UIKit.place(stats_panel, 1, 0, -24, 24)
 
 	team_panel = TeamPanel.new()
 	_root.add_child(team_panel)
