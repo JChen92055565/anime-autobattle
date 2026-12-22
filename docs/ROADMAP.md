@@ -17,6 +17,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - 32 fighters; ability styles (Strike, Cleave, Barrage, Execute, Drain), HEAVY hits, lifesteal, fighter size
 - Titanfall banner; Titan, Shadow, Beast and Iron traits
 - Battle speed 1x / 2x / 3x; selling fighters (confirm for levelled, awakened or Legendary+) and bulk "sell spare copies"; favorites (can't be sold or used for awakening); Mythic+ sales require typing the fighter's name
+- Taunt tanks (Brakka, Vael): force enemies to attack them and heal; armor stat
 
 ## Next: identity (creative director)
 - [ ] Fill in `docs/CREATIVE_BRIEF.md`

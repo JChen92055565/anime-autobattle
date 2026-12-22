@@ -52,7 +52,7 @@ func _ready() -> void:
 
 ## Dev helper: `godot --path . -- --test --shot=C:/out.png [--shot-delay=4] [--summon]`
 ## saves a screenshot and quits. Other flags: --fill-team, --team=id,id,.., --open-team, --wave=N,
-## --ult (fires an ultimate just before the shot), --shot-on-heavy (shoots right after a HEAVY hit), --panel=summon|index|settings.
+## --ult (fires an ultimate just before the shot), --shot-on-heavy / --shot-on-taunt (shoots right after one), --panel=summon|index|settings.
 func _handle_dev_args() -> void:
 	var shot := ""
 	var delay := 4.0
@@ -91,9 +91,14 @@ func _handle_dev_args() -> void:
 		await get_tree().create_timer(0.5).timeout
 		Game.add_gold(Content.banners[0].cost_ten)
 		hud.do_summon(Content.banners[0], 10)
+	var on_event := ""
 	if OS.get_cmdline_user_args().has("--shot-on-heavy"):
-		# Wait for the first HEAVY ability hit, then shoot just after it lands.
-		while not Engine.has_meta("last_heavy_hit"):
+		on_event = "last_heavy_hit"
+	elif OS.get_cmdline_user_args().has("--shot-on-taunt"):
+		on_event = "last_taunt"
+	if on_event != "":
+		# Wait for the first HEAVY hit / taunt, then shoot just after it.
+		while not Engine.has_meta(on_event):
 			await get_tree().process_frame
 		await get_tree().create_timer(0.12).timeout
 	elif ult:

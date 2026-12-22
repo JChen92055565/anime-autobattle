@@ -8,7 +8,7 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 - **Before every push:** run `powershell -ExecutionPolicy Bypass -File tools\check.ps1` (headless load + 10 s run, uses a throwaway save). Don't push red.
 - Pull right before pushing. If a binary art file conflicts, never auto-resolve: ask which version to keep.
 - Everyone uses **Godot 4.8**. A different version rewrites scene/resource files and causes noise and conflicts.
-- Dev screenshots (throwaway save): `godot --path . -- --test --shot=<png> [--shot-delay=N] [--fill-team] [--team=id,id,..] [--wave=N] [--ult] [--shot-on-heavy] [--log-heavy] [--keep] [--summon] [--panel=team|summon|index|settings]`. Godot exe: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\Godot_v4.8-stable_win64_console.exe`.
+- Dev screenshots (throwaway save): `godot --path . -- --test --shot=<png> [--shot-delay=N] [--fill-team] [--team=id,id,..] [--wave=N] [--ult] [--shot-on-heavy] [--shot-on-taunt] [--log-heavy] [--keep] [--summon] [--panel=team|summon|index|settings]`. Godot exe: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\Godot_v4.8-stable_win64_console.exe`.
 
 ## Rules
 - **Original IP only.** No characters, names, designs or art from existing anime or games.

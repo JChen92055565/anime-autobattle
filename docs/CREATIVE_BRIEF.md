@@ -30,12 +30,12 @@ Currently: Rare, Epic, Legendary, Mythic, Secret. Odds 70 / 23 / 5.5 / 1.4 / 0.1
 - **How should each tier feel when pulled?** (colours, sounds, how long the reveal builds)
 
 ## 5. Roster
-Current placeholder fighters (32):
+Current placeholder fighters (34):
 - Rare: Kaito, Mira, Bront, Suzu, Hana, Oka (heavy), Rin, Tobi, Pip, Doru
 - Epic: Ren, Yuki, Taro (heavy), Nyx, Kenji, Lumi, Bao
 - Legendary: Akane, Goran, Celeste, Garrock (heavy), Sable, Aira, Old Grove
-- Mythic: Seraphine, Ignis*, Ryuuga (heavy cleave), Mirelle
-- Secret: Vesper, Kuroha*, Gravemaw* (heavy), Shirabi
+- Mythic: Seraphine, Ignis*, Ryuuga (heavy cleave), Mirelle, Brakka (taunt tank)
+- Secret: Vesper, Kuroha*, Gravemaw* (heavy), Shirabi, Vael* (taunt tank)
 *Unlock-only. Heavy = slow attacks that hit for giant numbers.
 - **Launch roster size goal:**
 - **Character list** (name, rarity, role, vibe, signature move):

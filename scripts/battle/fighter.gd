@@ -25,6 +25,9 @@ var energy := 0.0
 var gold_value := 0
 var body_scale := 1.0
 var alive := true
+## Seconds of taunt left: while > 0, every enemy must attack this fighter.
+var taunt_left := 0.0
+var _taunt_fx: Node3D
 ## The Battle node. Untyped to avoid a circular class reference.
 var battle
 var home_position := Vector3.ZERO
@@ -102,6 +105,14 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_face_bar_to_camera()
+	if taunt_left > 0.0:
+		taunt_left -= delta
+		if _taunt_fx:
+			_taunt_fx.rotation.y += delta * 3.0
+			_taunt_fx.scale = Vector3.ONE * (1.0 + 0.06 * sin(_time * 10.0))
+		if taunt_left <= 0.0 or not alive:
+			taunt_left = 0.0
+			_end_taunt_fx()
 	if _ready_ring:
 		_ready_ring.visible = alive and ult_ready()
 		_ready_ring.rotation.y += delta * 2.0
@@ -341,6 +352,8 @@ func _ultimate_strike() -> void:
 			foe.take_damage(amount * randf_range(0.95, 1.05), true, data.accent_color, true)
 	battle.on_hit(true, is_enemy)
 	Sfx.play("ult_impact")
+	if data.ability_style == 5 and data.role != 2:
+		start_taunt()
 
 
 # --- Combat -----------------------------------------------------------------------
@@ -473,6 +486,9 @@ func _ability_payload(target: Fighter, dmg: float, is_crit: bool) -> void:
 		4:  # Drain: heal for the damage dealt
 			_deal(target, dmg, true, is_crit, heavy)
 			heal(dmg)
+		5:  # Taunt: pull every enemy onto me and patch myself up
+			_deal(target, dmg, true, is_crit, heavy)
+			start_taunt()
 		_:  # Strike
 			_deal(target, dmg, true, is_crit, heavy)
 	if heavy:
@@ -483,6 +499,45 @@ func _ability_payload(target: Fighter, dmg: float, is_crit: bool) -> void:
 		VFX.hit_burst(parent, target.position + Vector3(0, 1.2, 0), data.accent_color, true)
 		battle.on_hit(true, is_enemy)
 		Sfx.play("ult_impact", -4.0, 1.15)
+
+
+## Forces all enemies to target this fighter for taunt_seconds and heals taunt_heal of max HP.
+func start_taunt() -> void:
+	if not alive:
+		return
+	taunt_left = data.taunt_seconds
+	var hp_before := hp
+	heal(max_hp * data.taunt_heal)
+	Engine.set_meta("last_taunt", Time.get_ticks_msec())  # used by the --shot-on-taunt dev flag
+	if OS.get_cmdline_user_args().has("--log-heavy"):
+		print("TAUNT %s healed %d (%d%% -> %d%%) at %.2fs" % [data.id, int(hp - hp_before), int(100 * hp_before / max_hp), int(100 * hp / max_hp), Engine.get_process_frames() / 60.0])
+	var parent := get_parent()
+	VFX.shockwave(parent, Vector3(position.x, 0.05, position.z), data.accent_color, 6.0)
+	VFX.float_text(parent, position + Vector3(0, 2.6 * body_scale, 0), "TAUNT!", data.accent_color.lightened(0.4), 140)
+	if battle:
+		battle.on_hit(true, is_enemy)
+	Sfx.play("boss", -8.0, 1.6)
+	_end_taunt_fx()
+	# Two glowing rings orbiting the body while the taunt lasts.
+	_taunt_fx = Node3D.new()
+	for i in 2:
+		var ring := MeshInstance3D.new()
+		var t := TorusMesh.new()
+		t.inner_radius = 0.95 * body_scale
+		t.outer_radius = 1.05 * body_scale
+		ring.mesh = t
+		ring.material_override = VFX.glow(data.accent_color, 2.2)
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.position.y = (0.5 + 0.9 * i) * body_scale
+		ring.rotation_degrees.x = 12.0 if i == 0 else -12.0
+		_taunt_fx.add_child(ring)
+	add_child(_taunt_fx)
+
+
+func _end_taunt_fx() -> void:
+	if _taunt_fx and is_instance_valid(_taunt_fx):
+		_taunt_fx.queue_free()
+	_taunt_fx = null
 
 
 func _barrage_hit(dmg: float) -> void:
@@ -512,6 +567,7 @@ func _deal(target, dmg: float, big: bool, is_crit: bool, huge := false) -> void:
 func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge := false) -> void:
 	if not alive:
 		return
+	amount *= 1.0 - clampf(data.armor, 0.0, 0.9)
 	hp = maxf(hp - amount, 0.0)
 	add_energy(ENERGY_PER_HIT)
 	_update_bar()

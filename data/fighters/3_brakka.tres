@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FighterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_kr15p"]
+
+[resource]
+script = ExtResource("1_kr15p")
+id = "brakka"
+display_name = "Brakka"
+title = "The Unbroken Gate"
+lore = "A city gate that got up and walked when the city fell. It still refuses to open."
+rarity = 3
+tags = Array[String](["Guardian", "Iron", "Titan"])
+base_hp = 420.0
+base_atk = 10.0
+attack_interval = 1.5
+armor = 0.3
+ability_name = "Hold the Line"
+ability_every = 5
+ability_mult = 1.5
+ability_style = 5
+ultimate_name = "Gate of Ten Thousand Years"
+ultimate_description = "Slams the gate shut on every enemy, then dares them to knock."
+body_color = Color(0.35, 0.33, 0.32, 1)
+accent_color = Color(1, 0.7, 0.25, 1)
+size = 1.5

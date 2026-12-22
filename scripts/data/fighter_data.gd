@@ -19,6 +19,8 @@ extends Resource
 @export var base_atk: float = 12.0
 ## Seconds between basic attacks.
 @export var attack_interval: float = 1.2
+## Damage reduction: 0.3 = takes 30% less damage. Max 0.9.
+@export_range(0.0, 0.9, 0.05) var armor: float = 0.0
 
 @export_group("Ability")
 ## Fires automatically on every Nth attack.
@@ -29,9 +31,14 @@ extends Resource
 ## Strike: one big hit. Cleave: hits every enemy. Barrage: `ability_hits` quick
 ## hits on random enemies (mult is per hit). Execute: up to 3x damage the lower
 ## the target's health. Drain: heals itself for the damage dealt.
+## Taunt: forces every enemy to attack this fighter for `taunt_seconds` and
+## restores `taunt_heal` of its max HP (its ultimate taunts too).
 ## Any ability with mult >= 8 is a HEAVY hit: giant numbers, shockwave, big shake.
-@export_enum("Strike", "Cleave", "Barrage", "Execute", "Drain") var ability_style: int = 0
+@export_enum("Strike", "Cleave", "Barrage", "Execute", "Drain", "Taunt") var ability_style: int = 0
 @export var ability_hits: int = 5
+@export var taunt_seconds: float = 4.0
+## Fraction of max HP restored when taunting (0.6 = 60%).
+@export var taunt_heal: float = 0.5
 ## Passive: heals for this fraction of all damage dealt (0.1 = 10%).
 @export var lifesteal: float = 0.0
 

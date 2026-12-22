@@ -177,6 +177,10 @@ func pick_target(attacker: Fighter) -> Fighter:
 			if hurt == null or f.hp / f.max_hp < hurt.hp / hurt.max_hp:
 				hurt = f
 		return hurt
+	# A taunting fighter must be attacked.
+	for f in enemies_of(attacker):
+		if f.taunt_left > 0.0:
+			return f
 	var best: Fighter = null
 	var best_score := INF
 	for f in enemies_of(attacker):

@@ -13,9 +13,9 @@ File name: `<rarity number>_<id>.tres` (0 Rare, 1 Epic, 2 Legendary, 3 Mythic, 4
 - **Identity:** `id` (unique, lowercase), `display_name`, `title`, `lore`
 - **rarity**, **role** (Melee dashes in, Ranged shoots, Healer heals the most hurt ally)
 - **tags:** trait families, e.g. `["Blade", "Flame"]`. Must match a trait's `tag` to do anything.
-- **Stats:** `base_hp`, `base_atk`, `attack_interval` (seconds). Rarity multiplies these (see `rarity.gd`).
+- **Stats:** `base_hp`, `base_atk`, `attack_interval` (seconds), `armor` (0.3 = takes 30% less damage). Rarity multiplies these (see `rarity.gd`).
 - **Ability:** fires automatically every `ability_every` attacks, `ability_mult` × damage. `ability_style`:
-  - **Strike**: one big hit. **Cleave**: hits every enemy. **Barrage**: `ability_hits` quick hits on random enemies (mult is per hit). **Execute**: up to 3× damage the lower the target's health. **Drain**: heals itself for the damage dealt.
+  - **Strike**: one big hit. **Cleave**: hits every enemy. **Barrage**: `ability_hits` quick hits on random enemies (mult is per hit). **Execute**: up to 3× damage the lower the target's health. **Drain**: heals itself for the damage dealt. **Taunt**: every enemy must attack this fighter for `taunt_seconds`, and it restores `taunt_heal` of its max HP (its ultimate taunts too).
   - Any `ability_mult` of **8 or more is a HEAVY hit**: leap-and-slam, giant red numbers, shockwave, big screen shake. Give heavies a slow `attack_interval` (2.5 to 3.5 s) so they stay fair.
   - `lifesteal`: passive, heals for that fraction of all damage dealt (0.1 = 10%).
 - **Ultimate:** player-triggered. `ultimate_mult` × attack to every enemy (Healer: heals all).
@@ -67,4 +67,4 @@ Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit
 
 ## Testing tricks
 - `F9` wipes the save. `1`-`4` fire ultimates. `F11` fullscreen.
-- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` (screenshot right after a HEAVY hit), `--log-heavy` (print heavy hits), `--panel=team|summon|index|settings`, `--keep` (reuse the existing test save instead of wiping it).
+- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|summon|index|settings`, `--keep` (reuse the existing test save instead of wiping it).
