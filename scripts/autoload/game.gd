@@ -67,7 +67,8 @@ func _ready() -> void:
 	randomize()
 	if OS.get_cmdline_user_args().has("--test"):
 		_save_path = "user://save_test.json"
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
+		if not OS.get_cmdline_user_args().has("--keep"):  # --keep: reuse the existing test save
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
 	load_game()
 	_save_timer = Timer.new()
 	_save_timer.wait_time = 15.0
@@ -584,6 +585,8 @@ func load_game() -> void:
 	if typeof(saved_pity) == TYPE_DICTIONARY:
 		for k in saved_pity:
 			pity[str(k)] = int(saved_pity[k])
+	elif typeof(saved_pity) in [TYPE_INT, TYPE_FLOAT]:
+		pity["standard"] = int(saved_pity)  # v1 had one pity counter for the only banner
 
 	roster = []
 	var index_to_uid := {}  # version 1 saves stored team as roster indices

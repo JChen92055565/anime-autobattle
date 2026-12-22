@@ -64,4 +64,4 @@ Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit
 
 ## Testing tricks
 - `F9` wipes the save. `1`-`4` fire ultimates. `F11` fullscreen.
-- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--panel=team|summon|index|settings`.
+- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--panel=team|summon|index|settings`, `--keep` (reuse the existing test save instead of wiping it).
