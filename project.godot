@@ -16,6 +16,7 @@ config/icon="res://icon.svg"
 Content="*res://scripts/autoload/content.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Rewards="*res://scripts/autoload/rewards.gd"
+Modes="*res://scripts/autoload/modes.gd"
 Game="*res://scripts/autoload/game.gd"
 
 [display]

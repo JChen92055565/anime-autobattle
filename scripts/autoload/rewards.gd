@@ -150,7 +150,7 @@ func claim_daily() -> String:
 	var gift: DailyRewardData = Content.daily_rewards[daily_index()]
 	daily_claims += 1
 	daily_date = today()
-	return _give(gift)
+	return give(gift)
 
 
 # --- Daily quests -----------------------------------------------------------------------
@@ -247,7 +247,7 @@ func redeem(typed: String) -> Dictionary:
 	for c in Content.codes:
 		if c.active and c.code.strip_edges().to_upper() == code:
 			used_codes.append(code)
-			return {"ok": true, "text": "You got %s" % _give(c)}
+			return {"ok": true, "text": "You got %s" % give(c)}
 	return {"ok": false, "text": "That code doesn't work"}
 
 
@@ -267,21 +267,27 @@ func gift_gold(gift: GiftData) -> int:
 func gift_lines(gift: GiftData) -> PackedStringArray:
 	var out := PackedStringArray()
 	if gift.gems > 0:
-		out.append("%s gems" % UIKit.fmt(gift.gems))
+		out.append("%s gem%s" % [UIKit.fmt(gift.gems), "" if gift.gems == 1 else "s"])
 	if gift_gold(gift) > 0:
 		out.append("%s gold" % UIKit.fmt(gift_gold(gift)))
 	if gift.gear_rarity >= 0:
 		out.append("%s+ gear" % Rarity.name_of(gift.gear_rarity))
+	if gift.eggs > 0:
+		out.append("%d pet egg%s" % [gift.eggs, "" if gift.eggs == 1 else "s"])
+	if gift.mythic_tokens > 0:
+		out.append("%d Mythic Token%s" % [gift.mythic_tokens, "" if gift.mythic_tokens == 1 else "s"])
 	return out
 
 
 ## Hands over a gift, saves, and returns what it was as text.
-func _give(gift: GiftData) -> String:
+func give(gift: GiftData) -> String:
 	var text := ", ".join(gift_lines(gift))
 	if gift_gold(gift) > 0:
 		Game.add_gold(gift_gold(gift))
 	if gift.gear_rarity >= 0:
 		Game.roll_gear(gift.gear_rarity)
+	Modes.add_eggs(gift.eggs)
+	Game.mythic_tokens += gift.mythic_tokens
 	_pay_gems(gift.gems)
 	return text
 

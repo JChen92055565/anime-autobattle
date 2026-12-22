@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ExpeditionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/expedition_data.gd" id="1_exp"]
+
+[resource]
+script = ExtResource("1_exp")
+id = "ruins"
+display_name = "Ruins search"
+hours = 6.0
+order = 1
+gems = 3
+gold_waves = 200
+gear_rarity = 0

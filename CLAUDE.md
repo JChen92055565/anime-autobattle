@@ -20,9 +20,10 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 **Zinus1234 is the creative director.** Before creative decisions (names, characters, worlds, look, tone, monetization), read `docs/CREATIVE_BRIEF.md` and follow it; if it's blank on the topic, ask instead of guessing. Current content is placeholder. `docs/PLAYBOOK.md` has recipes for adding fighters, enemies, worlds, banners, gear, traits, sounds and models. `docs/ROADMAP.md` is the idea menu; update it when something ships. `docs/BLENDER_EXPORT.md` is the Blender pipeline (imported models are auto-toonified by `ModelKit`, animations played by name in `Fighter.play_anim`).
 
 ## Layout
-- Content is data: `.tres` files in `data/fighters|enemies|worlds|banners|gear|traits|achievements|daily_rewards|quests|codes/`, auto-loaded by the `Content` autoload (`scripts/autoload/content.gd`). Data classes in `scripts/data/`.
+- Content is data: `.tres` files in `data/fighters|enemies|worlds|banners|gear|traits|achievements|daily_rewards|quests|codes|pets|expeditions/`, auto-loaded by the `Content` autoload (`scripts/autoload/content.gd`). Data classes in `scripts/data/`.
 - `scripts/autoload/game.gd` (`Game`): gold, gems, roster `[{uid,id,level,stars,gear[3]}]`, team (4 roster uids, -1 empty), inventory `[{uid,id,rarity}]`, waves, banners + pity, awakening, gear, traits, unlocks, settings, save v2 (`user://save.json`, migrates v1).
 - `scripts/autoload/rewards.gd` (`Rewards`): lifetime counters (`Rewards.count("name")`), achievements, daily rewards, daily quests, codes. Saved by `Game` under `"rewards"`. Loads before `Game`, so its data arrives through `load_save()`.
+- `scripts/autoload/modes.gd` (`Modes`): challenge tower, daily boss, expeditions, pets, Secret gear guarantee counter. Saved by `Game` under `"modes"`. The fights run in `Battle` (`start_mode()`).
 - `scripts/autoload/sfx.gd` (`Sfx`): `Sfx.play("name")` plays `art/audio/sfx/name.wav|ogg`, silent if missing.
 - `scripts/battle/battle.gd` (`Battle`): spawns team + world enemies, targeting, ultimates (`trigger_ultimate`), boss every 10, wipe drops a wave.
 - `scripts/battle/battle_stats.gd` (`BattleStats`, at `battle.stats`): per-uid dealt / taken / healed / shielded. New damage or healing must pass the source's `uid` to `take_damage()` / `heal()` so it is counted.

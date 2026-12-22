@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ExpeditionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/expedition_data.gd" id="1_exp"]
+
+[resource]
+script = ExtResource("1_exp")
+id = "far_lands"
+display_name = "Far lands journey"
+hours = 12.0
+order = 2
+gems = 6
+gold_waves = 450
+gear_rarity = 1

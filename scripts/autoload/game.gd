@@ -46,6 +46,10 @@ const STAR_BONUS := 0.2
 
 ## Gear drop chance per normal wave. Bosses always drop Epic or better.
 const WAVE_DROP_CHANCE := 0.15
+## Bosses can also drop a Secret piece of gear. After this many boss wins in a
+## row without one, the next is guaranteed.
+const SECRET_DROP_CHANCE := 0.005
+const SECRET_DROP_PITY := 200
 ## Gems from bosses: BOSS_GEMS + wave / 5.
 const BOSS_GEMS := 5
 
@@ -233,11 +237,16 @@ func _at(arr: Array, i: int) -> float:
 	return float(arr[i]) if i < arr.size() else 0.0
 
 
-## Final battle stats: (base + gear) x traits.
+## Final battle stats: (base + gear) x traits and pet (with_traits covers both).
 func combat_stats(e: Dictionary, with_traits := true) -> Dictionary:
 	var b := base_stats(e)
 	var g := gear_stats(e)
-	var t := trait_bonus() if with_traits else {"atk": 0.0, "hp": 0.0, "speed": 0.0, "crit": 0.0}
+	var t := {"atk": 0.0, "hp": 0.0, "speed": 0.0, "crit": 0.0}
+	if with_traits:
+		t = trait_bonus()
+		var pet := Modes.pet_bonus()
+		for k in t:
+			t[k] += pet[k]
 	return {
 		"hp": b["hp"] * (1.0 + g["hp"] + t["hp"]),
 		"atk": b["atk"] * (1.0 + g["atk"] + t["atk"]),
@@ -455,7 +464,7 @@ func _auto_fill_team() -> void:
 		if team[slot] != -1:
 			continue
 		for e in candidates:
-			if not team.has(e["uid"]) and not _team_has_id(e["id"]):
+			if not team.has(e["uid"]) and not _team_has_id(e["id"]) and not Modes.is_away(e["uid"]):
 				team[slot] = e["uid"]
 				changed = true
 				break
@@ -473,6 +482,8 @@ func _team_has_id(id: String) -> bool:
 # --- Team & upgrades ------------------------------------------------------------------
 
 func set_slot(slot: int, uid: int) -> void:
+	if Modes.is_away(uid):
+		return
 	var existing := team.find(uid)
 	if existing != -1 and uid != -1:
 		team[existing] = team[slot]  # already in another slot: swap
@@ -504,7 +515,7 @@ func level_up(uid: int) -> bool:
 func awaken_fodder(e: Dictionary) -> Dictionary:
 	var best: Dictionary = {}
 	for other in roster:
-		if other["uid"] == e["uid"] or other["id"] != e["id"] or team.has(other["uid"]) or is_fav(other):
+		if other["uid"] == e["uid"] or other["id"] != e["id"] or team.has(other["uid"]) or is_fav(other) or Modes.is_away(other["uid"]):
 			continue
 		if best.is_empty() or int(other["level"]) < int(best["level"]):
 			best = other
@@ -550,7 +561,7 @@ func toggle_fav(uid: int) -> void:
 
 func can_sell(uid: int) -> bool:
 	var e := entry(uid)
-	return roster.size() > 1 and not e.is_empty() and not is_fav(e)
+	return roster.size() - Modes.away_count() > 1 and not e.is_empty() and not is_fav(e) and not Modes.is_away(uid)
 
 
 ## Sells a fighter for gold. Its gear goes back to the inventory. Returns the gold.
@@ -582,7 +593,7 @@ func spare_copies() -> Array:
 	var out: Array = []
 	for e in roster:
 		var data := get_data(e["id"])
-		if data == null or data.rarity > Rarity.EPIC or team.has(e["uid"]) or int(e["level"]) > 1 or int(e.get("stars", 1)) > 1 or is_fav(e):
+		if data == null or data.rarity > Rarity.EPIC or team.has(e["uid"]) or int(e["level"]) > 1 or int(e.get("stars", 1)) > 1 or is_fav(e) or Modes.is_away(e["uid"]):
 			continue
 		if not keep.has(e["id"]):
 			keep[e["id"]] = true  # keep one copy of each fighter
@@ -631,6 +642,16 @@ func roll_gear(min_rarity := 0) -> Dictionary:
 	Rewards.count("gear_found")
 	inventory_changed.emit()
 	gear_dropped.emit(it)
+	return it
+
+
+## Every boss win calls this: Epic or better, with a small chance of a Secret
+## piece that is guaranteed after SECRET_DROP_PITY wins without one.
+func roll_boss_gear() -> Dictionary:
+	var lucky := randf() < SECRET_DROP_CHANCE or Modes.boss_wins_without_secret + 1 >= SECRET_DROP_PITY
+	var it := roll_gear(Rarity.SECRET if lucky else Rarity.EPIC)
+	if not it.is_empty():
+		Modes.boss_wins_without_secret = 0 if int(it["rarity"]) == Rarity.SECRET else Modes.boss_wins_without_secret + 1
 	return it
 
 
@@ -701,7 +722,7 @@ func on_wave_cleared(reward: int, boss: bool) -> void:
 	if boss:
 		Rewards.count("bosses_beaten")
 		add_gems(BOSS_GEMS + int(wave / 5.0))
-		roll_gear(Rarity.EPIC)
+		roll_boss_gear()
 	elif randf() < WAVE_DROP_CHANCE:
 		roll_gear()
 	wave += 1
@@ -763,6 +784,7 @@ func save_game() -> void:
 		"mythic_tokens": mythic_tokens, "secret_tokens": secret_tokens, "mythic_points": mythic_points,
 		"roster": roster, "team": team, "inventory": inventory, "settings": settings,
 		"rewards": Rewards.to_save(),
+		"modes": Modes.to_save(),
 		"last_seen": Time.get_unix_time_from_system(),
 	}
 	var f := FileAccess.open(_save_path, FileAccess.WRITE)
@@ -841,6 +863,7 @@ func load_game() -> void:
 	if roster.is_empty():
 		_new_game()
 		return
+	Modes.load_save(parsed.get("modes", null))
 	Rewards.load_save(parsed.get("rewards", null))
 	_apply_offline_earnings(float(parsed.get("last_seen", 0.0)))
 
@@ -860,6 +883,7 @@ func _new_game() -> void:
 	next_uid = 1
 	team = [-1, -1, -1, -1]
 	var starter_id := STARTER_ID if Content.fighters.has(STARTER_ID) else str(Content.fighters.keys()[0])
+	Modes.load_save(null)
 	team[0] = _add_to_roster(starter_id)["uid"]
 	Rewards.load_save(null)
 	save_game()

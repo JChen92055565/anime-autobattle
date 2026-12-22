@@ -60,6 +60,15 @@ One file per day: `day`, `gems`, `gold`, `gold_waves` (gold worth that many wave
 ## Code (`data/codes/`)
 `code` (what players type in Settings, capitals don't matter), the same gift fields as a daily reward, and `active` to switch it off. Each works once per save. Codes ship inside the game, so players can find them in its files. New counters: `Rewards.count("name")` in code, then add the name to the lists in `achievement_data.gd` and `quest_data.gd`.
 
+## Pet (`data/pets/`)
+File name: `<rarity number>_<id>.tres`. `atk`, `hp`, `speed`, `crit` are percent bonuses for the whole team at level 1; each level adds a quarter more. `rarity` sets how often it hatches (same odds as `rarity.gd`). Look: `body_color` and `accent_color` for the round placeholder, or `model_scene` (.glb) + `model_scale`. Don't change `id` once players own it.
+
+## Expedition (`data/expeditions/`)
+`display_name`, `hours`, `order`, plus the same gift fields as a daily reward (also `eggs` and `mythic_tokens`). Rarer fighters bring more gold.
+
+## Tower, daily boss, eggs and boss drops
+All the numbers are at the top of `scripts/autoload/modes.gd` (unlock waves, floor strength, damage goals, egg price). Tower prizes: `Modes.tower_gift()`. Secret gear chance and guarantee: `SECRET_DROP_CHANCE` and `SECRET_DROP_PITY` in `scripts/autoload/game.gd`.
+
 ## Sound (`art/audio/sfx/`)
 Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit`, `crit`, `coin`, `drop`, `level_up`, `awaken`, `ui_open`, `boss`, `ult_charge`, `ult_impact`, `summon_start`, `tier_up`, `reveal`, `reveal_big`. New sound names can be played from code with `Sfx.play("name")`.
 
@@ -79,4 +88,4 @@ Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit
 
 ## Testing tricks
 - `F9` wipes the save. `1`-`4` fire ultimates. `F11` fullscreen.
-- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|summon|index|settings|craft|daily|achievements`, `--keep` (reuse the existing test save instead of wiping it).
+- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|summon|index|settings|craft|daily|achievements|modes|expeditions|pets`, `--mode=tower|daily` (start that fight), `--keep` (reuse the existing test save instead of wiping it).

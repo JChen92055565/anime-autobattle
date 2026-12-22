@@ -161,7 +161,7 @@ func _build_roster_list() -> void:
 		var text := "%s%s   %s  Lv%d%s    Power %s%s" % [
 			"♥ " if Game.is_fav(e) else "", Rarity.name_of(data.rarity), data.display_name, int(e["level"]),
 			("  " + "*".repeat(stars)) if stars > 1 else "",
-			UIKit.fmt(Game.power_of(e)), "    [team]" if Game.team.has(uid) else ""]
+			UIKit.fmt(Game.power_of(e)), "    [team]" if Game.team.has(uid) else ("    [away]" if Modes.is_away(uid) else "")]
 		var b := UIKit.button(text, Rarity.color_of(data.rarity).darkened(0.1 if uid == _selected else 0.45), 20)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -291,6 +291,7 @@ func _build_details() -> void:
 			Sfx.play("awaken"))
 	_details.add_child(aw)
 
+	var away := Modes.is_away(_selected)
 	var value := Game.sell_value(e)
 	var armed := _sell_armed == _selected
 	var sell_text := "Sell  (+%s gold)" % UIKit.fmt(value)
@@ -300,6 +301,8 @@ func _build_details() -> void:
 	sell.disabled = not Game.can_sell(_selected)
 	if fav:
 		sell.text = "Favorited: can't be sold"
+	elif away:
+		sell.text = "Away: can't be sold"
 	elif sell.disabled:
 		sell.tooltip_text = "You can't sell your last fighter."
 	sell.pressed.connect(func():
@@ -321,7 +324,9 @@ func _build_details() -> void:
 
 	var in_slot: bool = Game.team[_slot] == _selected
 	var put := UIKit.button("In %s" % Game.SLOT_NAMES[_slot] if in_slot else "Put in %s" % Game.SLOT_NAMES[_slot], UIKit.ACCENT, 22)
-	put.disabled = in_slot
+	put.disabled = in_slot or away
+	if away:
+		put.text = "Away on an expedition"
 	put.pressed.connect(func(): Game.set_slot(_slot, _selected))
 	_details.add_child(put)
 	_details.add_child(sell)

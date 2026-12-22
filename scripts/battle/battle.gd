@@ -10,8 +10,15 @@ signal world_changed(world: WorldData)
 signal ability_used(fighter: Fighter)
 signal ultimate_started(fighter: Fighter)
 signal hit_landed(big: bool, by_enemy: bool)
+## The battle switched between waves, tower and daily boss.
+signal mode_changed
+signal tower_cleared(level: int, prize: String)
+signal tower_failed(level: int)
+## result: see Modes.daily_boss_finished()
+signal daily_boss_ended(damage: int, result: Dictionary)
 
 enum State { IDLE, FIGHTING, BETWEEN }
+enum Mode { WAVES, TOWER, DAILY_BOSS }
 
 ## Slot positions. Index matches Game.SLOT_NAMES: Front Left, Front Right, Back Left, Back Right.
 ## Facing +X, left is -Z.
@@ -20,6 +27,9 @@ const ENEMY_SLOTS := [Vector3(2.2, 0, -1.5), Vector3(2.2, 0, 1.5), Vector3(4.3, 
 const BOSS_EVERY := 10
 
 var state := State.IDLE
+var mode := Mode.WAVES
+## Daily boss: seconds left in this attempt.
+var time_left := 0.0
 ## Damage, healing and shielding per team member (shown by StatsPanel).
 var stats := BattleStats.new()
 var current_world: WorldData
@@ -31,6 +41,9 @@ var _units: Node3D
 var _current_boss := false
 var _wave_gold := 0
 var _restart_queued := false
+## Goes up on every restart, so a finished fight's delayed next step can tell it is outdated.
+var _run := 0
+var _pet: PetFollower
 
 
 func _ready() -> void:
@@ -40,6 +53,25 @@ func _ready() -> void:
 	Game.team_changed.connect(_on_team_changed)
 
 
+func _process(delta: float) -> void:
+	if mode == Mode.DAILY_BOSS and state == State.FIGHTING:
+		time_left -= delta
+		if time_left <= 0.0:
+			_end_daily_boss()
+
+
+## Switches what is being fought. Waves carry on where they were.
+func start_mode(new_mode: Mode) -> void:
+	mode = new_mode
+	mode_changed.emit()
+	restart()
+
+
+## Daily boss: damage the team has done in this attempt.
+func daily_boss_damage() -> int:
+	return int(stats.wave_total("dealt"))
+
+
 func is_fighting() -> bool:
 	return state == State.FIGHTING
 
@@ -47,12 +79,14 @@ func is_fighting() -> bool:
 ## Clears the field and starts the current wave with a fresh team.
 func restart() -> void:
 	_restart_queued = false
+	_run += 1
 	for c in _units.get_children():
 		c.queue_free()
 	team.clear()
 	enemies.clear()
 	stats.set_team(Game.team)
 	_spawn_team()
+	_spawn_pet()
 	_start_wave()
 
 
@@ -75,6 +109,14 @@ func _spawn_team() -> void:
 		if e == null:
 			continue
 		_spawn_member(slot, e)
+
+
+func _spawn_pet() -> void:
+	_pet = null
+	if Content.pets.has(Modes.active_pet):
+		_pet = PetFollower.new()
+		_pet.data = Content.pets[Modes.active_pet]
+		_units.add_child(_pet)
 
 
 func _spawn_member(slot: int, e: Dictionary) -> Fighter:
@@ -138,13 +180,14 @@ func _revive_team() -> void:
 
 
 func _start_wave() -> void:
-	var w := Game.wave
-	var world := Content.world_for_wave(w)
+	var w := _strength()
+	var world := _world()
 	if world != current_world:
 		current_world = world
 		world_changed.emit(world)
-	_current_boss = w % BOSS_EVERY == 0
+	_current_boss = _is_boss_fight()
 	_wave_gold = 0
+	time_left = Modes.DAILY_BOSS_SECONDS
 	stats.start_wave()
 	enemies.clear()
 	if _current_boss and world and world.boss:
@@ -156,9 +199,31 @@ func _start_wave() -> void:
 	state = State.FIGHTING
 	for f in _alive(team) + _alive(enemies):
 		f.on_wave_start()
-	wave_started.emit(w, _current_boss)
+	wave_started.emit(Modes.tower_floor if mode == Mode.TOWER else w, _current_boss)
 	if _current_boss:
 		Sfx.play("boss")
+
+
+## How strong the enemies are, as a wave number.
+func _strength() -> int:
+	match mode:
+		Mode.TOWER: return Modes.tower_wave(Modes.tower_floor)
+		Mode.DAILY_BOSS: return Modes.boss_level
+	return Game.wave
+
+
+func _world() -> WorldData:
+	match mode:
+		Mode.TOWER: return Modes.tower_world(Modes.tower_floor)
+		Mode.DAILY_BOSS: return Modes.daily_boss_world()
+	return Content.world_for_wave(Game.wave)
+
+
+func _is_boss_fight() -> bool:
+	match mode:
+		Mode.TOWER: return Modes.tower_is_boss(Modes.tower_floor)
+		Mode.DAILY_BOSS: return true
+	return Game.wave % BOSS_EVERY == 0
 
 
 func _pick_enemy(world: WorldData) -> EnemyData:
@@ -168,18 +233,22 @@ func _pick_enemy(world: WorldData) -> EnemyData:
 
 
 ## Base enemy strength for a wave; EnemyData multipliers go on top.
-func enemy_hp(w: int) -> float:
+static func enemy_hp(w: int) -> float:
 	return 45.0 * pow(1.13, w - 1)
 
 
-func enemy_atk(w: int) -> float:
+static func enemy_atk(w: int) -> float:
 	return 6.0 * pow(1.11, w - 1)
 
 
 func _spawn_enemy(data: EnemyData, pos: Vector3, w: int) -> void:
 	var f := Fighter.new()
-	f.setup(data, w, true, enemy_hp(w) * data.hp_mult, enemy_atk(w) * data.atk_mult, self, data.size)
-	f.gold_value = int((8 + 3 * w) * data.gold_mult)
+	var hp := enemy_hp(w) * data.hp_mult
+	if mode == Mode.DAILY_BOSS:
+		hp *= Modes.DAILY_BOSS_HP
+	f.setup(data, w, true, hp, enemy_atk(w) * data.atk_mult, self, data.size)
+	# The tower and daily boss pay prizes instead of gold per enemy.
+	f.gold_value = int((8 + 3 * w) * data.gold_mult) if mode == Mode.WAVES else 0
 	f.position = pos
 	f.died.connect(_on_fighter_died)
 	_units.add_child(f)
@@ -256,7 +325,8 @@ func _on_fighter_died(f: Fighter) -> void:
 	if f.is_enemy:
 		_wave_gold += f.gold_value
 		Rewards.count("enemies_defeated")
-		VFX.float_text(_units, f.position + Vector3(0, 2.6 * f.body_scale, 0), "+%d gold" % f.gold_value, Color(1.0, 0.85, 0.3), 64)
+		if f.gold_value > 0:
+			VFX.float_text(_units, f.position + Vector3(0, 2.6 * f.body_scale, 0), "+%d gold" % f.gold_value, Color(1.0, 0.85, 0.3), 64)
 		Sfx.play("coin", -6.0)
 		if _alive(enemies).is_empty():
 			_wave_won()
@@ -265,23 +335,51 @@ func _on_fighter_died(f: Fighter) -> void:
 
 
 func _wave_won() -> void:
+	if mode == Mode.DAILY_BOSS:
+		_end_daily_boss()
+		return
 	state = State.BETWEEN
-	var w := Game.wave
-	var reward := _wave_gold
-	wave_cleared.emit(w, reward)
-	Game.on_wave_cleared(reward, _current_boss)
+	if mode == Mode.TOWER:
+		var level := Modes.tower_floor
+		tower_cleared.emit(level, Modes.tower_floor_cleared())
+	else:
+		wave_cleared.emit(Game.wave, _wave_gold)
+		Game.on_wave_cleared(_wave_gold, _current_boss)
+	var run := _run
 	await get_tree().create_timer(1.1).timeout
-	if state != State.BETWEEN:
+	if run != _run:
 		return
 	_revive_team()
 	_start_wave()
 
 
 func _wave_lost() -> void:
+	if mode == Mode.DAILY_BOSS:
+		_end_daily_boss()
+		return
 	state = State.BETWEEN
+	if mode == Mode.TOWER:
+		tower_failed.emit(Modes.tower_floor)
+		_back_to_waves(1.8)
+		return
 	team_wiped.emit(Game.wave)
 	Game.on_team_wiped()
+	var run := _run
 	await get_tree().create_timer(1.8).timeout
-	if state != State.BETWEEN:
-		return
-	restart()
+	if run == _run:
+		restart()
+
+
+## Time ran out or the team fell: the damage done counts either way.
+func _end_daily_boss() -> void:
+	state = State.BETWEEN
+	var damage := daily_boss_damage()
+	daily_boss_ended.emit(damage, Modes.daily_boss_finished(damage))
+	_back_to_waves(3.0)
+
+
+func _back_to_waves(delay: float) -> void:
+	var run := _run
+	await get_tree().create_timer(delay).timeout
+	if run == _run:
+		start_mode(Mode.WAVES)

@@ -82,6 +82,10 @@ func _handle_dev_args() -> void:
 				if Content.fighters.has(ids[i]):
 					Game.set_slot(i, Game._add_to_roster(ids[i])["uid"])
 			battle.restart.call_deferred()
+		elif a.begins_with("--mode="):
+			# --mode=tower|daily : start that fight straight away.
+			Modes.check_boss_day()
+			battle.start_mode.call_deferred(Battle.Mode.TOWER if a.ends_with("tower") else Battle.Mode.DAILY_BOSS)
 		elif a == "--fill-team":
 			Game.add_gold(300)
 			Game.summon(Content.banners[0], 3)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/pet_data.gd" id="1_pet"]
+
+[resource]
+script = ExtResource("1_pet")
+id = "voltkit"
+display_name = "Voltkit"
+lore = "Already there before you call it."
+rarity = 2
+speed = 6.0
+crit = 2.0
+body_color = Color(0.95, 0.85, 0.35, 1)
+accent_color = Color(0.35, 0.8, 1, 1)

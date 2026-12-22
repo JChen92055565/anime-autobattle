@@ -45,3 +45,11 @@ func add(uid: int, kind: String, amount: float) -> void:
 func value(uid: int, kind: String, this_wave: bool) -> float:
 	var book := wave if this_wave else total
 	return float(book[uid][kind]) if book.has(uid) else 0.0
+
+
+## Everyone's sum for the current wave.
+func wave_total(kind: String) -> float:
+	var sum := 0.0
+	for row in wave.values():
+		sum += row[kind]
+	return sum

@@ -15,6 +15,9 @@ var craft_panel: CraftPanel
 var stats_panel: StatsPanel
 var achievements_panel: AchievementsPanel
 var daily_panel: DailyPanel
+var modes_panel: ModesPanel
+var expeditions_panel: ExpeditionsPanel
+var pets_panel: PetsPanel
 
 # Auto Summon
 var _auto_banner: BannerData
@@ -39,6 +42,11 @@ var _auto_btn: Button
 var _speed_btn: Button
 var _daily_btn: Button
 var _achievements_btn: Button
+var _expeditions_btn: Button
+var _pets_btn: Button
+var _mode_box: PanelContainer
+var _mode_label: Label
+var _badge_wait := 0.0
 var _banner_tween: Tween
 var _ability_tween: Tween
 var _ult_tween: Tween
@@ -54,6 +62,11 @@ func setup(p_main, p_battle: Battle) -> void:
 	battle.wave_cleared.connect(_on_wave_cleared)
 	battle.team_wiped.connect(_on_team_wiped)
 	battle.world_changed.connect(func(_w): _refresh_top())
+	battle.mode_changed.connect(_on_mode_changed)
+	battle.tower_cleared.connect(_on_tower_cleared)
+	battle.tower_failed.connect(_on_tower_failed)
+	battle.daily_boss_ended.connect(_on_daily_boss_ended)
+	modes_panel.battle = battle
 	Game.currency_changed.connect(_refresh_top)
 	Game.wave_changed.connect(func(_w): _refresh_top())
 	Game.team_changed.connect(_refresh_team)
@@ -62,6 +75,7 @@ func setup(p_main, p_battle: Battle) -> void:
 	Game.gear_dropped.connect(_on_gear_dropped)
 	Game.fighter_unlocked.connect(_on_fighter_unlocked)
 	Rewards.changed.connect(_refresh_badges)
+	Modes.changed.connect(_refresh_badges)
 	Rewards.goal_reached.connect(func(text): toast(text, UIKit.GOLD))
 	_refresh_badges()
 	_refresh_top()
@@ -155,7 +169,19 @@ func _ready() -> void:
 	_achievements_btn.pressed.connect(func(): achievements_panel.open_panel())
 	goals.add_child(_daily_btn)
 	goals.add_child(_achievements_btn)
+	var modes_btn := UIKit.button("Modes", Color(0.75, 0.25, 0.4), 26)
+	modes_btn.pressed.connect(func(): modes_panel.open_panel())
+	var extras := HBoxContainer.new()
+	extras.add_theme_constant_override("separation", 10)
+	_expeditions_btn = UIKit.button("", Color(0.25, 0.6, 0.5), 20)
+	_pets_btn = UIKit.button("", Color(0.25, 0.6, 0.5), 20)
+	_expeditions_btn.pressed.connect(func(): expeditions_panel.open_panel())
+	_pets_btn.pressed.connect(func(): pets_panel.open_panel())
+	extras.add_child(_expeditions_btn)
+	extras.add_child(_pets_btn)
+	buttons.add_child(extras)
 	buttons.add_child(goals)
+	buttons.add_child(modes_btn)
 	buttons.add_child(summon_btn)
 	buttons.add_child(team_btn)
 	buttons.add_child(row)
@@ -171,6 +197,8 @@ func _ready() -> void:
 	_toast_label.modulate.a = 0.0
 	_root.add_child(_toast_label)
 	UIKit.place(_toast_label, 0.5, 1.0, 0, -200)
+
+	_build_mode_box()
 
 	# Top-right: battle stats.
 	stats_panel = StatsPanel.new()
@@ -194,6 +222,13 @@ func _ready() -> void:
 	daily_panel = DailyPanel.new()
 	daily_panel.hud = self
 	_root.add_child(daily_panel)
+	modes_panel = ModesPanel.new()
+	_root.add_child(modes_panel)
+	expeditions_panel = ExpeditionsPanel.new()
+	expeditions_panel.hud = self
+	_root.add_child(expeditions_panel)
+	pets_panel = PetsPanel.new()
+	_root.add_child(pets_panel)
 	_build_auto_box()
 
 	summon_screen = SummonScreen.new()
@@ -211,6 +246,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_update_team_cards()
+	_update_mode_box()
+	# Trips finish on their own, so look now and then.
+	_badge_wait -= delta
+	if _badge_wait <= 0.0:
+		_badge_wait = 2.0
+		_refresh_badges()
 
 
 ## Opens a panel by name (used by dev flags).
@@ -223,6 +264,9 @@ func open_panel(panel_name: String) -> void:
 		"craft": craft_panel.open_panel()
 		"daily": daily_panel.open_panel()
 		"achievements": achievements_panel.open_panel()
+		"modes": modes_panel.open_panel()
+		"expeditions": expeditions_panel.open_panel()
+		"pets": pets_panel.open_panel()
 
 
 # --- Top info ---------------------------------------------------------------------
@@ -259,6 +303,8 @@ func _refresh_auto() -> void:
 func _refresh_badges() -> void:
 	_set_badge(_daily_btn, "Daily", Rewards.dailies_ready())
 	_set_badge(_achievements_btn, "Achievements", Rewards.achievements_ready())
+	_set_badge(_expeditions_btn, "Expeditions", Modes.trips_ready())
+	_set_badge(_pets_btn, "Pets", Modes.eggs)
 
 
 func _set_badge(b: Button, text: String, waiting: int) -> void:
@@ -422,7 +468,12 @@ func do_summon(banner_data: BannerData, count: int) -> void:
 
 func _on_wave_started(w: int, boss: bool) -> void:
 	_refresh_top()
-	if boss:
+	if battle.mode == Battle.Mode.DAILY_BOSS:
+		banner("DAILY BOSS", Color(1.0, 0.45, 0.2), 1.4)
+		shake(0.5)
+	elif battle.mode == Battle.Mode.TOWER:
+		banner("Floor %d%s" % [w, "  BOSS" if boss else ""], Color(0.75, 0.7, 1.0), 1.0)
+	elif boss:
 		banner("BOSS WAVE %d" % w, Color(1.0, 0.45, 0.2), 1.4)
 		shake(0.5)
 	else:
@@ -436,6 +487,53 @@ func _on_wave_cleared(_w: int, reward: int) -> void:
 func _on_team_wiped(w: int) -> void:
 	banner("Defeated", Color(1.0, 0.3, 0.35), 1.0)
 	toast("Retreating to wave %d. Summon, level up or gear up to push further." % maxi(1, w - 1))
+
+
+# --- Tower and daily boss -----------------------------------------------------------
+
+## Top-centre box shown outside the normal waves, with a way back.
+func _build_mode_box() -> void:
+	_mode_box = UIKit.panel(UIKit.BG, UIKit.GOLD, 12)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	_mode_box.add_child(row)
+	_mode_label = UIKit.label("", 26, Color.WHITE, 6)
+	row.add_child(_mode_label)
+	var leave := UIKit.button("Leave", Color(0.6, 0.3, 0.35), 20)
+	leave.pressed.connect(func(): battle.start_mode(Battle.Mode.WAVES))
+	row.add_child(leave)
+	_root.add_child(_mode_box)
+	UIKit.place(_mode_box, 0.5, 0.0, 0, 24)
+	_mode_box.hide()
+
+
+func _on_mode_changed() -> void:
+	_mode_box.visible = battle.mode != Battle.Mode.WAVES
+
+
+func _update_mode_box() -> void:
+	if not _mode_box.visible:
+		return
+	if battle.mode == Battle.Mode.TOWER:
+		_mode_label.text = "Challenge Tower   Floor %d" % Modes.tower_floor
+	else:
+		_mode_label.text = "Daily Boss   %ds left   %s damage" % [maxi(0, ceili(battle.time_left)), UIKit.fmt(battle.daily_boss_damage())]
+
+
+func _on_tower_cleared(level: int, prize: String) -> void:
+	toast("Floor %d cleared: %s" % [level, prize], UIKit.GOLD)
+	Sfx.play("coin")
+
+
+func _on_tower_failed(level: int) -> void:
+	banner("Defeated", Color(1.0, 0.3, 0.35), 1.0)
+	toast("Floor %d stands. Get stronger and try it again any time." % level)
+
+
+func _on_daily_boss_ended(damage: int, result: Dictionary) -> void:
+	banner("%s damage%s" % [UIKit.fmt(damage), "\nNEW RECORD!" if result["record"] else ""], UIKit.GOLD, 2.0)
+	var prizes: Array = result["prizes"]
+	toast("Goals reached: %s" % ", ".join(prizes) if not prizes.is_empty() else "No new goal this time", UIKit.GOLD)
 
 
 func _on_gear_dropped(it: Dictionary) -> void:

@@ -12,6 +12,8 @@ const ACHIEVEMENT_DIR := "res://data/achievements"
 const DAILY_REWARD_DIR := "res://data/daily_rewards"
 const QUEST_DIR := "res://data/quests"
 const CODE_DIR := "res://data/codes"
+const PET_DIR := "res://data/pets"
+const EXPEDITION_DIR := "res://data/expeditions"
 
 var fighters: Dictionary = {}  # id -> FighterData
 var enemies: Dictionary = {}   # id -> EnemyData
@@ -23,6 +25,8 @@ var achievements: Array = []   # AchievementData, sorted by order
 var daily_rewards: Array = []  # DailyRewardData, sorted by day
 var quests: Dictionary = {}    # id -> QuestData
 var codes: Array = []          # CodeData
+var pets: Dictionary = {}      # id -> PetData
+var expeditions: Array = []    # ExpeditionData, sorted by order
 
 
 func _ready() -> void:
@@ -46,6 +50,9 @@ func reload() -> void:
 	daily_rewards.sort_custom(func(a, b): return a.day < b.day)
 	quests = _by_id(_load_dir(QUEST_DIR))
 	codes = _load_dir(CODE_DIR)
+	pets = _by_id(_load_dir(PET_DIR))
+	expeditions = _load_dir(EXPEDITION_DIR)
+	expeditions.sort_custom(func(a, b): return a.order < b.order)
 	if fighters.is_empty():
 		push_error("No fighters found in %s" % FIGHTER_DIR)
 	if worlds.is_empty():

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ExpeditionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/expedition_data.gd" id="1_exp"]
+
+[resource]
+script = ExtResource("1_exp")
+id = "scout"
+display_name = "Scouting trip"
+hours = 2.0
+order = 0
+gems = 1
+gold_waves = 60

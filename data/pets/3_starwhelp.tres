@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/pet_data.gd" id="1_pet"]
+
+[resource]
+script = ExtResource("1_pet")
+id = "starwhelp"
+display_name = "Starwhelp"
+lore = "Hatched from a fallen star, or so it claims."
+rarity = 3
+atk = 10.0
+hp = 8.0
+body_color = Color(0.35, 0.3, 0.75, 1)
+accent_color = Color(1, 0.85, 0.5, 1)

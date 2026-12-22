@@ -61,3 +61,4 @@ Current: Blade, Flame, Guardian, Shrine, Light, Wind, Storm, Frost, Void, Titan,
 ## 9. Decisions log
 Write down big decisions here with a date so both of you (and both Claudes) stay in sync.
 - 2026-12-21: Godot 4.8, original characters only, push straight to main.
+- 2026-12-22: Adding expeditions, a somewhat high pity for rare boss drops, a daily boss score, and a challenge tower that unlocks later with growing prizes. Pets are wanted, as their own system. Boss Rush gets a different reward (to be decided). World boss and Steam rankings come later.
