@@ -161,7 +161,7 @@ func _check_new_day() -> void:
 	_pick_quests()
 	goal_reached.emit("A new day! Daily reward and quests are ready.")
 	queue_update()
-	Game.save_game()
+	Game.save_soon()
 
 
 ## Picks today's quests at random, each with a different counter.
@@ -256,7 +256,7 @@ func redeem(typed: String) -> Dictionary:
 func _pay_gems(gems: int) -> void:
 	Game.add_gems(gems)
 	queue_update()
-	Game.save_game()
+	Game.save_soon()
 
 
 func gift_gold(gift: GiftData) -> int:

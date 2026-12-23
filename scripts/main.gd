@@ -48,6 +48,7 @@ func _ready() -> void:
 	Game.settings_changed.connect(_apply_settings)
 	_apply_settings()
 	battle.restart()
+	VFX.warm_up(battle)
 	_handle_dev_args()
 
 

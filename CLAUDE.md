@@ -30,6 +30,7 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 - `scripts/battle/battle.gd` (`Battle`): spawns team + world enemies, targeting, ultimates (`trigger_ultimate`), boss every 10, wipe drops a wave.
 - `scripts/battle/battle_stats.gd` (`BattleStats`, at `battle.stats`): per-uid dealt / taken / healed / shielded. New damage or healing must pass the source's `uid` to `take_damage()` / `heal()` so it is counted.
 - `scripts/battle/fighter.gd` (`Fighter`): placeholder body or `model_scene`, roles, crits, energy, ultimate, heal, HP/energy bars.
+- Performance: read "Keeping the game smooth" in `docs/PLAYBOOK.md` before adding effects, tile lists, saves or team stat changes (`MeshKit`, `VFX.shared_*`, `TileList`, `Game.save_soon()`, `Fighter.upgrade()`).
 - `scripts/battle/arena.gd`: placeholder arena, `set_colors()` per world. `scripts/main.gd`: environment, world blending, ultimate slow-mo camera, settings, dev flags.
 - `scripts/vfx/vfx.gd`: `toon()`, `glow()`, `hit_burst()`, `shockwave()`, `beam()`, `damage_number()`, `float_text()`, `aura()`.
 - `scripts/ui/`: `HUD`, `Modal` base, `SummonMenu`, `SummonScreen`, `HeroesPanel` (tabs `HeroTeamTab` + `HeroDetails`, `GearTab`, `SigilTab`, `AwakenTab`), `HeroCard`, `GearTile`, `MenuTile`, `MenuIcon`, `Portraits` (photos of the 3D fighters), `IndexPanel`, `SettingsPanel` (also codes), `StatsPanel`, `AchievementsPanel`, `DailyPanel`, `ModesPanel`, `ExpeditionsPanel`, `PetsPanel`, `BagPanel`, `ShopPanel`, `AutoSalvagePanel`, `GoalRow`, `UIKit`.

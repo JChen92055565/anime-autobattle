@@ -50,10 +50,13 @@ var enemies: Array[Fighter] = []
 var _units: Node3D
 var _current_boss := false
 var _wave_gold := 0
-var _restart_queued := false
+var _update_queued := false
 ## Goes up on every restart, so a finished fight's delayed next step can tell it is outdated.
 var _run := 0
 var _pet: PetFollower
+## The roster uids and the pet that are out right now, to see what a change needs.
+var _team_out: Array = []
+var _pet_out: Array = []
 
 
 func _ready() -> void:
@@ -61,6 +64,7 @@ func _ready() -> void:
 	_units.name = "Units"
 	add_child(_units)
 	Game.team_changed.connect(_on_team_changed)
+	Game.save_wiped.connect(restart, CONNECT_DEFERRED)
 
 
 func _process(delta: float) -> void:
@@ -152,7 +156,6 @@ func is_fighting() -> bool:
 
 ## Clears the field and starts the current wave with a fresh team.
 func restart() -> void:
-	_restart_queued = false
 	_run += 1
 	rush_index = 0
 	rush_cores = 0
@@ -168,17 +171,33 @@ func restart() -> void:
 
 
 func _on_team_changed() -> void:
-	# Batch several changes in one frame into a single restart.
-	if _restart_queued:
+	# Batch several changes in one frame into a single update.
+	if _update_queued:
 		return
-	_restart_queued = true
-	restart.call_deferred()
+	_update_queued = true
+	_update_team.call_deferred()
+
+
+## Other heroes: start the wave again. Same heroes with better stats: the fight goes on.
+func _update_team() -> void:
+	_update_queued = false
+	if Game.team != _team_out:
+		restart()
+		return
+	var entries := Game.team_entries()
+	for f in _alive(team):
+		f.upgrade(entries[f.slot], Game.combat_stats(entries[f.slot]))
+	if _pet_look() != _pet_out:
+		if _pet:
+			_pet.queue_free()
+		_spawn_pet()
 
 
 # --- Spawning ---------------------------------------------------------------------
 
 func _spawn_team() -> void:
 	var entries := Game.team_entries()
+	_team_out = Game.team.duplicate()
 	team.clear()
 	team_by_slot = [null, null, null, null]
 	for slot in Game.TEAM_SIZE:
@@ -190,10 +209,15 @@ func _spawn_team() -> void:
 
 func _spawn_pet() -> void:
 	_pet = null
+	_pet_out = _pet_look()
 	if Modes.pet_of(Modes.active_pet) != null:
 		_pet = PetFollower.new()
 		_pet.key = Modes.active_pet
 		_units.add_child(_pet)
+
+
+func _pet_look() -> Array:
+	return [Modes.active_pet, Modes.worn_trinkets.get(Modes.active_pet, "")]
 
 
 func _spawn_member(slot: int, e: Dictionary) -> Fighter:
@@ -201,13 +225,9 @@ func _spawn_member(slot: int, e: Dictionary) -> Fighter:
 	var s := Game.combat_stats(e)
 	var f := Fighter.new()
 	f.setup(data, int(e["level"]), false, s["hp"], s["atk"], self, data.size)
-	f.speed = s["speed"]
-	f.crit = s["crit"]
-	f.stars = int(e.get("stars", 1))
-	f.awakened = e.get("awakened", false)
+	f.take_entry(e, s)
 	f.slot = slot
 	f.uid = int(e["uid"])
-	f.gear_items = Game.worn_items(e)
 	f.position = TEAM_SLOTS[slot]
 	f.died.connect(_on_fighter_died)
 	_units.add_child(f)

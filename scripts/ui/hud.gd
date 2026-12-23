@@ -52,6 +52,9 @@ var _mode_box: PanelContainer
 var _mode_label: Label
 var _badge_wait := 0.0
 var _banner_tween: Tween
+var _team_look: Array = []   # see _card_look()
+var _refresh_queued := false
+var _team_queued := false
 var _ability_tween: Tween
 var _ult_tween: Tween
 var _toast_tween: Tween
@@ -77,10 +80,10 @@ func setup(p_main, p_battle: Battle) -> void:
 	battle.rush_ended.connect(_on_rush_ended)
 	battle.daily_boss_ended.connect(_on_daily_boss_ended)
 	modes_panel.battle = battle
-	Game.currency_changed.connect(_refresh_top)
-	Game.wave_changed.connect(func(_w): _refresh_top())
-	Game.team_changed.connect(_refresh_team)
-	Game.roster_changed.connect(_refresh_team)
+	Game.currency_changed.connect(_queue_refresh)
+	Game.wave_changed.connect(func(_w): _queue_refresh())
+	Game.team_changed.connect(_queue_refresh.bind(true))
+	Game.roster_changed.connect(_queue_refresh.bind(true))
 	Game.settings_changed.connect(_refresh_auto)
 	Game.gear_dropped.connect(_on_gear_dropped)
 	Game.gear_salvaged.connect(func(it): _add_toast("Salvaged: %s (%s)" % [Game.item_name(it), Game.grade_of(it)], Color(1, 1, 1, 0.7)))
@@ -333,6 +336,23 @@ func _open_settings_tab(tab: String) -> void:
 
 # --- Top info ---------------------------------------------------------------------
 
+## Several changes often come at once, so redraw once per frame.
+func _queue_refresh(with_team := false) -> void:
+	_team_queued = _team_queued or with_team
+	if not _refresh_queued:
+		_refresh_queued = true
+		_run_queued.call_deferred()
+
+
+func _run_queued() -> void:
+	if _team_queued:
+		_refresh_team()
+	else:
+		_refresh_top()
+	_refresh_queued = false
+	_team_queued = false
+
+
 func _refresh_top() -> void:
 	_gold_label.text = "%s gold" % UIKit.fmt(Game.gold)
 	_gems_label.text = "%s gems" % UIKit.fmt(Game.gems)
@@ -341,7 +361,6 @@ func _refresh_top() -> void:
 	var world_name := battle.current_world.display_name if battle and battle.current_world else ""
 	_world_label.text = "%s    Best %d    %s\nTeam power %s" % [
 		world_name, Game.best_wave, "BOSS WAVE" if boss_in == Battle.BOSS_EVERY else "Boss in %d" % boss_in, UIKit.fmt(Game.team_power())]
-	_refresh_traits()
 
 
 func _refresh_traits() -> void:
@@ -395,13 +414,33 @@ func _cycle_speed() -> void:
 const TEAM_CARD_SIZE := Vector2(270, 104)
 
 func _refresh_team() -> void:
-	for c in _team_strip.get_children():
-		c.queue_free()
-	_team_cards.clear()
 	var entries := Game.team_entries()
+	var look := entries.map(_card_look)
+	if look != _team_look:
+		_team_look = look
+		for c in _team_strip.get_children():
+			c.queue_free()
+		_team_cards.clear()
+		for slot in Game.TEAM_SIZE:
+			_team_cards.append(_build_team_card(slot, entries[slot]))
+		_refresh_traits()
 	for slot in Game.TEAM_SIZE:
-		_team_cards.append(_build_team_card(slot, entries[slot]))
+		if entries[slot] != null:
+			_team_cards[slot]["text"] = _card_text(entries[slot])
 	_refresh_top()
+
+
+## What a team card is built from. The cards are only rebuilt when this changes.
+func _card_look(e) -> Array:
+	if e == null:
+		return []
+	var abilities := Game.worn_items(e).filter(func(it): return Game.has_ability(it))
+	return [e["uid"], e["id"], abilities.map(func(it): return it["uid"])]
+
+
+## Shown on the card by _update_team_cards().
+func _card_text(e: Dictionary) -> String:
+	return "%s  Lv%d" % [Game.get_data(e["id"]).display_name, int(e["level"])]
 
 
 ## Picture on the left; name, HP and ultimate charge on the right.
@@ -440,7 +479,7 @@ func _build_team_card(slot: int, e) -> Dictionary:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(box)
-	var text := "%s  Lv%d" % [data.display_name, int(e["level"])]
+	var text := _card_text(e)
 	var name_label := UIKit.label(text, 19, Color.WHITE, 5)
 	name_label.clip_text = true
 	var hp := UIKit.bar(Color(0.35, 0.85, 0.45), 14)

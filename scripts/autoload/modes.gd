@@ -192,7 +192,7 @@ func daily_boss_finished(damage: int) -> Dictionary:
 		boss_goals_paid += 1
 		prizes.append(Rewards.give(boss_gift(boss_goals_paid - 1)))
 	changed.emit()
-	Game.save_game()
+	Game.save_soon()
 	return {"record": record, "prizes": prizes}
 
 
@@ -229,7 +229,7 @@ func rush_boss_beaten(index: int) -> int:
 		rush_rank += 1
 	Game.add_forge_cores(cores)
 	changed.emit()
-	Game.save_game()
+	Game.save_soon()
 	return cores
 
 
@@ -308,7 +308,7 @@ func trips_ready() -> int:
 func _trips_changed() -> void:
 	changed.emit()
 	Game.roster_changed.emit()
-	Game.save_game()
+	Game.save_soon()
 
 
 # --- Pets ------------------------------------------------------------------------------------
@@ -323,7 +323,7 @@ func buy_egg() -> bool:
 	if not Game.spend(1, EGG_GEM_COST):
 		return false
 	add_eggs(1)
-	Game.save_game()
+	Game.save_soon()
 	return true
 
 
@@ -491,7 +491,7 @@ func _pets_changed(new_stats := true) -> void:
 	changed.emit()
 	if new_stats:
 		Game.team_changed.emit()
-	Game.save_game()
+	Game.save_soon()
 
 
 # --- Save / load (called by Game) ------------------------------------------------------------

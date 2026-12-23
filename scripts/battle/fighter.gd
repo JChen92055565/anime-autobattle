@@ -241,10 +241,7 @@ func _swing(big: bool) -> void:
 ## A real awakened form can replace it once there is a model for it.
 func _show_awakened() -> void:
 	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.78
-	torus.outer_radius = 0.86
-	ring.mesh = torus
+	ring.mesh = MeshKit.torus(0.78, 0.86)
 	ring.material_override = VFX.glow(data.accent_color.lightened(0.2), 2.5)
 	ring.position.y = 0.04
 	add_child(ring)
@@ -254,12 +251,7 @@ func _show_awakened() -> void:
 
 func _build_ready_ring() -> void:
 	_ready_ring = MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.62
-	torus.outer_radius = 0.7
-	torus.rings = 48
-	torus.ring_segments = 6
-	_ready_ring.mesh = torus
+	_ready_ring.mesh = MeshKit.torus(0.62, 0.7, 48, 6)
 	_ready_ring.material_override = VFX.glow(data.accent_color, 4.0)
 	_ready_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ready_ring.position.y = 0.04
@@ -305,8 +297,7 @@ func _build_bar() -> void:
 		_bars.add_child(_energy_fill)
 
 	var label := Label3D.new()
-	var star_text := "" if stars <= 1 else "  " + "*".repeat(stars)
-	label.text = data.display_name if is_enemy else "%s  Lv%d%s" % [data.display_name, level, star_text]
+	label.text = _name_text()
 	label.font_size = 40
 	label.outline_size = 10
 	label.pixel_size = 0.004
@@ -318,6 +309,37 @@ func _build_bar() -> void:
 	_bar_pivot.add_child(label)
 	_name_label = label
 	_update_bar()
+
+
+func _name_text() -> String:
+	if is_enemy:
+		return data.display_name
+	return "%s  Lv%d%s" % [data.display_name, level, "" if stars <= 1 else "  " + "*".repeat(stars)]
+
+
+## Takes over the hero's new level, stars and gear in the middle of a fight.
+## They keep the share of HP they had. s: see Game.combat_stats()
+func upgrade(e: Dictionary, s: Dictionary) -> void:
+	var share := hp / max_hp
+	max_hp = s["hp"]
+	hp = max_hp * share
+	atk = s["atk"]
+	take_entry(e, s)
+	_name_label.text = _name_text()
+	if awakened and _awake_fx == null:
+		_show_awakened()
+		_apply_settings()
+	_update_bar()
+
+
+## Copies everything from the roster entry except HP and attack.
+func take_entry(e: Dictionary, s: Dictionary) -> void:
+	level = int(e["level"])
+	speed = s["speed"]
+	crit = s["crit"]
+	stars = int(e.get("stars", 1))
+	awakened = e.get("awakened", false)
+	gear_items = Game.worn_items(e)
 
 
 func _update_bar() -> void:
@@ -446,11 +468,8 @@ func _melee(target: Fighter, dmg: float, is_ability: bool, is_crit: bool) -> voi
 
 func _shoot(target: Fighter, big: bool, on_arrive: Callable) -> float:
 	var proj := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 0.22 if big else 0.11
-	s.height = s.radius * 2.0
-	proj.mesh = s
-	proj.material_override = VFX.glow(data.accent_color, 6.0 if big else 4.0)
+	proj.mesh = MeshKit.sphere(0.22 if big else 0.11)
+	proj.material_override = VFX.shared_glow(data.accent_color, 6.0 if big else 4.0)
 	proj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	get_parent().add_child(proj)
 	proj.position = position + Vector3(0, 1.25 * body_scale, 0)
@@ -580,10 +599,7 @@ func start_taunt() -> void:
 	_taunt_fx = Node3D.new()
 	for i in 2:
 		var ring := MeshInstance3D.new()
-		var t := TorusMesh.new()
-		t.inner_radius = 0.95 * body_scale
-		t.outer_radius = 1.05 * body_scale
-		ring.mesh = t
+		ring.mesh = MeshKit.torus(0.95 * body_scale, 1.05 * body_scale)
 		ring.material_override = VFX.glow(data.accent_color, 2.2)
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ring.position.y = (0.5 + 0.9 * i) * body_scale

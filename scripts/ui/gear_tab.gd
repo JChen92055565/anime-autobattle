@@ -25,6 +25,7 @@ var _auto_panel: AutoSalvagePanel
 var _tabs: HBoxContainer
 var _tools: HBoxContainer
 var _grid: GridContainer
+var _tiles: TileList
 var _side: VBoxContainer
 
 
@@ -45,6 +46,7 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("v_separation", 8)
 	_grid.columns = 7
 	scroll.add_child(_grid)
+	_tiles = TileList.new(_grid)
 	_side = VBoxContainer.new()
 	_side.custom_minimum_size = Vector2(430, 0)
 	_side.add_theme_constant_override("separation", 10)
@@ -63,7 +65,7 @@ func _row(parent: Control) -> HBoxContainer:
 
 
 func refresh() -> void:
-	for part in [_tabs, _tools, _grid, _side]:
+	for part in [_tabs, _tools, _side]:
 		panel.clear(part)
 	for i in PAGES.size():
 		_choice(_tabs, PAGES[i], i == _page, func():
@@ -131,18 +133,28 @@ func _click_item(it: Dictionary) -> void:
 ## Fills the left side with gear. chosen: which tiles are marked. on_click: gets the item.
 func _show_items(chosen: Callable, on_click: Callable) -> void:
 	var items := Game.inventory.filter(func(it): return _slot == -1 or Content.gear[it["id"]].slot == _slot)
-	items.sort_custom(func(a, b): return Game.item_power(a) > Game.item_power(b))
+	var power := {}   # worked out once per item, not once per comparison
 	for it in items:
-		var tile := GearTile.create(it, TILE_SIZE, chosen.call(it))
-		var holder := Game.equipped_by(it["uid"])
-		if holder != -1:
-			tile.add_wearer(Game.get_data(Game.entry(holder)["id"]))
-		if _salvaging and not Game.can_salvage(it):
-			tile.modulate.a = 0.35
-		tile.pressed.connect(on_click.bind(it))
-		_grid.add_child(tile)
+		power[it["uid"]] = Game.item_power(it)
+	items.sort_custom(func(a, b): return power[a["uid"]] > power[b["uid"]])
+	var wearers := Game.wearers()
+	# Everything a tile shows. Add to it what you add to the tile.
+	var look := func(it): return [it["id"], int(it["rarity"]), Game.plus_of(it), Game.roll_of(it), chosen.call(it),
+		wearers.get(it["uid"], ""), _salvaging and not Game.can_salvage(it)]
+	_tiles.fill(items, func(it): return it["uid"], look, func(it): return _item_tile(it, look.call(it), on_click))
 	if items.is_empty():
 		_grid.add_child(UIKit.label("No gear yet. Enemies drop it, and bosses always do.", 20, Color(1, 1, 1, 0.6), 2))
+
+
+## look: see _show_items()
+func _item_tile(it: Dictionary, look: Array, on_click: Callable) -> GearTile:
+	var tile := GearTile.create(it, TILE_SIZE, look[4])
+	if look[5] != "":
+		tile.add_wearer(Game.get_data(look[5]))
+	if look[6]:
+		tile.modulate.a = 0.35
+	tile.pressed.connect(on_click.bind(it))
+	return tile
 
 
 # --- Salvage ---
@@ -321,6 +333,7 @@ func _build_craft() -> void:
 			_world = w
 			_rarity = mini(_rarity, w.craft_rarity))
 		b.disabled = not open
+	panel.clear(_grid)
 	for g in Content.gear.values():
 		var tile := GearTile.preview(g, _rarity, TILE_SIZE, g.id == _gear_id)
 		tile.pressed.connect(func():

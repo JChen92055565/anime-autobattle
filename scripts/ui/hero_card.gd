@@ -25,6 +25,13 @@ static func create(e, card_size: Vector2, team_slot := -1, selected := false) ->
 	return c
 
 
+## Everything a collection card shows (see TileList). Add to it what you add to the card.
+static func look_of(e: Dictionary, selected: bool) -> Array:
+	var id: int = e["uid"]
+	return [e["id"], int(e["level"]), int(e.get("stars", 1)), e.get("awakened", false), e.get("sigil", ""),
+		Game.is_fav(e), Game.team.has(id), Modes.is_away(id), selected]
+
+
 func _fill(e: Dictionary, card_size: Vector2, selected: bool) -> void:
 	var data := Game.get_data(e["id"])
 	var color := Rarity.color_of(data.rarity)

@@ -6,6 +6,8 @@ extends Node
 signal currency_changed
 signal roster_changed
 signal team_changed
+## The save was wiped: everything starts over.
+signal save_wiped
 signal inventory_changed
 signal wave_changed(wave: int)
 signal fighter_unlocked(entry: Dictionary, data: FighterData)
@@ -147,6 +149,9 @@ var offline_gold_earned: int = 0
 var offline_seconds: int = 0
 
 var _save_timer: Timer
+## Running while save_soon() waits.
+var _soon_timer: Timer
+var _save_waiting := false
 ## Real save, or a throwaway one when the game is started with `-- --test`.
 var _save_path := SAVE_PATH
 
@@ -157,6 +162,11 @@ func _ready() -> void:
 		_save_path = "user://save_test.json"
 		if not OS.get_cmdline_user_args().has("--keep"):  # --keep: reuse the existing test save
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
+	_soon_timer = Timer.new()
+	_soon_timer.one_shot = true
+	_soon_timer.ignore_time_scale = true  # the fight may be paused
+	_soon_timer.timeout.connect(save_game)
+	add_child(_soon_timer)
 	load_game()
 	_save_timer = Timer.new()
 	_save_timer.wait_time = 15.0
@@ -166,7 +176,7 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or (what == NOTIFICATION_EXIT_TREE and _save_waiting):
 		save_game()
 
 
@@ -477,7 +487,7 @@ func summon(banner: BannerData, count: int, luck := 0) -> Array:
 	_auto_fill_team()
 	roster_changed.emit()
 	check_unlocks()
-	save_game()
+	save_soon()
 	return results
 
 
@@ -522,7 +532,7 @@ func _crafted(id: String) -> Dictionary:
 	roster_changed.emit()
 	currency_changed.emit()
 	check_unlocks()
-	save_game()
+	save_soon()
 	return e
 
 
@@ -581,7 +591,7 @@ func set_slot(slot: int, uid: int) -> void:
 		team[existing] = team[slot]  # already in another slot: swap
 	team[slot] = uid
 	team_changed.emit()
-	save_game()
+	save_soon()
 
 
 ## Empties a slot. The last fighter has to stay, or nobody would fight.
@@ -590,14 +600,14 @@ func clear_slot(slot: int) -> void:
 		return
 	team[slot] = -1
 	team_changed.emit()
-	save_game()
+	save_soon()
 
 
 ## Fills the team with the strongest fighters, one of each.
 func equip_best_team() -> void:
 	team = [-1, -1, -1, -1]
 	_auto_fill_team()
-	save_game()
+	save_soon()
 
 
 func team_power() -> int:
@@ -622,7 +632,7 @@ func switch_team(index: int) -> void:
 	inventory_changed.emit()
 	roster_changed.emit()
 	team_changed.emit()
-	save_game()
+	save_soon()
 
 
 func _team_snapshot() -> Dictionary:
@@ -718,7 +728,7 @@ func _gain_levels(e: Dictionary, levels: int) -> void:
 	roster_changed.emit()
 	if levels > 0 and team.has(e["uid"]):
 		team_changed.emit()
-	save_game()
+	save_soon()
 
 
 ## Awakened heroes and heroes with a sigil are never used up or sold in bulk.
@@ -746,7 +756,7 @@ func awaken(uid: int) -> bool:
 	roster_changed.emit()
 	if team.has(uid):
 		team_changed.emit()
-	save_game()
+	save_soon()
 	return true
 
 
@@ -799,7 +809,7 @@ func toggle_fav(uid: int) -> void:
 		return
 	e["fav"] = not is_fav(e)
 	roster_changed.emit()
-	save_game()
+	save_soon()
 
 
 func can_sell(uid: int) -> bool:
@@ -823,7 +833,7 @@ func sell(uid: int) -> int:
 	roster_changed.emit()
 	team_changed.emit()
 	inventory_changed.emit()
-	save_game()
+	save_soon()
 	return value
 
 
@@ -853,7 +863,7 @@ func sell_spares() -> int:
 	if total > 0:
 		add_gold(total)
 		roster_changed.emit()
-		save_game()
+		save_soon()
 	return total
 
 
@@ -870,7 +880,7 @@ func star_up(uid: int) -> bool:
 	roster_changed.emit()
 	if team.has(uid):
 		team_changed.emit()
-	save_game()
+	save_soon()
 	return true
 
 
@@ -910,6 +920,16 @@ func equipped_by(item_uid: int) -> int:
 	return -1
 
 
+## Who wears what: item uid -> fighter id. Quicker than equipped_by() for a whole list.
+func wearers() -> Dictionary:
+	var out := {}
+	for e in roster:
+		for uid in e.get("gear", []):
+			if uid != -1:
+				out[uid] = e["id"]
+	return out
+
+
 ## The items a fighter wears.
 func worn_items(e: Dictionary) -> Array:
 	return e["gear"].map(func(uid): return item(uid)).filter(func(it): return not it.is_empty())
@@ -946,7 +966,7 @@ func _gear_changed(entry_uid: int) -> void:
 	roster_changed.emit()
 	if team.has(entry_uid):
 		team_changed.emit()
-	save_game()
+	save_soon()
 
 
 # --- Gear upgrades (Forge Cores) ---
@@ -1038,7 +1058,7 @@ func reforge(item_uid: int) -> bool:
 	Bag.add_ore(-REFORGE_ORE[int(it["rarity"])])
 	it["offer"] = randf()
 	inventory_changed.emit()
-	save_game()
+	save_soon()
 	return true
 
 
@@ -1053,7 +1073,7 @@ func answer_reforge(item_uid: int, use_new: bool) -> void:
 		_gear_changed(equipped_by(item_uid))
 	else:
 		inventory_changed.emit()
-		save_game()
+		save_soon()
 
 
 # --- Gear crafting (world fragments) ---
@@ -1083,7 +1103,7 @@ func craft_gear(world: WorldData, gear_id: String, rarity: int) -> Dictionary:
 	var it := {"uid": _uid(), "id": gear_id, "rarity": rarity, "roll": randf()}
 	inventory.append(it)
 	inventory_changed.emit()
-	save_game()
+	save_soon()
 	return it
 
 
@@ -1113,7 +1133,7 @@ func salvage(item_uids: Array) -> Dictionary:
 		inventory.erase(it)
 	var worth := _salvage_now(items)
 	inventory_changed.emit()
-	save_game()
+	save_soon()
 	return worth
 
 
@@ -1158,7 +1178,7 @@ func claim_index_reward() -> int:
 	var amount: int = INDEX_GEMS[index_claimed]
 	index_claimed += 1
 	add_gems(amount)
-	save_game()
+	save_soon()
 	return amount
 
 
@@ -1207,7 +1227,7 @@ func check_unlocks(boss_cleared := false) -> void:
 			var e := _add_to_roster(f.id)
 			roster_changed.emit()
 			fighter_unlocked.emit(e, f)
-			save_game()
+			save_soon()
 
 
 func unlock_text(f: FighterData) -> String:
@@ -1231,12 +1251,21 @@ func _default_settings() -> Dictionary:
 func set_setting(key: String, value) -> void:
 	settings[key] = value
 	settings_changed.emit()
-	save_game()
+	save_soon()
 
 
 # --- Save / load ------------------------------------------------------------------------
 
+## Saves within a second. Upgrading quickly then writes the file once, not on every click.
+func save_soon() -> void:
+	if not _save_waiting:
+		_save_waiting = true
+		_soon_timer.start()
+
+
 func save_game() -> void:
+	_save_waiting = false
+	_soon_timer.stop()
 	var data := {
 		"version": SAVE_VERSION,
 		"gold": gold, "gems": gems, "wave": wave, "best_wave": best_wave,
@@ -1373,7 +1402,7 @@ func _new_game() -> void:
 	Sigils.load_save(null)
 	team[0] = _add_to_roster(starter_id)["uid"]
 	Rewards.load_save(null)
-	save_game()
+	save_soon()
 
 
 ## Gold from one normal wave at the player's best wave. Used for offline gold and gifts.
@@ -1405,3 +1434,4 @@ func reset_save() -> void:
 	inventory_changed.emit()
 	team_changed.emit()
 	wave_changed.emit(wave)
+	save_wiped.emit()

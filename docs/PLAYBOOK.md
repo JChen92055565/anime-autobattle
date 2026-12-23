@@ -114,3 +114,9 @@ Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit
 ## Testing tricks
 - `F9` wipes the save. `1`-`4` fire ultimates. `F11` fullscreen.
 - Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|gear|summon|index|settings|craft|daily|achievements|modes|expeditions|pets|trinkets|bag|kitchen|sigils|awaken|shop`, `--mode=tower|daily|rush` (start that fight), `--set=damage_numbers:0,effects:1` (change settings; keys are in `scripts/data/options.gd`), `--panel=settings-text|settings-effects|settings-sound|settings-game` (a Settings tab), `--keep` (reuse the existing test save instead of wiping it).
+
+## Keeping the game smooth
+- Stat changes go through `Game.team_changed`. `Battle` only restarts the wave when different heroes are on the team; otherwise the heroes take over their new stats where they stand (`Fighter.upgrade()`).
+- Shapes and unchanging materials that are built often come from `MeshKit`, `VFX.shared_toon()` and `VFX.shared_glow()`. Never change what they return. If something fades or changes colour, use `VFX.toon()` or `VFX.glow()`.
+- Long lists of tiles use `TileList`, which only rebuilds tiles that changed. When a tile shows something new, add it to its `look` list too, or it won't update.
+- Save with `Game.save_soon()`, not `Game.save_game()`.

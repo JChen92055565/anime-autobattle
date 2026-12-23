@@ -71,7 +71,7 @@ func roll(uid: int) -> Dictionary:
 	else:
 		offer = {"uid": uid, "id": s.id}
 	changed.emit()
-	Game.save_game()
+	Game.save_soon()
 	return {"sigil": s, "kept": kept}
 
 
@@ -82,7 +82,7 @@ func answer(use_new: bool) -> void:
 		_put_on(e, offer["id"])
 	offer = {}
 	changed.emit()
-	Game.save_game()
+	Game.save_soon()
 
 
 func toggle_skip(rarity: int) -> void:
@@ -91,7 +91,7 @@ func toggle_skip(rarity: int) -> void:
 	else:
 		skip.append(rarity)
 	changed.emit()
-	Game.save_game()
+	Game.save_soon()
 
 
 func _put_on(e: Dictionary, id: String) -> void:

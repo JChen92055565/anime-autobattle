@@ -79,7 +79,7 @@ static func amount(key: String) -> float:
 static func reset() -> void:
 	Game.settings.merge(defaults(), true)
 	Game.settings_changed.emit()
-	Game.save_game()
+	Game.save_soon()
 
 
 ## Replaces broken values from a hand-edited or newer save with the defaults.

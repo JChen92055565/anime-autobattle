@@ -55,11 +55,8 @@ static func shiny_color(c: Color) -> Color:
 
 
 func _ball(mat: Material, pos: Vector3, size: Vector3) -> void:
-	var mesh := SphereMesh.new()
-	mesh.radius = 1.0
-	mesh.height = 2.0
 	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
+	mi.mesh = MeshKit.sphere(1.0, 32, 16)
 	mi.material_override = mat
 	mi.position = pos
 	mi.scale = size

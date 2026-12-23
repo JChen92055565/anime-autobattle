@@ -12,6 +12,8 @@ const SKIN_TONES := [
 
 const HEAD_Y := 1.32
 const HEAD_R := 0.42
+## Less shine: the toon specular dot reads as a glossy bubble on big round shapes.
+const MATTE := 0.08
 
 var _root: Node3D
 var _meshes: Array[GeometryInstance3D] = []
@@ -41,11 +43,11 @@ func _build(heavy: bool) -> Dictionary:
 	var trim := d.accent_color
 	var trim_emit := 1.2 if d.rarity >= Rarity.LEGENDARY else 0.35
 
-	var skin_m := _matte(VFX.toon(skin))
-	var outfit_m := VFX.toon(outfit)
-	var dark_m := VFX.toon(outfit.darkened(0.45))
-	var trim_m := VFX.toon(trim, trim_emit, true, 0.015)
-	var hair_m := _matte(VFX.toon(hair, 0.15))
+	var skin_m := VFX.shared_toon(skin, 0.0, true, 0.022, MATTE)
+	var outfit_m := VFX.shared_toon(outfit)
+	var dark_m := VFX.shared_toon(outfit.darkened(0.45))
+	var trim_m := VFX.shared_toon(trim, trim_emit, true, 0.015)
+	var hair_m := VFX.shared_toon(hair, 0.15, true, 0.022, MATTE)
 
 	# --- Body ---
 	for side in [-1.0, 1.0]:
@@ -55,7 +57,7 @@ func _build(heavy: bool) -> Dictionary:
 	_part(_torus(0.22, 0.3), trim_m, Vector3(0, 0.42, 0), Vector3.ZERO, Vector3(1.05, 0.55, 0.95))
 	_part(_torus(0.12, 0.22), trim_m, Vector3(0, 0.88, 0))
 	if d.tags.has("Guardian") or d.tags.has("Iron") or d.armor >= 0.2:
-		var metal := VFX.toon(Color(0.72, 0.74, 0.82), 0.1)
+		var metal := VFX.shared_toon(Color(0.72, 0.74, 0.82), 0.1)
 		for side in [-1.0, 1.0]:
 			_part(_sphere(0.15), metal, Vector3(side * 0.33, 0.84, 0), Vector3.ZERO, Vector3(1.1, 0.7, 1.1))
 
@@ -73,7 +75,7 @@ func _build(heavy: bool) -> Dictionary:
 
 	# Cape for Legendary and up.
 	if d.rarity >= Rarity.LEGENDARY and not _enemy:
-		_part(_box(Vector3(0.52, 0.78, 0.035)), VFX.toon(trim.darkened(0.35), 0.2, true, 0.012), Vector3(0, 0.5, 0.27), Vector3(10, 0, 0))
+		_part(_box(Vector3(0.52, 0.78, 0.035)), VFX.shared_toon(trim.darkened(0.35), 0.2, true, 0.012), Vector3(0, 0.5, 0.27), Vector3(10, 0, 0))
 
 	# --- Head ---
 	_part(_sphere(HEAD_R), skin_m, Vector3(0, HEAD_Y, 0))
@@ -87,7 +89,7 @@ func _build(heavy: bool) -> Dictionary:
 
 	# Halo for Mythic and Secret.
 	if d.rarity >= Rarity.MYTHIC and not _enemy:
-		var halo := _part(_torus(0.2, 0.25), VFX.glow(trim, 5.0 if d.rarity == Rarity.SECRET else 3.5), Vector3(0, HEAD_Y + 0.62, 0.05), Vector3(-12, 0, 0))
+		var halo := _part(_torus(0.2, 0.25), VFX.shared_glow(trim, 5.0 if d.rarity == Rarity.SECRET else 3.5), Vector3(0, HEAD_Y + 0.62, 0.05), Vector3(-12, 0, 0))
 		_meshes.erase(halo)
 
 	_build_weapon(pivot, heavy, trim, outfit)
@@ -104,18 +106,18 @@ func _build_face() -> Array:
 		_root.add_child(eye)
 		eyes.append(eye)
 		if _enemy:
-			var glow := _part(_sphere(0.075), VFX.glow(d.accent_color, 4.0), Vector3.ZERO, Vector3(0, 0, side * -15), Vector3(1.2, 0.7, 0.4), eye)
+			var glow := _part(_sphere(0.075), VFX.shared_glow(d.accent_color, 4.0), Vector3.ZERO, Vector3(0, 0, side * -15), Vector3(1.2, 0.7, 0.4), eye)
 			_meshes.erase(glow)
 			continue
-		_part(_sphere(0.095), VFX.toon(Color(0.08, 0.06, 0.12), 0.0, false), Vector3(0, 0, 0), Vector3.ZERO, Vector3(0.82, 1.25, 0.35), eye)
-		_part(_sphere(0.07), VFX.toon(iris_color, 0.6, false), Vector3(0, -0.02, -0.012), Vector3.ZERO, Vector3(0.8, 1.15, 0.35), eye)
-		var shine := _part(_sphere(0.026), VFX.glow(Color.WHITE, 1.4), Vector3(side * 0.02, 0.045, -0.03), Vector3.ZERO, Vector3.ONE, eye)
+		_part(_sphere(0.095), VFX.shared_toon(Color(0.08, 0.06, 0.12), 0.0, false), Vector3(0, 0, 0), Vector3.ZERO, Vector3(0.82, 1.25, 0.35), eye)
+		_part(_sphere(0.07), VFX.shared_toon(iris_color, 0.6, false), Vector3(0, -0.02, -0.012), Vector3.ZERO, Vector3(0.8, 1.15, 0.35), eye)
+		var shine := _part(_sphere(0.026), VFX.shared_glow(Color.WHITE, 1.4), Vector3(side * 0.02, 0.045, -0.03), Vector3.ZERO, Vector3.ONE, eye)
 		_meshes.erase(shine)
 	if not _enemy:
-		var blush := VFX.toon(Color(1.0, 0.55, 0.6), 0.2, false)
+		var blush := VFX.shared_toon(Color(1.0, 0.55, 0.6), 0.2, false)
 		for side in [-1.0, 1.0]:
 			_part(_sphere(0.055), blush, Vector3(side * 0.25, HEAD_Y - 0.11, -0.315), Vector3(0, side * 35, 0), Vector3(1.3, 0.55, 0.3))
-		_part(_capsule(0.012, 0.07), VFX.toon(Color(0.35, 0.12, 0.15), 0.0, false), Vector3(0, HEAD_Y - 0.15, -0.392), Vector3(0, 0, 90))
+		_part(_capsule(0.012, 0.07), VFX.shared_toon(Color(0.35, 0.12, 0.15), 0.0, false), Vector3(0, HEAD_Y - 0.15, -0.392), Vector3(0, 0, 90))
 	return eyes
 
 
@@ -150,7 +152,7 @@ func _build_hair(m: Material) -> void:
 
 
 func _build_ears(m: Material, inner: Color) -> void:
-	var inner_m := VFX.toon(inner.lerp(Color(1, 0.6, 0.7), 0.5), 0.0, false)
+	var inner_m := VFX.shared_toon(inner.lerp(Color(1, 0.6, 0.7), 0.5), 0.0, false)
 	for side in [-1.0, 1.0]:
 		_part(_cone(0.12, 0.3), m, Vector3(side * 0.25, HEAD_Y + 0.46, 0.04), Vector3(0, 0, side * -22))
 		_part(_cone(0.07, 0.2), inner_m, Vector3(side * 0.245, HEAD_Y + 0.44, -0.03), Vector3(0, 0, side * -22))
@@ -158,8 +160,8 @@ func _build_ears(m: Material, inner: Color) -> void:
 
 func _build_horns(hair: Color) -> void:
 	# Enemies: a dark hood instead of hair, and horns.
-	_part(_sphere(0.46), VFX.toon(hair), Vector3(0, HEAD_Y + 0.08, 0.1))
-	var horn := VFX.toon(Color(0.12, 0.1, 0.14), 0.0, true, 0.012)
+	_part(_sphere(0.46), VFX.shared_toon(hair), Vector3(0, HEAD_Y + 0.08, 0.1))
+	var horn := VFX.shared_toon(Color(0.12, 0.1, 0.14), 0.0, true, 0.012)
 	for side in [-1.0, 1.0]:
 		_part(_cone(0.09, 0.38), horn, Vector3(side * 0.24, HEAD_Y + 0.42, 0), Vector3(-10, 0, side * -30))
 
@@ -167,28 +169,28 @@ func _build_horns(hair: Color) -> void:
 func _build_weapon(pivot: Node3D, heavy: bool, trim: Color, outfit: Color) -> void:
 	var d := _data
 	var hand := Vector3(0, -0.4, 0)
-	var glow_blade := VFX.toon(trim, 2.0, true, 0.01)
-	var wood := VFX.toon(Color(0.42, 0.28, 0.18))
-	var metal := VFX.toon(Color(0.75, 0.77, 0.85), 0.1, true, 0.012)
+	var glow_blade := VFX.shared_toon(trim, 2.0, true, 0.01)
+	var wood := VFX.shared_toon(Color(0.42, 0.28, 0.18))
+	var metal := VFX.shared_toon(Color(0.75, 0.77, 0.85), 0.1, true, 0.012)
 	# Support styles carry their tool in the off hand / beside them.
 	match d.ability_style:
 		5:  # Taunt: big tower shield on the off arm
 			_part(_cylinder(0.32, 0.06), metal, Vector3(-0.45, 0.6, -0.1), Vector3(0, 0, 90), Vector3(1, 1, 1.25))
 			_part(_sphere(0.09), glow_blade, Vector3(-0.49, 0.62, -0.1))
 		7:  # Shield: a floating crystal shield
-			var s := _part(_cylinder(0.24, 0.04), VFX.glow(trim, 2.2, 0.7), Vector3(-0.55, 0.85, -0.2), Vector3(0, 0, 90))
+			var s := _part(_cylinder(0.24, 0.04), VFX.shared_glow(trim, 2.2, 0.7), Vector3(-0.55, 0.85, -0.2), Vector3(0, 0, 90))
 			_meshes.erase(s)
 		6:  # Buff: a war banner
 			_part(_cylinder(0.025, 1.6), wood, Vector3(-0.42, 0.9, 0.05))
-			_part(_box(Vector3(0.03, 0.42, 0.55)), VFX.toon(trim, 0.6, true, 0.01), Vector3(-0.42, 1.45, 0.32))
+			_part(_box(Vector3(0.03, 0.42, 0.55)), VFX.shared_toon(trim, 0.6, true, 0.01), Vector3(-0.42, 1.45, 0.32))
 		8:  # Revive: a lantern
 			_part(_box(Vector3(0.16, 0.2, 0.16)), metal, Vector3(-0.42, 0.36, -0.05))
-			var lamp := _part(_sphere(0.07), VFX.glow(trim, 4.0), Vector3(-0.42, 0.36, -0.05))
+			var lamp := _part(_sphere(0.07), VFX.shared_glow(trim, 4.0), Vector3(-0.42, 0.36, -0.05))
 			_meshes.erase(lamp)
 
 	if d.role == 2:  # Healer staff with a glowing ring
 		_part(_cylinder(0.025, 1.5), wood, hand + Vector3(0, 0.2, 0), Vector3.ZERO, Vector3.ONE, pivot)
-		var ring := _part(_torus(0.1, 0.14), VFX.glow(trim, 3.0), hand + Vector3(0, 1.0, 0), Vector3(90, 0, 0), Vector3.ONE, pivot)
+		var ring := _part(_torus(0.1, 0.14), VFX.shared_glow(trim, 3.0), hand + Vector3(0, 1.0, 0), Vector3(90, 0, 0), Vector3.ONE, pivot)
 		_meshes.erase(ring)
 		return
 	if d.role == 1:
@@ -196,7 +198,7 @@ func _build_weapon(pivot: Node3D, heavy: bool, trim: Color, outfit: Color) -> vo
 			var bow := _part(_torus(0.36, 0.4), wood, hand + Vector3(0, 0, -0.05), Vector3(0, 90, 0), Vector3(1, 1, 0.55), pivot)
 			bow.scale = Vector3(1, 1.3, 0.55)
 		else:
-			var orb := _part(_sphere(0.13), VFX.glow(trim, 3.0), hand + Vector3(0, -0.12, -0.1), Vector3.ZERO, Vector3.ONE, pivot)
+			var orb := _part(_sphere(0.13), VFX.shared_glow(trim, 3.0), hand + Vector3(0, -0.12, -0.1), Vector3.ZERO, Vector3.ONE, pivot)
 			_meshes.erase(orb)
 		return
 	# Melee
@@ -213,13 +215,7 @@ func _build_weapon(pivot: Node3D, heavy: bool, trim: Color, outfit: Color) -> vo
 		# Sword / katana, pointing up from the hand.
 		_part(_box(Vector3(0.06, 1.0, 0.025)), glow_blade, hand + Vector3(0, 0.6, 0), Vector3.ZERO, Vector3.ONE, pivot)
 		_part(_box(Vector3(0.2, 0.04, 0.08)), metal, hand + Vector3(0, 0.08, 0), Vector3.ZERO, Vector3.ONE, pivot)
-		_part(_cylinder(0.022, 0.16), VFX.toon(outfit.darkened(0.4)), hand, Vector3.ZERO, Vector3.ONE, pivot)
-
-
-## Less shine: the toon specular dot reads as a glossy bubble on big round shapes.
-func _matte(m: ShaderMaterial) -> ShaderMaterial:
-	m.set_shader_parameter("specular_strength", 0.08)
-	return m
+		_part(_cylinder(0.022, 0.16), VFX.shared_toon(outfit.darkened(0.4)), hand, Vector3.ZERO, Vector3.ONE, pivot)
 
 
 # --- Mesh helpers ---------------------------------------------------------------
@@ -237,47 +233,24 @@ func _part(mesh: Mesh, mat: Material, pos: Vector3, rot_deg := Vector3.ZERO, scl
 
 
 func _sphere(r: float) -> SphereMesh:
-	var m := SphereMesh.new()
-	m.radius = r
-	m.height = r * 2.0
-	m.radial_segments = 24
-	m.rings = 12
-	return m
+	return MeshKit.sphere(r)
 
 
 func _capsule(r: float, h: float) -> CapsuleMesh:
-	var m := CapsuleMesh.new()
-	m.radius = r
-	m.height = maxf(h, r * 2.0)
-	return m
+	return MeshKit.capsule(r, h)
 
 
 func _cone(r: float, h: float) -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.top_radius = 0.0
-	m.bottom_radius = r
-	m.height = h
-	m.radial_segments = 10
-	return m
+	return MeshKit.cylinder(0.0, r, h, 10)
 
 
 func _cylinder(r: float, h: float) -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.top_radius = r
-	m.bottom_radius = r
-	m.height = h
-	m.radial_segments = 16
-	return m
+	return MeshKit.cylinder(r, r, h, 16)
 
 
 func _box(size: Vector3) -> BoxMesh:
-	var m := BoxMesh.new()
-	m.size = size
-	return m
+	return MeshKit.box(size)
 
 
 func _torus(inner: float, outer: float) -> TorusMesh:
-	var m := TorusMesh.new()
-	m.inner_radius = inner
-	m.outer_radius = outer
-	return m
+	return MeshKit.torus(inner, outer)

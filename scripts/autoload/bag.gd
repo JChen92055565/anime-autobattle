@@ -149,7 +149,7 @@ func cook(f: FoodData, times := 1) -> bool:
 		_add(ingredients, f.ingredients[i], -f.amounts[i] * times)
 	_add(foods, f.id, times)
 	changed.emit()
-	Game.save_game()
+	Game.save_soon()
 	return true
 
 
@@ -165,7 +165,7 @@ func eat(id: String) -> bool:
 		food_left = FOOD_SECONDS
 		Game.team_changed.emit()  # the fighters' stats changed
 	changed.emit()
-	Game.save_game()
+	Game.save_soon()
 	return true
 
 

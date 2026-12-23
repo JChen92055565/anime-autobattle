@@ -15,6 +15,7 @@ var _slot_row: HBoxContainer
 var _traits: Label
 var _tools: HBoxContainer
 var _grid: GridContainer
+var _cards: TileList
 var _details: HeroDetails
 var _role := -1          # -1: all roles
 var _sort := 0
@@ -41,6 +42,7 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(_grid)
+	_cards = TileList.new(_grid)
 
 	_details = HeroDetails.new()
 	_details.panel = panel
@@ -139,14 +141,19 @@ func _sell_spares() -> void:
 
 
 func _build_collection() -> void:
-	panel.clear(_grid)
 	var list := Game.roster.filter(func(e): return _role == -1 or Game.get_data(e["id"]).role == _role)
-	list.sort_custom(func(a, b): return _sort_values(a) > _sort_values(b))
+	var order := {}   # worked out once per hero, not once per comparison
 	for e in list:
-		var card := HeroCard.create(e, CARD_SIZE, -1, e["uid"] == panel.selected)
-		card.pressed.connect(panel.select.bind(e["uid"]))
-		card.card_dropped.connect(func(from): Game.clear_slot(from["slot"]))
-		_grid.add_child(card)
+		order[e["uid"]] = _sort_values(e)
+	list.sort_custom(func(a, b): return order[a["uid"]] > order[b["uid"]])
+	_cards.fill(list, func(e): return e["uid"], func(e): return HeroCard.look_of(e, e["uid"] == panel.selected), _collection_card)
+
+
+func _collection_card(e: Dictionary) -> HeroCard:
+	var card := HeroCard.create(e, CARD_SIZE, -1, e["uid"] == panel.selected)
+	card.pressed.connect(panel.select.bind(e["uid"]))
+	card.card_dropped.connect(func(from): Game.clear_slot(from["slot"]))
+	return card
 
 
 ## Arrays compare item by item, so the first value matters most.

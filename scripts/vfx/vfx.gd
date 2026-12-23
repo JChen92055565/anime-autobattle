@@ -21,6 +21,30 @@ static func toon(color: Color, emission := 0.0, outline := true, outline_thickne
 	return m
 
 
+static var _shared := {}   # what a shared material or mesh looks like -> the resource
+
+
+## Like toon(), but everyone asking for the same look gets the same material.
+## Use it for things that are built often, and never change the material afterwards.
+## specular: strength of the shiny dot, -1 for the shader's own.
+static func shared_toon(color: Color, emission := 0.0, outline := true, outline_thickness := 0.022, specular := -1.0) -> ShaderMaterial:
+	var key := ["toon", color, emission, outline, outline_thickness, specular]
+	if not _shared.has(key):
+		var m := toon(color, emission, outline, outline_thickness)
+		if specular >= 0.0:
+			m.set_shader_parameter("specular_strength", specular)
+		_shared[key] = m
+	return _shared[key]
+
+
+## Like glow(), but shared. Never change the material afterwards (so no fading out).
+static func shared_glow(color: Color, energy := 3.0, alpha := 1.0) -> ShaderMaterial:
+	var key := ["glow", color, energy, alpha]
+	if not _shared.has(key):
+		_shared[key] = glow(color, energy, alpha)
+	return _shared[key]
+
+
 ## Additive glowing material. energy above 1 blooms.
 static func glow(color: Color, energy := 3.0, alpha := 1.0, vertex_color := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -34,6 +58,15 @@ static func glow(color: Color, energy := 3.0, alpha := 1.0, vertex_color := fals
 
 ## Flat unlit material for UI-in-world bits (health bars). Drawn on top of everything.
 static func flat(color: Color, priority := 0) -> StandardMaterial3D:
+	# Godot throws a built-in material's shader away with the last one using it and
+	# then has to compile it again (a stutter), so one is always kept.
+	if not _shared.has("flat"):
+		_shared["flat"] = _new_flat(Color.WHITE, 0)
+		_shared["flat"].get_rid()  # Godot only makes the shader when somebody asks for it
+	return _new_flat(color, priority)
+
+
+static func _new_flat(color: Color, priority: int) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -64,6 +97,22 @@ static func hit_burst(parent: Node, pos: Vector3, color: Color, big := false) ->
 	if Options.num("effects") == 1:
 		p.amount /= 2
 	p.lifetime = 0.6 if big else 0.4
+	p.process_material = _burst_motion(big)
+	p.draw_pass_1 = _spark(0.045, color, 5.0 if big else 3.5)
+	parent.add_child(p)
+	p.position = pos
+	p.emitting = true
+	_free_later(p, p.lifetime + 0.5)
+	if big:
+		flash_light(parent, pos, color, 6.0, 0.35)
+		shockwave(parent, Vector3(pos.x, 0.05, pos.z), color)
+
+
+## How burst sparks fly. Shared: a new one per hit would compile its shader every time.
+static func _burst_motion(big: bool) -> ParticleProcessMaterial:
+	var key := ["burst", big]
+	if _shared.has(key):
+		return _shared[key]
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	m.emission_sphere_radius = 0.15
@@ -77,21 +126,22 @@ static func hit_burst(parent: Node, pos: Vector3, color: Color, big := false) ->
 	m.scale_min = 0.6
 	m.scale_max = 1.4
 	m.scale_curve = _fade_curve()
-	p.process_material = m
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.045
-	mesh.height = 0.09
-	mesh.radial_segments = 6
-	mesh.rings = 3
-	mesh.material = glow(color, 5.0 if big else 3.5)
-	p.draw_pass_1 = mesh
-	parent.add_child(p)
-	p.position = pos
-	p.emitting = true
-	_free_later(p, p.lifetime + 0.5)
-	if big:
-		flash_light(parent, pos, color, 6.0, 0.35)
-		shockwave(parent, Vector3(pos.x, 0.05, pos.z), color)
+	_shared[key] = m
+	return m
+
+
+## The little glowing ball used as a particle.
+static func _spark(radius: float, color: Color, energy: float) -> SphereMesh:
+	var key := ["spark", radius, color, energy]
+	if not _shared.has(key):
+		var mesh := SphereMesh.new()
+		mesh.radius = radius
+		mesh.height = radius * 2.0
+		mesh.radial_segments = 6
+		mesh.rings = 3
+		mesh.material = glow(color, energy)
+		_shared[key] = mesh
+	return _shared[key]
 
 
 ## Short-lived point light, for big impacts.
@@ -114,12 +164,7 @@ static func shockwave(parent: Node, pos: Vector3, color: Color, size := 3.0) -> 
 	if Options.num("effects") == 0:
 		return
 	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.42
-	torus.outer_radius = 0.5
-	torus.rings = 48
-	torus.ring_segments = 8
-	ring.mesh = torus
+	ring.mesh = MeshKit.torus(0.42, 0.5, 48, 8)
 	var mat := glow(color, 4.0)
 	ring.material_override = mat
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -135,12 +180,7 @@ static func shockwave(parent: Node, pos: Vector3, color: Color, size := 3.0) -> 
 ## Pillar of light slamming down from the sky (ultimates).
 static func beam(parent: Node, pos: Vector3, color: Color) -> void:
 	var b := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.45
-	cyl.bottom_radius = 0.45
-	cyl.height = 14.0
-	cyl.radial_segments = 24
-	b.mesh = cyl
+	b.mesh = MeshKit.cylinder(0.45, 0.45, 14.0, 24)
 	var mat := glow(color.lightened(0.3), 6.0)
 	b.material_override = mat
 	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -179,17 +219,7 @@ static func damage_number(parent: Node, pos: Vector3, amount: float, big := fals
 
 
 static func float_text(parent: Node, pos: Vector3, text: String, color: Color, size := 76) -> void:
-	var l := Label3D.new()
-	l.text = text
-	l.font_size = int(size * [0.7, 1.0, 1.35][Options.num("text_size")])
-	l.outline_size = 22
-	l.pixel_size = 0.004
-	l.modulate = color
-	l.outline_modulate = Color(0.05, 0.02, 0.08, 1.0)
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
-	l.render_priority = 20
-	l.outline_render_priority = 19
+	var l := _pop_up(text, color, size)
 	parent.add_child(l)
 	l.position = pos
 	l.scale = Vector3.ONE * 1.6
@@ -201,11 +231,35 @@ static func float_text(parent: Node, pos: Vector3, text: String, color: Color, s
 	t.chain().tween_callback(l.queue_free)
 
 
+static func _pop_up(text: String, color: Color, size: int) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = int(size * [0.7, 1.0, 1.35][Options.num("text_size")])
+	l.outline_size = 22
+	l.pixel_size = 0.004
+	l.modulate = color
+	l.outline_modulate = Color(0.05, 0.02, 0.08, 1.0)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.render_priority = 20
+	l.outline_render_priority = 19
+	return l
+
+
 ## Rising glowing motes around a fighter's feet (used for Legendary and up).
 static func aura(color: Color, radius := 0.6) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = 40
 	p.lifetime = 1.4
+	p.process_material = _aura_motion(radius)
+	p.draw_pass_1 = _spark(0.035, color, 3.0)
+	return p
+
+
+static func _aura_motion(radius: float) -> ParticleProcessMaterial:
+	var key := ["aura", radius]
+	if _shared.has(key):
+		return _shared[key]
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	m.emission_ring_axis = Vector3(0, 1, 0)
@@ -218,15 +272,29 @@ static func aura(color: Color, radius := 0.6) -> GPUParticles3D:
 	m.initial_velocity_max = 1.4
 	m.gravity = Vector3.ZERO
 	m.scale_curve = _fade_curve()
-	p.process_material = m
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.035
-	mesh.height = 0.07
-	mesh.radial_segments = 6
-	mesh.rings = 3
-	mesh.material = glow(color, 3.0)
-	p.draw_pass_1 = mesh
-	return p
+	_shared[key] = m
+	return m
+
+
+## Shows every effect once, below the arena floor where nobody sees it. The graphics
+## card prepares an effect the first time it is drawn, and that is better done
+## while the game starts than in the middle of a fight.
+static func warm_up(parent: Node) -> void:
+	var pos := Vector3(0, -3.0, 0)
+	hit_burst(parent, pos, Color.WHITE, true)
+	hit_burst(parent, pos, Color.WHITE)
+	var motes := aura(Color.WHITE)
+	parent.add_child(motes)
+	motes.position = pos
+	_free_later(motes, 1.0)
+	# The letters of each size are made the first time too. Pop-ups show over
+	# everything, even the floor, so these are fully see-through.
+	for size in [70, 76, 120, 130, 230]:
+		var l := _pop_up("0123456789+.!KM", Color.TRANSPARENT, size)
+		l.outline_modulate = Color.TRANSPARENT
+		parent.add_child(l)
+		l.position = pos
+		_free_later(l, 1.0)
 
 
 static func _free_later(node: Node, seconds: float) -> void:
