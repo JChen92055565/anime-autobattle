@@ -18,6 +18,9 @@ signal settings_changed
 
 const SAVE_PATH := "user://save.json"
 const SAVE_VERSION := 2
+## A copy of the save, made at the start of each session and then this often. It is
+## loaded if the save itself is damaged, for example by a power cut while saving.
+const BACKUP_MINUTES := 5.0
 const STARTER_ID := "kaito"
 const START_GOLD := 300
 const START_GEMS := 30
@@ -147,6 +150,8 @@ var next_uid: int = 1
 ## Set on load if the player earned gold while away (for the welcome popup).
 var offline_gold_earned: int = 0
 var offline_seconds: int = 0
+## True if the save was damaged and the backup was loaded instead.
+var loaded_backup := false
 
 var _save_timer: Timer
 ## Running while save_soon() waits.
@@ -154,6 +159,8 @@ var _soon_timer: Timer
 var _save_waiting := false
 ## Real save, or a throwaway one when the game is started with `-- --test`.
 var _save_path := SAVE_PATH
+## When the backup was last renewed, in milliseconds since the game started. -1 = not yet.
+var _backup_made := -1
 
 
 func _ready() -> void:
@@ -161,7 +168,7 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--test"):
 		_save_path = "user://save_test.json"
 		if not OS.get_cmdline_user_args().has("--keep"):  # --keep: reuse the existing test save
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
+			_delete_save()
 	_soon_timer = Timer.new()
 	_soon_timer.one_shot = true
 	_soon_timer.ignore_time_scale = true  # the fight may be paused
@@ -1284,18 +1291,72 @@ func save_game() -> void:
 		"index_claimed": index_claimed,
 		"last_seen": Time.get_unix_time_from_system(),
 	}
-	var f := FileAccess.open(_save_path, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data, "\t"))
+	_write_save(JSON.stringify(data, "\t"))
+
+
+## Writes a new file first and then swaps it in, so the old save stays whole until
+## the new one is complete.
+func _write_save(text: String) -> void:
+	var new_path := _save_path + ".new"
+	var f := FileAccess.open(new_path, FileAccess.WRITE)
+	var ok := f != null and f.store_string(text)
+	if ok:
+		f.flush()
+		ok = f.get_error() == OK
+		f.close()
+	if not ok:  # the disk is full, for example
+		push_warning("Couldn't save the game. The last save is still there.")
+		return
+	var backup_due := _backup_made < 0 or Time.get_ticks_msec() - _backup_made > BACKUP_MINUTES * 60000.0
+	if backup_due and FileAccess.file_exists(_save_path):
+		DirAccess.rename_absolute(_save_path, _backup_path())
+		_backup_made = Time.get_ticks_msec()
+	DirAccess.rename_absolute(new_path, _save_path)
+
+
+func _backup_path() -> String:
+	return _save_path + ".backup"
+
+
+## The save as a Dictionary, or the backup if the save is damaged or missing.
+## Returns {} if there is neither.
+func _read_save() -> Dictionary:
+	loaded_backup = false
+	var data := _read_file(_save_path)
+	if not data.is_empty():
+		return data
+	if FileAccess.file_exists(_save_path):
+		push_warning("Save file unreadable, trying the backup.")
+		# Kept for a rescue by hand, and out of the way so it never becomes the backup.
+		DirAccess.rename_absolute(_save_path, _save_path + ".damaged")
+	data = _read_file(_backup_path())
+	if not data.is_empty():
+		loaded_backup = true
+		_backup_made = Time.get_ticks_msec()  # don't replace it right away
+	return data
+
+
+## Returns {} if the file is missing, damaged, or has no heroes in it.
+func _read_file(path: String) -> Dictionary:
+	var json := JSON.new()
+	if not FileAccess.file_exists(path) or json.parse(FileAccess.get_file_as_string(path)) != OK:
+		return {}
+	var data = json.data
+	if typeof(data) != TYPE_DICTIONARY or typeof(data.get("roster")) != TYPE_ARRAY or data["roster"].is_empty():
+		return {}
+	return data
+
+
+func _delete_save() -> void:
+	for path in [_save_path, _backup_path()]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+	_backup_made = -1
 
 
 func load_game() -> void:
-	if not FileAccess.file_exists(_save_path):
-		_new_game()
-		return
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_warning("Save file unreadable, starting fresh.")
+	var parsed := _read_save()
+	if parsed.is_empty():
 		_new_game()
 		return
 	var version := int(parsed.get("version", 1))
@@ -1433,7 +1494,7 @@ func _apply_offline_earnings(last_seen: float) -> void:
 
 ## Wipes the save (F9 in game). Dev helper.
 func reset_save() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
+	_delete_save()
 	offline_gold_earned = 0
 	_new_game()
 	currency_changed.emit()

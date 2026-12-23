@@ -91,12 +91,15 @@ func _fresh_game(test_name: String) -> void:
 	Game.settings = Game._default_settings()
 	Game.offline_gold_earned = 0
 	Game.offline_seconds = 0
+	Game._delete_save()
 	Game._new_game()
 
 
 func _finish() -> void:
 	OS.remove_logger(_errors)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	for ending in ["", ".backup", ".damaged", ".new"]:
+		if FileAccess.file_exists(SAVE + ending):
+			DirAccess.remove_absolute(SAVE + ending)
 	Game._save_waiting = false  # don't write it again on the way out
 	if _failures.is_empty() and _passed > 0:
 		print("\nALL TESTS PASSED (%d)" % _passed)

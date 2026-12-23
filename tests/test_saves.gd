@@ -7,7 +7,7 @@ const OLD_SAVES := "res://tests/saves"
 ## Autoloads whose progress is saved.
 const SAVED := ["Game", "Rewards", "Modes", "Story", "Bag", "Sigils"]
 ## Variables that are meant to be forgotten when the game closes.
-const NOT_SAVED := ["offline_gold_earned", "offline_seconds"]
+const NOT_SAVED := ["offline_gold_earned", "offline_seconds", "loaded_backup"]
 
 
 func test_progress_survives_save_and_load() -> void:
@@ -196,9 +196,52 @@ func _check_still_playable(file: String) -> void:
 	_compare(_everything(), before, file)
 
 
+## A power cut while saving can leave half a file, or nothing at all.
+func test_damaged_save_loads_the_backup() -> void:
+	expect_errors()
+	Game.gold = 111
+	Game.save_game()
+	Game.gold = 222
+	Game.save_game()  # the first save is the backup now
+	var good := FileAccess.get_file_as_string(Game._save_path)
+	for text in ["", good.left(good.length() / 2), "not a save", "{}"]:
+		_write_save(text)
+		Game.load_game()
+		equal(Game.gold, 111, "gold from the backup")
+		check(Game.loaded_backup, "the game knows it loaded the backup")
+	Game.load_game()
+	equal(Game.gold, 111, "gold when the save is gone (the damaged one was moved away)")
+	Game.gold = 333
+	Game.save_game()
+	Game.load_game()
+	equal(Game.gold, 333, "gold after saving again")
+	check(not Game.loaded_backup, "the save is whole again")
+	_write_save("damaged again")
+	Game.load_game()
+	equal(Game.gold, 111, "the damaged file never became the backup")
+
+
+func test_backup_is_not_renewed_on_every_save() -> void:
+	for gold in [1, 2, 3, 4]:
+		Game.gold = gold
+		Game.save_game()
+	equal(Game._read_file(Game._backup_path())["gold"], 1.0, "gold in the backup")
+	equal(Game._read_file(Game._save_path)["gold"], 4.0, "gold in the save")
+
+
+func test_wiping_the_save_wipes_the_backup() -> void:
+	Game.gold = 5000
+	Game.save_game()
+	Game.save_game()
+	Game.reset_save()
+	Game.load_game()
+	equal(Game.gold, Game.START_GOLD, "gold after wiping")
+
+
 func test_broken_save_starts_a_new_game() -> void:
 	expect_errors()  # Godot complains about the broken file
 	for text in ["", "this is not a save {", "[1, 2, 3]", "{}"]:
+		Game._delete_save()
 		_write_save(text)
 		Game.load_game()
 		equal(Game.gold, Game.START_GOLD, "gold after loading '%s'" % text)

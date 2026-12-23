@@ -105,6 +105,8 @@ func setup(p_main, p_battle: Battle) -> void:
 	_refresh_top()
 	_refresh_team()
 	_refresh_auto()
+	if Game.loaded_backup:
+		toast("Your save was damaged, so your last backup was loaded. You may have lost a few minutes.", UIKit.GOLD)
 	if Game.offline_gold_earned > 0:
 		_show_offline_popup()
 

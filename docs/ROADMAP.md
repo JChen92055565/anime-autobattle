@@ -55,6 +55,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Story mode (template): World 1 with 4 chapters of 5 stages (2 regular, 2 elite, 1 boss), in Normal, Hard, Nightmare and Abyss. 3 stars per stage, recommended power, fastest win, own gear per stage, auto-repeat and auto-next. Placeholders: all story text, chapter and stage names, rewards and balance
 - Battle view: four sets of fighter positions and camera angles (Classic, Showcase, Heroes first, Low angle), switched in Settings
 - Softer anime shading with coloured outlines
+- Save backup: a second copy, renewed every 5 minutes, loads by itself if the save is damaged
 - Automatic tests for the main systems, run by the health check (`docs/TESTING.md`)
 - Codes: typed in Settings, once per save. Placeholders: `WELCOME`, `FIRSTSUMMONS`
 
