@@ -39,6 +39,13 @@ enabled=PackedStringArray("res://addons/Godot-MToon-Shader/plugin.cfg", "res://a
 
 renderer/rendering_method="forward_plus"
 anti_aliasing/quality/msaa_3d=2
-anti_aliasing/quality/screen_space_aa=1
+anti_aliasing/quality/screen_space_aa=0
 lights_and_shadows/directional_shadow/size=8192
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
+
+[shader_globals]
+
+sun_direction={
+"type": "vec3",
+"value": Vector3(0, -1, 0)
+}

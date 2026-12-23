@@ -13,10 +13,19 @@ uniform float specular_strength = 0.4;
 uniform vec4 rim_color : source_color = vec4(1.0, 0.95, 0.9, 1.0);
 uniform float rim_strength = 0.5;
 uniform float rim_width : hint_range(0.0, 1.0) = 0.28;
+// 0 = rim in rim_color, 1 = rim in a brighter version of the surface's own colour (anime heroes).
+uniform float rim_from_base : hint_range(0.0, 1.0) = 0.0;
+// 1 = the rim only shows on the side facing the sun, like a light catching the edge.
+uniform float rim_lit_side : hint_range(0.0, 1.0) = 0.0;
 uniform float emission_strength = 0.0;
+// How dark cast shadows are (from other objects and from the model's own parts). Anime heroes
+// use less, so a coat or hair doesn't plunge their legs or face into darkness.
+uniform float cast_shadow_strength : hint_range(0.0, 1.0) = 1.0;
 
 // Set per object from code (hit flash) without duplicating the material.
 instance uniform float flash = 0.0;
+// Direction the sun shines (world space). Set once for every toon material by Main.
+global uniform vec3 sun_direction;
 
 void fragment() {
 	vec4 picture = texture(albedo_texture, UV);
@@ -25,21 +34,26 @@ void fragment() {
 #ifdef CUTOUT
 	ALPHA = albedo.a * picture.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ALPHA_ANTIALIASING_EDGE = 0.3;  // smooth hair tips with MSAA instead of jagged steps
 #endif
 #ifdef BLEND
 	ALPHA = albedo.a * picture.a;
 #endif
 	float fres = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float rim = smoothstep(1.0 - rim_width, 1.0 - rim_width + 0.04, fres);
+	// Which side the sun is on, in view space (the sun is the first directional light).
+	vec3 sun_dir = normalize((VIEW_MATRIX * vec4(-sun_direction, 0.0)).xyz);
+	rim *= mix(1.0, smoothstep(-0.1, 0.3, dot(NORMAL, sun_dir)), rim_lit_side);
+	vec3 rim_tint = mix(rim_color.rgb, base * 1.6 + 0.08, rim_from_base);
 	EMISSION = base * emission_strength
-		+ rim_color.rgb * rim * rim_strength * 0.5
+		+ rim_tint * rim * rim_strength * 0.5
 		+ vec3(flash) * 2.5;
 }
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	if (LIGHT_IS_DIRECTIONAL) {
-		float shadow = smoothstep(0.4, 0.6, ATTENUATION);
+		float shadow = mix(1.0, smoothstep(0.4, 0.6, ATTENUATION), cast_shadow_strength);
 		float lit = smoothstep(band_offset, band_offset + band_smooth, ndl) * shadow;
 		vec3 tone = mix(shadow_color.rgb, vec3(1.0), lit);
 		tone += vec3(1.0, 0.4, 0.25) * edge_warmth * lit * (1.0 - lit);

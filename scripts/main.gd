@@ -300,7 +300,7 @@ func _apply_graphics() -> void:
 	env.volumetric_fog_enabled = q >= 2 and Options.on("fog")
 	sun.shadow_enabled = q >= 1 and Options.on("shadows")
 	var vp := get_viewport()
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X][q]
 	var sharpness: float = [0.5, 0.75, 1.0][Options.num("render_scale")]
 	vp.scaling_3d_scale = minf(sharpness, 0.75) if q == 0 else sharpness
 
@@ -397,6 +397,8 @@ func _build_lights() -> void:
 	sun.directional_shadow_max_distance = 40.0
 	sun.light_volumetric_fog_energy = 1.5
 	add_child(sun)
+	# The toon shader puts the heroes' rim light on the sun's side.
+	RenderingServer.global_shader_parameter_set("sun_direction", -sun.transform.basis.z)
 
 	# Cool back light for anime-style rim highlights.
 	var back := DirectionalLight3D.new()

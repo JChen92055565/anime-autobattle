@@ -52,7 +52,7 @@ The stand-in was changed as a `.vrm`, so there is no `.vroid` project for it. To
 ## How it works (for code)
 - `addons/vrm` and `addons/Godot-MToon-Shader` are the importer: https://github.com/V-Sekai/godot-vrm, version 2.0.1, commit `e15199f` (MIT). Don't edit them. They import `.vrm` files and move the bouncy hair and clothes.
 - `scripts/vfx/hero_model.gd` (`HeroModel`) sets up every `model_scene`: size, shading, animations, weapon. The table `MOVES` says which clip plays when, and when the blow lands.
-- `ModelKit` swaps VRoid's materials for the game's toon shading.
+- `ModelKit` swaps VRoid's materials for the game's toon shading. The anime look (Genshin-style) is tuned by the constants at the top of `scripts/vfx/model_kit.gd`: hard light/shadow edge (`VROID_BAND`), shadow tints for skin and clothes, outline width in pixels (`VROID_LINE`), plus a sun-side rim light, softer self-shadows, a little fill light and no fog on heroes.
 - `art/animations/hero_moves.tres` holds the animations: Quaternius' Universal Animation Library, Standard version (CC0): https://quaternius.com/packs/universalanimationlibrary.html
 
 ### Adding animations

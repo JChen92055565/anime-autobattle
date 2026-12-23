@@ -17,10 +17,17 @@ extends RefCounted
 const CUTOUT_SHADER := preload("res://shaders/toon_cutout.gdshader")
 const BLEND_SHADER := preload("res://shaders/toon_blend.gdshader")
 const OUTLINE_CUTOUT_SHADER := preload("res://shaders/outline_cutout.gdshader")
-## Shadow colour on the skin of VRoid heroes: warmer and lighter than on clothes.
-const SKIN_SHADOW := Color(0.88, 0.68, 0.7)
-## Outline of VRoid heroes. Thinner than usual, because their shapes are finer.
-const VROID_LINE := 0.005
+## The anime look of VRoid heroes (Genshin-style): a hard edge between light and shadow,
+## shadows that are a deeper, richer version of the colour (not grey), a thin rim of light
+## on the sun's side, and coloured outlines a fixed number of pixels wide.
+## Shadow colour on the skin: warm and light, so faces and arms never look dirty.
+const SKIN_SHADOW := Color(0.96, 0.74, 0.72)
+## Shadow colour on clothes and hair: a cool, saturated tint.
+const CLOTH_SHADOW := Color(0.76, 0.7, 0.9)
+## Softness of the light/shadow edge. Small = crisp two-tone anime shading.
+const VROID_BAND := 0.025
+## Outline width of VRoid heroes, in pixels at 1080p.
+const VROID_LINE := 1.5
 
 
 ## Replaces the materials on every mesh under `root`. Returns the meshes
@@ -89,17 +96,31 @@ static func _convert_mtoon(src: ShaderMaterial, outline: bool) -> ShaderMaterial
 	m.set_shader_parameter("albedo_texture", picture)
 	# VRoid paints shine into its textures, so the shader adds none.
 	m.set_shader_parameter("specular_strength", 0.0)
-	m.set_shader_parameter("rim_strength", 0.0)
+	m.set_shader_parameter("band_smooth", VROID_BAND)
+	m.set_shader_parameter("band_offset", -0.2)
+	m.set_shader_parameter("edge_warmth", 0.12)
+	m.set_shader_parameter("cast_shadow_strength", 0.45)
+	# A little light of their own, so dark boots and trousers stay readable (heroes skip the fog
+	# that used to brighten them, because it also washed their colours out).
+	m.set_shader_parameter("emission_strength", 0.0 if face else 0.16)
+	m.set_shader_parameter("rim_strength", 0.0 if face or see_through else 0.55)
+	m.set_shader_parameter("rim_width", 0.2)
+	m.set_shader_parameter("rim_from_base", 1.0)
+	m.set_shader_parameter("rim_lit_side", 1.0)
 	if face:  # always evenly lit, like in anime: shadows on a nose or cheek look like dirt
 		m.set_shader_parameter("shadow_color", Color.WHITE)
 		m.set_shader_parameter("edge_warmth", 0.0)
 	elif part.contains("SKIN"):
 		m.set_shader_parameter("shadow_color", SKIN_SHADOW)
+	else:
+		m.set_shader_parameter("shadow_color", CLOTH_SHADOW)
 	var line := src.next_pass as ShaderMaterial
 	if outline and line:  # VRoid only gives an outline to the parts that need one
 		var o := ShaderMaterial.new()
 		o.shader = OUTLINE_CUTOUT_SHADER
 		o.set_shader_parameter("thickness", VROID_LINE)
+		o.set_shader_parameter("tint_from_texture", 0.85)
+		o.set_shader_parameter("outline_color", Color(0.35, 0.25, 0.3))
 		o.set_shader_parameter("albedo_texture", picture)
 		o.set_shader_parameter("width_texture", line.get_shader_parameter("_OutlineWidthTexture"))
 		m.next_pass = o
