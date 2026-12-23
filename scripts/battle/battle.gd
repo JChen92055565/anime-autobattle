@@ -558,7 +558,7 @@ func _on_fighter_died(f: Fighter) -> void:
 			Bag.on_enemy_defeated()
 		if f.gold_value > 0 and Options.on("gold_popups"):
 			VFX.float_text(_units, f.position + Vector3(0, 2.6 * f.body_scale, 0), "+%s gold" % VFX.number(f.gold_value), Color(1.0, 0.85, 0.3), 64)
-		Sfx.play("coin", -6.0)
+		Sfx.play("coin", -11.0)
 		if _alive(enemies).is_empty():
 			_wave_won()
 	else:

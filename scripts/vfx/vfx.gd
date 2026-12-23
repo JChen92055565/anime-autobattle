@@ -90,7 +90,8 @@ static func _new_flat(color: Color, priority: int) -> StandardMaterial3D:
 	return m
 
 
-static func _fade_curve() -> CurveTexture:
+## From full size to nothing, for particles.
+static func fade_curve() -> CurveTexture:
 	var c := Curve.new()
 	c.add_point(Vector2(0.0, 1.0))
 	c.add_point(Vector2(1.0, 0.0))
@@ -99,48 +100,15 @@ static func _fade_curve() -> CurveTexture:
 	return t
 
 
-## Burst of glowing sparks. Bigger and brighter when `big` is true.
-static func hit_burst(parent: Node, pos: Vector3, color: Color, big := false) -> void:
+## The flash and streaks of a hit. A big one also lights up and sends a ring over the ground.
+## kind: one of HitFX.Kind, the shape of the flash.
+static func hit_burst(parent: Node, pos: Vector3, color: Color, big := false, kind := HitFX.Kind.BLUNT) -> void:
 	if Options.num("effects") == 0:
 		return
-	var p := GPUParticles3D.new()
-	p.one_shot = true
-	p.explosiveness = 1.0
-	p.amount = 48 if big else 20
-	if Options.num("effects") == 1:
-		p.amount /= 2
-	p.lifetime = 0.6 if big else 0.4
-	p.process_material = _burst_motion(big)
-	p.draw_pass_1 = _spark(0.045, color, 5.0 if big else 3.5)
-	parent.add_child(p)
-	p.position = pos
-	p.emitting = true
-	_free_later(p, p.lifetime + 0.5)
+	HitFX.play(parent, pos, color, kind, big)
 	if big:
 		flash_light(parent, pos, color, 6.0, 0.35)
 		shockwave(parent, Vector3(pos.x, 0.05, pos.z), color)
-
-
-## How burst sparks fly. Shared: a new one per hit would compile its shader every time.
-static func _burst_motion(big: bool) -> ParticleProcessMaterial:
-	var key := ["burst", big]
-	if _shared.has(key):
-		return _shared[key]
-	var m := ParticleProcessMaterial.new()
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	m.emission_sphere_radius = 0.15
-	m.direction = Vector3(0, 1, 0)
-	m.spread = 180.0
-	m.initial_velocity_min = 3.0 if big else 2.0
-	m.initial_velocity_max = 7.0 if big else 4.5
-	m.gravity = Vector3(0, -7, 0)
-	m.damping_min = 2.0
-	m.damping_max = 4.0
-	m.scale_min = 0.6
-	m.scale_max = 1.4
-	m.scale_curve = _fade_curve()
-	_shared[key] = m
-	return m
 
 
 ## The little glowing ball used as a particle.
@@ -284,7 +252,7 @@ static func _aura_motion(radius: float) -> ParticleProcessMaterial:
 	m.initial_velocity_min = 0.6
 	m.initial_velocity_max = 1.4
 	m.gravity = Vector3.ZERO
-	m.scale_curve = _fade_curve()
+	m.scale_curve = fade_curve()
 	_shared[key] = m
 	return m
 
@@ -295,12 +263,12 @@ static func _aura_motion(radius: float) -> ParticleProcessMaterial:
 static func warm_up(parent: Node) -> void:
 	var pos := Vector3(0, -3.0, 0)
 	hit_burst(parent, pos, Color.WHITE, true)
-	hit_burst(parent, pos, Color.WHITE)
+	HitFX.warm_up(parent, pos)
 	UltimateScene.warm_up(parent, pos)
 	var motes := aura(Color.WHITE)
 	parent.add_child(motes)
 	motes.position = pos
-	_free_later(motes, 1.0)
+	free_later(motes, 1.0)
 	# The letters of each size are made the first time too. Pop-ups show over
 	# everything, even the floor, so these are fully see-through.
 	for size in [70, 76, 120, 130, 230]:
@@ -308,8 +276,9 @@ static func warm_up(parent: Node) -> void:
 		l.outline_modulate = Color.TRANSPARENT
 		parent.add_child(l)
 		l.position = pos
-		_free_later(l, 1.0)
+		free_later(l, 1.0)
 
 
-static func _free_later(node: Node, seconds: float) -> void:
+## Removes a one-shot effect once it is over.
+static func free_later(node: Node, seconds: float) -> void:
 	node.get_tree().create_timer(seconds).timeout.connect(node.queue_free)

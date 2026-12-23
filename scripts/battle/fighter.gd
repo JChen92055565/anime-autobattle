@@ -482,7 +482,7 @@ func _ultimate_strike() -> void:
 		for foe in battle.enemies_of(self):
 			spots.append(foe.position)
 			HitReaction.play(foe, HitReaction.STAGGER, position)
-			foe.take_damage(amount * randf_range(0.95, 1.05), true, data.accent_color, true, false, uid)
+			foe.take_damage(amount * randf_range(0.95, 1.05), true, data.accent_color, true, false, uid, HitFX.kind_of(data))
 	UltFX.impact(parent, position, spots, data.accent_color, UltFX.style_of(data))
 	battle.on_ultimate_hit(self, spots)
 	battle.on_hit(true, is_enemy)
@@ -582,7 +582,8 @@ func _attack(target: Fighter) -> void:
 		_swing(is_ability, lead)
 	if _trail and data.role == 0:
 		_trail.swing(lead + 0.12)
-		Sfx.play("swing", -12.0, 0.75 if is_heavy() else 1.0, 0.12)
+	if data.role == 0:
+		_swing_sound(is_ability)
 	if is_ability:
 		battle.announce_ability(self)
 	if data.role == 2:
@@ -594,6 +595,35 @@ func _attack(target: Fighter) -> void:
 		_melee(target, dmg, is_ability, is_crit)
 	else:
 		_ranged(target, dmg, is_ability, is_crit)
+
+
+## Enemies are a bit quieter, so your own team stands out.
+const ENEMY_VOLUME := -4.0
+
+
+func _swing_sound(is_ability: bool) -> void:
+	var volume := -8.0 + (ENEMY_VOLUME if is_enemy else 0.0)
+	if is_ability and is_heavy():
+		Sfx.play("swing_heavy", volume + 3.0)
+	else:
+		Sfx.play("swing", volume, 0.75 if is_heavy() else 1.0, 0.12)
+
+
+## The sound of a blow landing: the attack's own, or a shield's if one was in the way.
+func _hit_sound(blocked: bool, is_ability: bool, is_crit: bool) -> void:
+	var volume := (0.0 if is_ability else -4.0) + (ENEMY_VOLUME if is_enemy else 0.0)
+	if is_ability and is_heavy():
+		Sfx.play("hit_heavy", volume)
+	elif blocked:
+		Sfx.play("block", volume)
+	else:
+		Sfx.play(HIT_SOUNDS[HitFX.kind_of(data)], volume)
+	if is_crit:
+		Sfx.play("crit", volume - 1.0)
+
+
+## One per HitFX.Kind that fighters attack with.
+const HIT_SOUNDS := { HitFX.Kind.SLASH: "hit_slash", HitFX.Kind.BLUNT: "hit_blunt", HitFX.Kind.MAGIC: "hit_magic" }
 
 
 ## A normal melee attack, in seconds: a small step back to gather speed, the dash, the
@@ -670,11 +700,13 @@ func _shoot(target: Fighter, big: bool, on_arrive: Callable) -> float:
 
 
 func _ranged(target: Fighter, dmg: float, is_ability: bool, is_crit: bool) -> void:
+	Sfx.play("shoot", -8.0 + (ENEMY_VOLUME if is_enemy else 0.0), 0.8 if is_ability else 1.0)
 	var flight := _shoot(target, is_ability, _land_hit.bind(target, dmg, is_ability, is_crit))
 	_recoil(flight)
 
 
 func _heal_cast(target: Fighter, is_ability: bool) -> void:
+	Sfx.play("heal", -4.0 if is_ability else -9.0)
 	if is_ability:
 		for ally in battle.allies_of(self):
 			ally.heal(atk * data.ability_mult * 0.5, uid)
@@ -707,6 +739,7 @@ func _end_action() -> void:
 func _land_hit(target, dmg: float, is_ability: bool, is_crit := false) -> void:
 	if target == null or not is_instance_valid(target) or not target.alive:
 		return
+	var blocked: bool = target.shield_hp > 0.0
 	if is_ability:
 		_ability_payload(target, dmg, is_crit)
 	else:
@@ -714,7 +747,7 @@ func _land_hit(target, dmg: float, is_ability: bool, is_crit := false) -> void:
 	_gear_passives(0, target)
 	if battle:
 		battle.on_hit(is_ability, is_enemy)
-	Sfx.play("crit" if is_crit else "hit", -4.0 if not is_ability else 0.0)
+	_hit_sound(blocked, is_ability, is_crit)
 
 
 ## Abilities with a multiplier this big count as HEAVY hits.
@@ -765,7 +798,6 @@ func _ability_payload(target: Fighter, dmg: float, is_crit: bool) -> void:
 		VFX.shockwave(parent, Vector3(target.position.x, 0.05, target.position.z), data.accent_color.lightened(0.3), 7.0)
 		VFX.hit_burst(parent, target.position + Vector3(0, 1.2, 0), data.accent_color, true)
 		battle.on_hit(true, is_enemy)
-		Sfx.play("ult_impact", -4.0, 1.15)
 
 
 ## Forces all enemies to target this fighter for taunt_seconds and heals taunt_heal of max HP.
@@ -783,7 +815,7 @@ func start_taunt() -> void:
 	VFX.effect_word(parent, position + Vector3(0, 2.6 * body_scale, 0), "TAUNT!", data.accent_color.lightened(0.4), 140)
 	if battle:
 		battle.on_hit(true, is_enemy)
-	Sfx.play("boss", -8.0, 1.6)
+	Sfx.play("taunt", -3.0)
 	_end_taunt_fx()
 	# Two glowing rings orbiting the body while the taunt lasts.
 	_taunt_fx = Node3D.new()
@@ -853,7 +885,7 @@ func _burn_and_regen() -> void:
 	if statuses.has("regen"):
 		heal(max_hp * status_power("regen"), statuses["regen"]["from"])
 	if statuses.has("burn"):
-		take_damage(statuses["burn"]["damage"], false, Status.COLORS["burn"], false, false, statuses["burn"]["from"])
+		take_damage(statuses["burn"]["damage"], false, Status.COLORS["burn"], false, false, statuses["burn"]["from"], HitFX.Kind.EMBER)
 
 
 ## Coloured words above the name.
@@ -900,7 +932,7 @@ func use_gear_ability(g: GearData) -> void:
 	_swing(true)
 	_gear_effect(g.ability, battle.first_enemy(self))
 	battle.on_hit(true, is_enemy)
-	Sfx.play("ult_impact" if g.ability.damage > 0.0 else "level_up", -6.0, 1.2)
+	Sfx.play("hit_heavy" if g.ability.damage > 0.0 else "buff", -3.0)
 
 
 func _gear_effect(e: GearEffect, enemy) -> void:
@@ -914,7 +946,7 @@ func _gear_effect(e: GearEffect, enemy) -> void:
 		if t == null or not is_instance_valid(t) or not t.alive:
 			continue
 		if e.damage > 0.0:
-			t.take_damage(attack_power() * e.damage / 100.0, true, data.accent_color, false, false, uid)
+			t.take_damage(attack_power() * e.damage / 100.0, true, data.accent_color, false, false, uid, HitFX.Kind.MAGIC)
 		if e.heal > 0.0:
 			t.heal(t.max_hp * e.heal / 100.0, uid)
 		if e.shield > 0.0:
@@ -946,7 +978,7 @@ func _buff_team(strength: float) -> void:
 	VFX.shockwave(get_parent(), Vector3(position.x, 0.05, position.z), data.accent_color, 5.0)
 	for ally in battle.allies_of(self):
 		ally.receive_buff(data.buff_atk * strength, data.buff_speed * strength, data.buff_seconds * strength, data.accent_color)
-	Sfx.play("level_up", -6.0, 1.2)
+	Sfx.play("buff", -3.0)
 
 
 func receive_buff(p_atk: float, p_speed: float, seconds: float, color: Color) -> void:
@@ -975,7 +1007,7 @@ func _shield_team(strength: float) -> void:
 	VFX.effect_word(get_parent(), position + Vector3(0, 2.6 * body_scale, 0), "SHIELDS UP!", data.accent_color.lightened(0.4), 110)
 	for ally in battle.allies_of(self):
 		ally.receive_shield(ally.max_hp * data.shield_pct * strength, data.accent_color, uid)
-	Sfx.play("ui_open", -2.0, 0.7)
+	Sfx.play("shield", -5.0)
 
 
 func receive_shield(amount: float, color: Color, from_uid := -1) -> void:
@@ -1020,7 +1052,7 @@ func _revive_allies(count: int) -> int:
 		_log("REVIVED %d" % n)
 		if count == 1:
 			_revives_left -= 1  # ultimates don't use up the per-wave revives
-		Sfx.play("awaken", -4.0)
+		Sfx.play("revive", -2.0)
 		battle.on_hit(true, false)
 	return n
 
@@ -1036,7 +1068,7 @@ func _barrage_hit(dmg: float) -> void:
 		_shoot(foe, false, _deal.bind(foe, dmg, true, false))
 	else:
 		_deal(foe, dmg, true, false)
-		Sfx.play("hit", -6.0, 1.3)
+		Sfx.play(HIT_SOUNDS[HitFX.kind_of(data)], -6.0, 1.15)
 
 
 ## Applies damage to one target, plus this fighter's lifesteal.
@@ -1044,13 +1076,14 @@ func _deal(target, dmg: float, big: bool, is_crit: bool, huge := false) -> void:
 	if target == null or not is_instance_valid(target) or not target.alive:
 		return
 	var color := data.accent_color if not is_enemy else Color(1.0, 0.35, 0.3)
-	target.take_damage(dmg, big or is_crit, color, is_crit, huge, uid)
+	target.take_damage(dmg, big or is_crit, color, is_crit, huge, uid, HitFX.kind_of(data))
 	if data.lifesteal > 0.0:
 		heal(dmg * data.lifesteal, uid)
 
 
 ## from_uid: roster uid of the attacker (-1 for enemies), for BattleStats.
-func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge := false, from_uid := -1) -> void:
+## kind: the shape of the flash (HitFX.Kind).
+func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge := false, from_uid := -1, kind := HitFX.Kind.BLUNT) -> void:
 	if not alive:
 		return
 	amount *= (1.0 - clampf(data.armor, 0.0, 0.9)) * (1.0 + status_power("break")) * (1.0 - minf(status_power("guard"), 0.8))
@@ -1065,6 +1098,7 @@ func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge 
 		if shield_hp <= 0.5:
 			_break_shield()
 		if amount <= 0.0:
+			HitFX.play(get_parent(), position + Vector3(0, 1.1 * body_scale, 0), Color(0.6, 0.85, 1.0), HitFX.Kind.BLOCK)
 			_flash()
 			return
 	_count_damage(minf(hp, amount), from_uid)
@@ -1075,7 +1109,7 @@ func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge 
 	if not _busy and hp > 0.0:
 		play_anim("hit")
 	var parent := get_parent()
-	VFX.hit_burst(parent, position + Vector3(0, 1.0 * body_scale, 0), color, big)
+	VFX.hit_burst(parent, position + Vector3(0, 1.0 * body_scale, 0), color, big, kind)
 	_show_damage(amount, big, is_crit, huge)
 	_recoil_from_hit(big or huge)
 	if hp <= 0.0:
@@ -1126,7 +1160,7 @@ func heal(amount: float, from_uid: int) -> void:
 		battle.stats.add(from_uid, "healed", healed)
 	if healed >= 1.0:
 		VFX.support_number(get_parent(), position + Vector3(randf_range(-0.3, 0.3), 2.0 * body_scale, 0), "+" + VFX.number(floorf(healed)), Color(0.45, 1.0, 0.55), 70)
-		VFX.hit_burst(get_parent(), position + Vector3(0, 1.0, 0), Color(0.45, 1.0, 0.55), false)
+		VFX.hit_burst(get_parent(), position + Vector3(0, 1.0, 0), Color(0.45, 1.0, 0.55), false, HitFX.Kind.HEAL)
 
 
 func heal_full() -> void:
@@ -1136,6 +1170,7 @@ func heal_full() -> void:
 
 ## Real models only light up a little when hit, so the art stays visible.
 const MODEL_FLASH := 0.16
+const STAND_IN_FLASH := 0.3
 
 
 func _flash() -> void:
@@ -1144,7 +1179,7 @@ func _flash() -> void:
 	if _flash_tween:
 		_flash_tween.kill()
 	_flash_tween = create_tween()
-	_flash_tween.tween_method(_set_flash, 1.0 if _model.is_empty() else MODEL_FLASH, 0.0, 0.2)
+	_flash_tween.tween_method(_set_flash, STAND_IN_FLASH if _model.is_empty() else MODEL_FLASH, 0.0, 0.14)
 
 
 func _set_flash(v: float) -> void:
@@ -1158,6 +1193,7 @@ func _die() -> void:
 	_busy = true
 	if _action_tween:
 		_action_tween.kill()
+	Sfx.play("defeat", -4.0, 1.0 if is_enemy else 0.8)
 	died.emit(self)
 	var t := create_tween()
 	if play_anim("death"):

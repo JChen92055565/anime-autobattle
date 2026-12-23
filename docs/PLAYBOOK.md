@@ -105,7 +105,15 @@ Fragments per wave and craft prices: `FRAGMENTS_PER_WAVE`, `FRAGMENTS_PER_BOSS` 
 Fighter pictures are photos of the 3D fighter, so a new model shows up by itself (camera: top of `scripts/ui/portraits.gd`). Menu icons are drawn in `scripts/ui/menu_icon.gd`. Gear uses its own picture if you set `icon` in its `.tres`.
 
 ## Sound (`art/audio/sfx/`)
-Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit`, `crit`, `coin`, `drop`, `level_up`, `awaken`, `ui_open`, `boss`, `ult_charge`, `ult_impact`, `summon_start`, `tier_up`, `reveal`, `reveal_big`. New sound names can be played from code with `Sfx.play("name")`.
+Drop in a `.wav` / `.ogg` with the right name and it replaces the sound. The name is what the code asks for: `Sfx.play("coin")`. Several files `coin_1`, `coin_2`, ... are variants, and one is picked at random each time.
+
+- **Fights:** `hit_slash` (blades), `hit_blunt` (tanks and Titans), `hit_magic` (shots), `hit_heavy` (HEAVY abilities), `crit` (on top of a hit), `block` (a shield took it), `swing`, `swing_heavy`, `shoot`, `heal`, `buff`, `shield`, `taunt`, `revive`, `defeat`, `boss`, `ult_charge`, `ult_impact`. The cutscenes have their own (`blade_*`, `fox_*`, `light_*`, `maw_*`).
+- **Menus:** `ui_click` (every button, by itself), `ui_open`, `coin`, `drop`, `level_up`, `awaken`, `summon_start`, `tier_up`, `reveal`, `reveal_big`.
+
+The current sounds are layered from free recordings. To change one (louder, deeper, another recording), edit its line in `tools/build_sounds.py` and run `python3 tools/build_sounds.py <name>`. Who made the recordings and which licences are allowed: **[SOUND_CREDITS.md](SOUND_CREDITS.md)**.
+
+## Hit effects
+What shows where a blow lands is in `scripts/vfx/hit_fx.gd`: sizes and times at the top, one shape per kind of attack (cut, burst, ring, sparkle), drawn by `shaders/impact.gdshader`. A fighter's kind follows from its role and tags (`HitFX.kind_of`).
 
 ## Hero from VRoid Studio
 Save the export as `art/models/<id>.vrm` (e.g. `kaito.vrm`) and open the project in Godot once. Size, shading, animations and a placeholder weapon come by themselves. Settings and export options: **[VROID.md](VROID.md)**.

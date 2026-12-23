@@ -120,7 +120,7 @@ static func impact(parent: Node, origin: Vector3, targets: Array, color: Color, 
 ## One huge crescent sweeping through the enemy line, and an X slash on each enemy.
 static func _blade(parent: Node, center: Vector3, targets: Array, color: Color) -> void:
 	for p in targets:
-		VFX.hit_burst(parent, p + Vector3(0, 1.1, 0), color, true)
+		VFX.hit_burst(parent, p + Vector3(0, 1.1, 0), color, true, HitFX.Kind.SLASH)
 	if _level() == 0:
 		return
 	var white := Color(1, 1, 1).lerp(color, 0.25)
@@ -202,7 +202,7 @@ static func _heavy(parent: Node, center: Vector3, targets: Array, color: Color) 
 static func _support(parent: Node, targets: Array, color: Color) -> void:
 	var soft := color.lightened(0.45)
 	for p in targets:
-		VFX.hit_burst(parent, p + Vector3(0, 1.2, 0), soft)
+		VFX.hit_burst(parent, p + Vector3(0, 1.2, 0), soft, false, HitFX.Kind.HEAL)
 		if _level() == 0:
 			continue
 		var mat := VFX.glow(soft, 1.6, 0.3)

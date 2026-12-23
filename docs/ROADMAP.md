@@ -13,7 +13,8 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Gear (weapon / armor / charm) with rarity, drops, equip, salvage
 - Trait synergies from fighter tags; star-ups from duplicates
 - Index (collection book), Settings (quality, volume, fullscreen), autosave, offline gold
-- Placeholder synthesized sound effects
+- Sound effects layered from free recordings, with variants per kind of attack
+- Drawn hit effects per kind of attack (cut, burst, magic ring, healing sparkle)
 - 32 fighters; ability styles (Strike, Cleave, Barrage, Execute, Drain), HEAVY hits, lifesteal, fighter size
 - Titanfall banner; Titan, Shadow, Beast and Iron traits
 - Battle speed 1x / 2x / 3x; selling fighters (confirm for levelled, awakened or Legendary+) and bulk "sell spare copies"; favorites (can't be sold or used for awakening); Mythic+ sales require typing the fighter's name

@@ -21,3 +21,6 @@ desktop.ini
 .vscode/
 .idea/
 .claude/settings.local.json
+
+# Recordings downloaded by tools/build_sounds.py
+tools/.sound_cache/

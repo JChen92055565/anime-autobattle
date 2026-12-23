@@ -165,7 +165,7 @@ func strike(foe: Fighter, share: float, reaction := HitReaction.FLINCH, from := 
 	var damage: float = minf(hero.attack_power() * hero.data.ultimate_mult * share, _owed[foe])
 	if damage < foe.hp + foe.shield_hp:
 		_owed[foe] -= damage
-		foe.take_damage(damage, false, accent, false, false, hero.uid)
+		foe.take_damage(damage, false, accent, false, false, hero.uid, HitFX.kind_of(hero.data))
 
 
 ## The last blow: everything that is still owed, to everybody.
@@ -181,7 +181,7 @@ func _pay_all() -> void:
 		var owed: float = _owed.get(foe, 0.0)
 		_owed.erase(foe)
 		if owed > 0.0:
-			foe.take_damage(owed, true, accent, true, false, hero.uid)
+			foe.take_damage(owed, true, accent, true, false, hero.uid, HitFX.kind_of(hero.data))
 
 
 # --- Camera and light -----------------------------------------------------------------

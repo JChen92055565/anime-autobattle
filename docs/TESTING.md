@@ -35,9 +35,10 @@ The message names the file, the test, and what it expected:
 | `test_saves.gd` | Save and load, saves from older versions, broken saves, offline gold |
 | `test_battle.gd` | Damage, shields, statuses, a fight in every mode, every hero and enemy in a fight |
 | `test_ultimate_scenes.gd` | Cutscenes: full damage, skipping, when they play, everything put back; attack moves and hit reactions |
+| `test_sounds_and_hits.gd` | Every sound the code plays has a file, every fighter has a hit sound, hit effects clean up |
 | `test_menus.gd` | Every menu opens without errors, for a new and a late player |
 
-Not tested: how things look, sound, balance, and anything that needs real clicks.
+Not tested: how things look and sound, balance, and anything that needs real clicks.
 
 ## Adding a test
 Add a function that starts with `test_` to the file that fits, or make a new `tests/test_<topic>.gd` that starts with `extends TestCase`. It is found by itself.
