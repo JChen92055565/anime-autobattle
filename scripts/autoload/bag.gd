@@ -94,6 +94,13 @@ func on_wave_won(boss: bool) -> void:
 	changed.emit()
 
 
+## Gives one XP scroll and returns its name (story stages drop them).
+func add_scroll(size: String) -> String:
+	_add(scrolls, size, 1)
+	changed.emit()
+	return "1 " + str(SCROLLS[size]["name"])
+
+
 func _find_scroll(size: String) -> void:
 	_add(scrolls, size, 1)
 	found.emit("+1 %s" % SCROLLS[size]["name"], Rarity.color_of(SCROLLS[size]["rarity"]).lightened(0.3))

@@ -889,8 +889,12 @@ func star_up(uid: int) -> bool:
 func roll_gear(min_rarity := 0) -> Dictionary:
 	if Content.gear.is_empty():
 		return {}
-	var g: GearData = Content.gear.values().pick_random()
-	var it := {"uid": _uid(), "id": g.id, "rarity": mini(GEAR_TOP_RARITY, maxi(min_rarity, Rarity.roll())), "roll": randf()}
+	return drop_gear(Content.gear.values().pick_random(), maxi(min_rarity, Rarity.roll()))
+
+
+## Gives one piece of this gear, or its salvage if auto salvage takes it.
+func drop_gear(g: GearData, rarity: int) -> Dictionary:
+	var it := {"uid": _uid(), "id": g.id, "rarity": mini(GEAR_TOP_RARITY, rarity), "roll": randf()}
 	Rewards.count("gear_found")
 	if auto_salvages(it):
 		_salvage_now([it])
@@ -1274,6 +1278,7 @@ func save_game() -> void:
 		"roster": roster, "team": team, "team_index": team_index, "saved_teams": saved_teams, "fragments": fragments, "inventory": inventory, "settings": settings,
 		"rewards": Rewards.to_save(),
 		"modes": Modes.to_save(),
+		"story": Story.to_save(),
 		"bag": Bag.to_save(),
 		"sigils": Sigils.to_save(),
 		"index_claimed": index_claimed,
@@ -1371,6 +1376,7 @@ func load_game() -> void:
 		_new_game()
 		return
 	Modes.load_save(parsed.get("modes", null))
+	Story.load_save(parsed.get("story", null))
 	Bag.load_save(parsed.get("bag", null))
 	Sigils.load_save(parsed.get("sigils", null))
 	Rewards.load_save(parsed.get("rewards", null))
@@ -1398,6 +1404,7 @@ func _new_game() -> void:
 	fragments = {}
 	var starter_id := STARTER_ID if Content.fighters.has(STARTER_ID) else str(Content.fighters.keys()[0])
 	Modes.load_save(null)
+	Story.load_save(null)
 	Bag.load_save(null)
 	Sigils.load_save(null)
 	team[0] = _add_to_roster(starter_id)["uid"]

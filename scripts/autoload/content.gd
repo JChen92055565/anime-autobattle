@@ -17,6 +17,7 @@ const SIGIL_DIR := "res://data/sigils"
 const FOOD_DIR := "res://data/foods"
 const TRINKET_DIR := "res://data/trinkets"
 const EXPEDITION_DIR := "res://data/expeditions"
+const STORY_DIR := "res://data/story"
 
 var fighters: Dictionary = {}  # id -> FighterData
 var enemies: Dictionary = {}   # id -> EnemyData
@@ -33,6 +34,7 @@ var sigils: Dictionary = {}    # id -> SigilData
 var foods: Dictionary = {}     # id -> FoodData
 var trinkets: Dictionary = {}  # id -> TrinketData
 var expeditions: Array = []    # ExpeditionData, sorted by order
+var chapters: Array = []       # StoryChapterData, sorted by order
 
 
 func _ready() -> void:
@@ -62,6 +64,8 @@ func reload() -> void:
 	trinkets = _by_id(_load_dir(TRINKET_DIR))
 	expeditions = _load_dir(EXPEDITION_DIR)
 	expeditions.sort_custom(func(a, b): return a.order < b.order)
+	chapters = _load_dir(STORY_DIR).filter(func(c): return c.place != null and not c.stages.is_empty())
+	chapters.sort_custom(func(a, b): return a.order < b.order)
 	if fighters.is_empty():
 		push_error("No fighters found in %s" % FIGHTER_DIR)
 	if worlds.is_empty():

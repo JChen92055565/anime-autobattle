@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="StoryChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/story_chapter_data.gd" id="1_chapter"]
+[ext_resource type="Script" path="res://scripts/data/story_stage_data.gd" id="2_stage"]
+[ext_resource type="Resource" path="res://data/worlds/45_frozen_sanctum.tres" id="3_place"]
+[ext_resource type="Resource" path="res://data/gear/storm_bow.tres" id="4_gear"]
+[ext_resource type="Resource" path="res://data/gear/cloth_robe.tres" id="5_gear"]
+[ext_resource type="Resource" path="res://data/gear/heart_gem.tres" id="6_gear"]
+[ext_resource type="Resource" path="res://data/gear/shadow_cloak.tres" id="7_gear"]
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2_stage")
+display_name = "Thin Ice"
+gear = ExtResource("4_gear")
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2_stage")
+display_name = "Frost Garden"
+gear = ExtResource("5_gear")
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2_stage")
+display_name = "Mirror Hall"
+kind = 1
+gear = ExtResource("6_gear")
+
+[sub_resource type="Resource" id="stage_4"]
+script = ExtResource("2_stage")
+display_name = "Winter Stair"
+kind = 1
+gear = ExtResource("7_gear")
+
+[sub_resource type="Resource" id="stage_5"]
+script = ExtResource("2_stage")
+display_name = "The Empress"
+kind = 2
+
+[resource]
+script = ExtResource("1_chapter")
+id = "frozen_sanctum"
+display_name = "Frozen Sanctum"
+order = 3
+place = ExtResource("3_place")
+start_wave = 31
+stages = Array[ExtResource("2_stage")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3"), SubResource("stage_4"), SubResource("stage_5")])

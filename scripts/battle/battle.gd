@@ -19,9 +19,12 @@ signal tower_failed(level: int)
 signal rush_boss_beaten(index: int, cores: int)
 signal rush_ended(beaten: int, cores: int)
 signal daily_boss_ended(damage: int, result: Dictionary)
+## A story stage ended. result: see Story.stage_won(), empty after a loss.
+## goes_on: auto-repeat or auto-next starts another stage.
+signal story_ended(won: bool, label: String, result: Dictionary, goes_on: bool)
 
 enum State { IDLE, FIGHTING, BETWEEN }
-enum Mode { WAVES, TOWER, DAILY_BOSS, BOSS_RUSH }
+enum Mode { WAVES, TOWER, DAILY_BOSS, BOSS_RUSH, STORY }
 
 ## Slot positions. Index matches Game.SLOT_NAMES: Front Left, Front Right, Back Left, Back Right.
 ## Facing +X, left is -Z.
@@ -36,6 +39,11 @@ var time_left := 0.0
 ## Boss Rush: the boss being fought (0 = first), and cores earned in this run.
 var rush_index := 0
 var rush_cores := 0
+## Story: the group being fought (0 = first), and the seconds, gold and fallen heroes so far.
+var story_round := 0
+var story_time := 0.0
+var _story_gold := 0
+var _story_fallen := 0
 ## Seconds until each gear ability is ready again, by item uid.
 var gear_wait := {}
 ## Boss Rush: seconds until the boss gets angrier.
@@ -78,6 +86,8 @@ func _process(delta: float) -> void:
 		enrage_in -= delta
 		if enrage_in <= 0.0:
 			_enrage()
+	elif mode == Mode.STORY and state == State.FIGHTING:
+		story_time += delta
 
 
 ## Boss Rush: the boss hits harder every few seconds, so slow teams lose.
@@ -159,6 +169,10 @@ func restart() -> void:
 	_run += 1
 	rush_index = 0
 	rush_cores = 0
+	story_round = 0
+	story_time = 0.0
+	_story_gold = 0
+	_story_fallen = 0
 	gear_wait.clear()
 	for c in _units.get_children():
 		c.queue_free()
@@ -293,9 +307,8 @@ func _start_wave() -> void:
 	if _current_boss and world and world.boss:
 		_spawn_enemy(world.boss, Vector3(3.3, 0, 0), w)
 	else:
-		var count := clampi(1 + int(w / 3.0), 1, 4)
-		for i in count:
-			_spawn_enemy(_pick_enemy(world), ENEMY_SLOTS[i], w)
+		for i in enemy_count(w):
+			_spawn_enemy(_pick_enemy(world), ENEMY_SLOTS[i], w, i == 0 and _is_elite_round())
 	state = State.FIGHTING
 	for f in _alive(team) + _alive(enemies):
 		f.on_wave_start()
@@ -310,6 +323,7 @@ func _strength() -> int:
 		Mode.TOWER: return Modes.tower_wave(Modes.tower_floor)
 		Mode.DAILY_BOSS: return Modes.boss_level
 		Mode.BOSS_RUSH: return Modes.rush_wave(Modes.rush_rank, rush_index)
+		Mode.STORY: return Story.stage_wave(Story.difficulty, Story.chapter, Story.stage)
 	return Game.wave
 
 
@@ -318,6 +332,7 @@ func _world() -> WorldData:
 		Mode.TOWER: return Modes.tower_world(Modes.tower_floor)
 		Mode.DAILY_BOSS: return Modes.daily_boss_world()
 		Mode.BOSS_RUSH: return Modes.rush_world(rush_index)
+		Mode.STORY: return Story.chapter_data(Story.chapter).place
 	return Content.world_for_wave(Game.wave)
 
 
@@ -325,7 +340,20 @@ func _is_boss_fight() -> bool:
 	match mode:
 		Mode.TOWER: return Modes.tower_is_boss(Modes.tower_floor)
 		Mode.DAILY_BOSS, Mode.BOSS_RUSH: return true
+		Mode.STORY: return _last_story_round() and _story_kind() == StoryStageData.BOSS
 	return Game.wave % BOSS_EVERY == 0
+
+
+func _story_kind() -> int:
+	return Story.stage_data(Story.chapter, Story.stage).kind
+
+
+func _last_story_round() -> bool:
+	return story_round >= Story.ROUNDS - 1
+
+
+func _is_elite_round() -> bool:
+	return mode == Mode.STORY and _last_story_round() and _story_kind() == StoryStageData.ELITE
 
 
 func _pick_enemy(world: WorldData) -> EnemyData:
@@ -343,14 +371,24 @@ static func enemy_atk(w: int) -> float:
 	return 6.0 * pow(1.11, w - 1)
 
 
-func _spawn_enemy(data: EnemyData, pos: Vector3, w: int) -> void:
+## Enemies in a normal group.
+static func enemy_count(w: int) -> int:
+	return clampi(1 + int(w / 3.0), 1, 4)
+
+
+## elite: a bigger, tougher version of the enemy.
+func _spawn_enemy(data: EnemyData, pos: Vector3, w: int, elite := false) -> void:
 	var f := Fighter.new()
 	var hp := enemy_hp(w) * data.hp_mult
 	if mode == Mode.DAILY_BOSS:
 		hp *= Modes.DAILY_BOSS_HP
-	f.setup(data, w, true, hp, enemy_atk(w) * data.atk_mult, self, data.size)
+	var strength := enemy_atk(w) * data.atk_mult
+	if elite:
+		hp *= Story.ELITE_HP
+		strength *= Story.ELITE_ATK
+	f.setup(data, w, true, hp, strength, self, data.size * (Story.ELITE_SIZE if elite else 1.0))
 	# The tower and daily boss pay prizes instead of gold per enemy.
-	f.gold_value = int((8 + 3 * w) * data.gold_mult) if mode == Mode.WAVES else 0
+	f.gold_value = int((8 + 3 * w) * data.gold_mult) if mode == Mode.WAVES or mode == Mode.STORY else 0
 	f.position = pos
 	f.died.connect(_on_fighter_died)
 	_units.add_child(f)
@@ -434,8 +472,10 @@ func _on_fighter_died(f: Fighter) -> void:
 		Sfx.play("coin", -6.0)
 		if _alive(enemies).is_empty():
 			_wave_won()
-	elif _alive(team).is_empty():
-		_wave_lost()
+	else:
+		_story_fallen += 1
+		if _alive(team).is_empty():
+			_wave_lost()
 
 
 func _wave_won() -> void:
@@ -444,6 +484,9 @@ func _wave_won() -> void:
 		return
 	if mode == Mode.BOSS_RUSH:
 		_rush_boss_won()
+		return
+	if mode == Mode.STORY:
+		_story_round_won()
 		return
 	state = State.BETWEEN
 	if mode == Mode.TOWER:
@@ -469,6 +512,10 @@ func _wave_lost() -> void:
 	if mode == Mode.BOSS_RUSH:
 		rush_ended.emit(rush_index, rush_cores)
 		_back_to_waves(3.0)
+		return
+	if mode == Mode.STORY:
+		story_ended.emit(false, _story_label(), {}, false)
+		_back_to_waves(1.8)
 		return
 	if mode == Mode.TOWER:
 		tower_failed.emit(Modes.tower_floor)
@@ -501,14 +548,47 @@ func _rush_boss_won() -> void:
 		rush_ended.emit(rush_index, rush_cores)
 		_back_to_waves(3.0)
 		return
+	_next_group(1.6, Modes.RUSH_HEAL)
+
+
+## The next enemies against the same team: survivors heal a bit, the fallen stay down.
+func _next_group(delay: float, heal_share: float) -> void:
 	var run := _run
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(delay).timeout
 	if run != _run:
 		return
 	team = _alive(team)
 	for f in team:
-		f.heal(f.max_hp * Modes.RUSH_HEAL, -1)
+		f.heal(f.max_hp * heal_share, -1)
 	_start_wave()
+
+
+# --- Story -------------------------------------------------------------------------
+
+func _story_label() -> String:
+	return Story.stage_label(Story.difficulty, Story.chapter, Story.stage)
+
+
+## Brings on the next group, or pays the stage after the last one.
+func _story_round_won() -> void:
+	state = State.BETWEEN
+	_story_gold += _wave_gold
+	if not _last_story_round():
+		story_round += 1
+		_next_group(0.9, Story.ROUND_HEAL)
+		return
+	var label := _story_label()
+	var gold := int(_story_gold * (1.0 + Bag.food_bonus()["gold"]))
+	var result := Story.stage_won(story_time, _story_fallen, gold)
+	var goes_on := Story.auto_continue()
+	story_ended.emit(true, label, result, goes_on)
+	if not goes_on:
+		_back_to_waves(2.2)
+		return
+	var run := _run
+	await get_tree().create_timer(1.8).timeout
+	if run == _run:
+		restart()
 
 
 func _back_to_waves(delay: float) -> void:

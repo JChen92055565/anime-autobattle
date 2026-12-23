@@ -17,6 +17,7 @@ var stats_panel: StatsPanel
 var achievements_panel: AchievementsPanel
 var daily_panel: DailyPanel
 var modes_panel: ModesPanel
+var story_panel: StoryPanel
 var expeditions_panel: ExpeditionsPanel
 var pets_panel: PetsPanel
 var bag_panel: BagPanel
@@ -50,6 +51,9 @@ var _trips_tile: MenuTile
 var _pets_tile: MenuTile
 var _mode_box: PanelContainer
 var _mode_label: Label
+var _story_auto_btn: Button
+## A single story stage just ended: show the story menu once the waves are back.
+var _reopen_story := false
 var _badge_wait := 0.0
 var _banner_tween: Tween
 var _team_look: Array = []   # see _card_look()
@@ -79,7 +83,12 @@ func setup(p_main, p_battle: Battle) -> void:
 	battle.rush_boss_beaten.connect(_on_rush_boss_beaten)
 	battle.rush_ended.connect(_on_rush_ended)
 	battle.daily_boss_ended.connect(_on_daily_boss_ended)
+	battle.story_ended.connect(_on_story_ended)
 	modes_panel.battle = battle
+	modes_panel.story_panel = story_panel
+	story_panel.battle = battle
+	Story.changed.connect(_refresh_story_auto)
+	_refresh_story_auto()
 	Game.currency_changed.connect(_queue_refresh)
 	Game.wave_changed.connect(func(_w): _queue_refresh())
 	Game.team_changed.connect(_queue_refresh.bind(true))
@@ -115,7 +124,7 @@ func _ready() -> void:
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.modulate.a = 0.0
 	_root.add_child(_banner)
-	UIKit.place(_banner, 0.5, 0.0, 0, 270)
+	UIKit.place(_banner, 0.5, 0.0, 0, 284)
 
 	# Ability callout, left-middle.
 	_ability_label = UIKit.label("", 44, Color.WHITE, 10)
@@ -175,6 +184,8 @@ func _ready() -> void:
 	_root.add_child(daily_panel)
 	modes_panel = ModesPanel.new()
 	_root.add_child(modes_panel)
+	story_panel = StoryPanel.new()
+	_root.add_child(story_panel)
 	expeditions_panel = ExpeditionsPanel.new()
 	expeditions_panel.hud = self
 	_root.add_child(expeditions_panel)
@@ -317,6 +328,7 @@ func open_panel(panel_name: String) -> void:
 		"daily": daily_panel.open_panel()
 		"achievements": achievements_panel.open_panel()
 		"modes": modes_panel.open_panel()
+		"story": story_panel.open_panel()
 		"expeditions": expeditions_panel.open_panel()
 		"pets": pets_panel.open_panel()
 		"eggs", "trinkets":
@@ -641,6 +653,12 @@ func _on_wave_started(w: int, boss: bool) -> void:
 	elif battle.mode == Battle.Mode.BOSS_RUSH:
 		banner("BOSS %d / %d" % [battle.rush_index + 1, Modes.RUSH_BOSSES], Color(1.0, 0.35, 0.3), 1.4)
 		shake(0.5)
+	elif battle.mode == Battle.Mode.STORY:
+		if boss:
+			banner("BOSS", Color(1.0, 0.35, 0.3), 1.4)
+			shake(0.5)
+		elif battle.story_round == 0:
+			banner("%s\n%s" % [_story_label(), Story.stage_data(Story.chapter, Story.stage).display_name], Color.WHITE, 1.2)
 	elif battle.mode == Battle.Mode.TOWER and (boss or Options.on("wave_banners")):
 		banner("Floor %d%s" % [Modes.tower_floor, "  BOSS" if boss else ""], Color(0.75, 0.7, 1.0), 1.0)
 	elif boss and battle.mode == Battle.Mode.WAVES:
@@ -669,16 +687,23 @@ func _build_mode_box() -> void:
 	_mode_box.add_child(row)
 	_mode_label = UIKit.label("", 26, Color.WHITE, 6)
 	row.add_child(_mode_label)
+	_story_auto_btn = UIKit.button("", Color(0.25, 0.55, 0.7), 20)
+	_story_auto_btn.pressed.connect(Story.cycle_auto)
+	row.add_child(_story_auto_btn)
 	var leave := UIKit.button("Leave", Color(0.6, 0.3, 0.35), 20)
 	leave.pressed.connect(func(): battle.start_mode(Battle.Mode.WAVES))
 	row.add_child(leave)
 	_root.add_child(_mode_box)
-	UIKit.place(_mode_box, 0.5, 0.0, 0, 186)
+	UIKit.place(_mode_box, 0.5, 0.0, 0, 206)
 	_mode_box.hide()
 
 
 func _on_mode_changed() -> void:
 	_mode_box.visible = battle.mode != Battle.Mode.WAVES
+	_story_auto_btn.visible = battle.mode == Battle.Mode.STORY
+	if _reopen_story and battle.mode == Battle.Mode.WAVES and not menu_open():
+		story_panel.open_panel()
+	_reopen_story = false
 
 
 func _update_mode_box() -> void:
@@ -689,8 +714,30 @@ func _update_mode_box() -> void:
 	elif battle.mode == Battle.Mode.BOSS_RUSH:
 		var shown := mini(battle.rush_index + 1, Modes.RUSH_BOSSES)
 		_mode_label.text = "Boss Rush   Boss %d/%d   Angrier in %ds   +%d cores" % [shown, Modes.RUSH_BOSSES, maxi(0, ceili(battle.enrage_in)), battle.rush_cores]
+	elif battle.mode == Battle.Mode.STORY:
+		_mode_label.text = "Story %s   Group %d/%d   %ds" % [_story_label(), battle.story_round + 1, Story.ROUNDS, int(battle.story_time)]
 	else:
 		_mode_label.text = "Daily Boss   %ds left   %s damage" % [maxi(0, ceili(battle.time_left)), UIKit.fmt(battle.daily_boss_damage())]
+
+
+func _story_label() -> String:
+	return Story.stage_label(Story.difficulty, Story.chapter, Story.stage)
+
+
+func _refresh_story_auto() -> void:
+	_story_auto_btn.text = "Auto: %s" % Story.AUTO_NAMES[Story.auto]
+
+
+func _on_story_ended(won: bool, label: String, result: Dictionary, goes_on: bool) -> void:
+	_reopen_story = not goes_on and Story.auto == Story.Auto.OFF
+	if not won:
+		banner("Defeated", Color(1.0, 0.3, 0.35), 1.0)
+		_add_toast("Stage %s stands. Level up or gear up and try again." % label, Color.WHITE)
+		return
+	banner("STAGE %s CLEARED\n%d of %d stars" % [label.to_upper(), result["stars"], Story.MAX_STARS], UIKit.GOLD, 1.2)
+	var prizes: Array = result["prizes"]
+	_add_toast(", ".join(prizes), UIKit.GOLD)
+	Sfx.play("coin")
 
 
 func _on_tower_cleared(level: int, prize: String) -> void:

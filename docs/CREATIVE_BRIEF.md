@@ -69,4 +69,5 @@ Write down big decisions here with a date so both of you (and both Claudes) stay
 - 2026-12-23: Gear upgrades use Forge Cores up to +5 for now. Every level past that needs duplicates.
 - 2026-12-23: Crests are wanted under another name ("Sigil" is a placeholder), with visible odds, very rare Secrets and a 10,000-roll guarantee. Legendary and better heroes can awaken.
 - 2026-12-23: Items dropping during runs: XP scrolls, sigil tokens, ingredients and, rarely, pet eggs. No elemental keys. No extra pet storage.
+- 2026-12-23: Story mode is wanted and should be vast: worlds, chapters and stages, gems, auto-repeat and auto-next (until you fail), four difficulties, and own drops per stage.
 - 2026-12-23: No game passes and not pay to win. Skins would only change looks. Whether anything is sold for real money is still open.

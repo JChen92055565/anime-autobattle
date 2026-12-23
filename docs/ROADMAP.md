@@ -51,6 +51,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Pets: shiny versions, fusing and selling spares, sorting, and trinkets (a small gacha pets wear). Eggs can drop from normal waves
 - Summon page: big banner, x1 / x10 / x50, Gold and Diamond luck (dearer, better odds), hide summons, limited banners. The Index lives here and pays gems for collecting heroes
 - Shop with Steam and Skins pages, both "coming later" placeholders
+- Story mode (template): World 1 with 4 chapters of 5 stages (2 regular, 2 elite, 1 boss), in Normal, Hard, Nightmare and Abyss. 3 stars per stage, recommended power, fastest win, own gear per stage, auto-repeat and auto-next. Placeholders: all story text, chapter and stage names, rewards and balance
 - Codes: typed in Settings, once per save. Placeholders: `WELCOME`, `FIRSTSUMMONS`
 
 ## Next: identity (creative director)
@@ -84,12 +85,18 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - [ ] Awakened looks: own model or outfit per hero (now a glowing ring and sparks), and own awakened names (`awakened_name`)
 - [ ] Final names and icons for sigils, trinkets and dishes
 
+## Next: story mode
+- [ ] Write the story: chapter intros and a line per stage (`data/story/`), after the setting in the creative brief
+- [ ] World 2 and later (the menu shows a locked World 2 button)
+- [ ] Own places, enemies and bosses per chapter (they borrow the four wave worlds now)
+- [ ] Gear that only drops in the story (stages drop the nine normal pieces now)
+- [ ] Dialogue scenes before and after bosses
+
 ## Next: depth
 - [ ] Enemy capture: defeated enemies have a small chance to join you
 - [ ] Unlock-only fighters (Kuroha, Gravemaw, Vael) can now be crafted with Secret Tokens, but those need a maxed summonable Secret first: maybe boss-dropped shards too
 - [ ] Levels scale linearly while costs and enemies scale exponentially: consider % growth, milestones or prestige
 - [ ] Gear sets with set bonuses
-- [ ] Story mode (handcrafted stages with goals) next to infinite waves
 - [ ] Boss mechanics (shields, enrage timers, "dodge" prompts)
 
 ## Later: online (big)

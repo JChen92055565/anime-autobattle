@@ -68,6 +68,12 @@ File name: `<rarity number>_<id>.tres`. `atk`, `hp`, `speed`, `crit` are percent
 ## Expedition (`data/expeditions/`)
 `display_name`, `hours`, `order`, plus the same gift fields as a daily reward (also `eggs` and `mythic_tokens`). Rarer fighters bring more gold.
 
+## Story chapter (`data/story/`)
+Duplicate a chapter file and give it a new `id`, a higher `order` and a name. It joins the end of the story by itself. `story_world` picks the World button it is under, `place` is a world from `data/worlds/` (look, enemies, boss), and `start_wave` is how strong stage 1 is on Normal; each stage after it is 3 waves stronger, so start the next chapter 15 waves later.
+- `intro` is the chapter's story text. Each entry in `stages` has a name, its own `story` line, a kind (Regular, Elite, Boss) and the `gear` that only drops there. Leave `gear` empty on a boss to drop any of the chapter's gear.
+- Don't change `id` or the order of stages once players have stars there.
+- Difficulties, stars, gems and drop chances: top of `scripts/autoload/story.gd`.
+
 ## Tower, daily boss, Boss Rush, eggs and boss drops
 All the numbers are at the top of `scripts/autoload/modes.gd` (unlock waves, floor strength, damage goals, egg price). Tower prizes: `Modes.tower_gift()`. Top gear rarity, its boss chance and its guarantee: `GEAR_TOP_RARITY`, `TOP_DROP_CHANCE` and `TOP_DROP_PITY` in `scripts/autoload/game.gd`.
 
@@ -113,7 +119,7 @@ Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit
 
 ## Testing tricks
 - `F9` wipes the save. `1`-`4` fire ultimates. `F11` fullscreen.
-- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|gear|summon|index|settings|craft|daily|achievements|modes|expeditions|pets|trinkets|bag|kitchen|sigils|awaken|shop`, `--mode=tower|daily|rush` (start that fight), `--set=damage_numbers:0,effects:1` (change settings; keys are in `scripts/data/options.gd`), `--panel=settings-text|settings-effects|settings-sound|settings-game` (a Settings tab), `--keep` (reuse the existing test save instead of wiping it).
+- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|gear|summon|index|settings|craft|daily|achievements|modes|expeditions|pets|trinkets|bag|kitchen|sigils|awaken|shop|story`, `--mode=tower|daily|rush|story` (start that fight), `--set=damage_numbers:0,effects:1` (change settings; keys are in `scripts/data/options.gd`), `--panel=settings-text|settings-effects|settings-sound|settings-game` (a Settings tab), `--keep` (reuse the existing test save instead of wiping it).
 
 ## Keeping the game smooth
 - Stat changes go through `Game.team_changed`. `Battle` only restarts the wave when different heroes are on the team; otherwise the heroes take over their new stats where they stand (`Fighter.upgrade()`).

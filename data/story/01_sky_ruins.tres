@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="StoryChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/story_chapter_data.gd" id="1_chapter"]
+[ext_resource type="Script" path="res://scripts/data/story_stage_data.gd" id="2_stage"]
+[ext_resource type="Resource" path="res://data/worlds/01_sky_ruins.tres" id="3_place"]
+[ext_resource type="Resource" path="res://data/gear/iron_blade.tres" id="4_gear"]
+[ext_resource type="Resource" path="res://data/gear/cloth_robe.tres" id="5_gear"]
+[ext_resource type="Resource" path="res://data/gear/lucky_coin.tres" id="6_gear"]
+[ext_resource type="Resource" path="res://data/gear/swift_feather.tres" id="7_gear"]
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2_stage")
+display_name = "Fallen Steps"
+gear = ExtResource("4_gear")
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2_stage")
+display_name = "Broken Bridge"
+gear = ExtResource("5_gear")
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2_stage")
+display_name = "Silent Bell"
+kind = 1
+gear = ExtResource("6_gear")
+
+[sub_resource type="Resource" id="stage_4"]
+script = ExtResource("2_stage")
+display_name = "Cloud Gate"
+kind = 1
+gear = ExtResource("7_gear")
+
+[sub_resource type="Resource" id="stage_5"]
+script = ExtResource("2_stage")
+display_name = "The Warden"
+kind = 2
+
+[resource]
+script = ExtResource("1_chapter")
+id = "sky_ruins"
+display_name = "Sky Ruins"
+order = 1
+place = ExtResource("3_place")
+start_wave = 1
+stages = Array[ExtResource("2_stage")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3"), SubResource("stage_4"), SubResource("stage_5")])

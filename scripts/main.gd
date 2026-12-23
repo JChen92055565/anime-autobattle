@@ -85,9 +85,9 @@ func _handle_dev_args() -> void:
 					Game.set_slot(i, Game._add_to_roster(ids[i])["uid"])
 			battle.restart.call_deferred()
 		elif a.begins_with("--mode="):
-			# --mode=tower|daily|rush : start that fight straight away.
+			# --mode=tower|daily|rush|story : start that fight straight away.
 			Modes.check_boss_day()
-			var modes := {"tower": Battle.Mode.TOWER, "daily": Battle.Mode.DAILY_BOSS, "rush": Battle.Mode.BOSS_RUSH}
+			var modes := {"tower": Battle.Mode.TOWER, "daily": Battle.Mode.DAILY_BOSS, "rush": Battle.Mode.BOSS_RUSH, "story": Battle.Mode.STORY}
 			battle.start_mode.call_deferred(modes.get(a.trim_prefix("--mode="), Battle.Mode.WAVES))
 		elif a.begins_with("--set="):
 			# --set=damage_numbers:0,effects:1 : change settings (keys are in options.gd).

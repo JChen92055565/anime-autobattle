@@ -1,6 +1,6 @@
 class_name ModesPanel
 extends Modal
-## Pick what to fight: challenge tower, daily boss or Boss Rush, next to the normal waves.
+## Pick what to fight: story, challenge tower, daily boss or Boss Rush, next to the normal waves.
 ## Also lists the modes that are only planned.
 
 ## Placeholders: shown with a disabled button until they are built.
@@ -10,6 +10,9 @@ const PLANNED := [
 ]
 
 var battle: Battle
+var story_panel: StoryPanel
+var _story_info: Label
+var _story_btn: Button
 var _tower_info: Label
 var _tower_btn: Button
 var _boss_info: Label
@@ -23,6 +26,7 @@ var _drops: Label
 func _build() -> void:
 	title = "Modes"
 	_title_label.text = title
+	_build_story_strip()
 	var top := _row()
 	var tower := _card(top, "Challenge Tower", Color(0.55, 0.45, 1.0))
 	_tower_info = tower["info"]
@@ -39,7 +43,7 @@ func _build() -> void:
 
 	var planned := _row()
 	for p in PLANNED:
-		var c := _card(planned, p[0], Color(0.4, 0.4, 0.5), 607)
+		var c := _card(planned, p[0], Color(0.4, 0.4, 0.5), 667)
 		(c["info"] as Label).text = p[1]
 		(c["button"] as Button).text = "Coming later"
 		(c["button"] as Button).disabled = true
@@ -51,6 +55,27 @@ func _build() -> void:
 	Modes.changed.connect(refresh)
 
 
+## Wide strip on top: how far the story is, and a button to the story menu.
+func _build_story_strip() -> void:
+	var strip := UIKit.panel(Color(0.1, 0.08, 0.17, 0.95), Color(UIKit.GOLD, 0.6), 14)
+	body.add_child(strip)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 24)
+	strip.add_child(line)
+	line.add_child(UIKit.label("Story", 28, UIKit.GOLD, 6))
+	_story_info = UIKit.label("", 19, Color(1, 1, 1, 0.8), 2)
+	_story_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(_story_info)
+	_story_btn = UIKit.button("Continue", Color(0.8, 0.6, 0.2), 24)
+	_story_btn.pressed.connect(_open_story)
+	line.add_child(_story_btn)
+
+
+func _open_story() -> void:
+	close_panel()
+	story_panel.open_panel()
+
+
 func _row() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -58,7 +83,7 @@ func _row() -> HBoxContainer:
 	return row
 
 
-func _card(parent: Control, heading: String, color: Color, width := 400) -> Dictionary:
+func _card(parent: Control, heading: String, color: Color, width := 440) -> Dictionary:
 	var card := UIKit.panel(Color(0.1, 0.08, 0.17, 0.95), Color(color, 0.6), 18)
 	card.custom_minimum_size = Vector2(width, 0)
 	parent.add_child(card)
@@ -79,11 +104,20 @@ func refresh() -> void:
 	if not visible:
 		return
 	Modes.check_boss_day()
+	_refresh_story()
 	_refresh_tower()
 	_refresh_boss()
 	_refresh_rush()
 	_records.text = "Your records:   Wave %d    Tower floor %d    Daily boss %s damage    Boss Rush rank %d" % [Game.best_wave, Modes.tower_floor - 1, UIKit.fmt(Modes.boss_record), Modes.rush_rank - 1]
 	_drops.text = "Bosses can drop %s gear. Guaranteed within %d more boss wins." % [Rarity.name_of(Game.GEAR_TOP_RARITY), Game.TOP_DROP_PITY - Modes.boss_wins_without_top]
+
+
+func _refresh_story() -> void:
+	_story_btn.disabled = Content.chapters.is_empty()
+	if _story_btn.disabled:
+		return
+	var at := Story.next_to_beat()
+	_story_info.text = "Chapters of stages with their own drops, in four difficulties. Next: %s  %s" % [Story.stage_label(at[0], at[1], at[2]), Story.stage_data(at[1], at[2]).display_name]
 
 
 func _refresh_tower() -> void:
