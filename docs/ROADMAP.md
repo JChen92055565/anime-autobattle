@@ -58,6 +58,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Softer anime shading with coloured outlines
 - Own looks, weapons and ultimate cutscenes for four Secret heroes (Kuroha, Shirabi, Gravemaw, Vael), as a trial of the art style
 - Attack combos, weapon trails, and enemies that flinch, stagger, fly and kneel
+- Ultimates stay in the background while a menu or a summon is open, a paused fight stays paused while summoning, and ultimate cutscenes can be turned off (Settings, Game)
 - Save backup: a second copy, renewed every 5 minutes, loads by itself if the save is damaged
 - Automatic tests for the main systems, run by the health check (`docs/TESTING.md`)
 - Codes: typed in Settings, once per save. Placeholders: `WELCOME`, `FIRSTSUMMONS`

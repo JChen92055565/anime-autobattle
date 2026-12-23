@@ -197,22 +197,38 @@ func _should_pause() -> bool:
 
 
 func _process(delta: float) -> void:
-	# Battle speed: stopped while paused, slow-mo during ultimates, normal speed while a summon plays, else the chosen speed.
-	if _should_pause() and not hud.summon_screen.visible:
+	battle.scenes_visible = not hud.player_busy()
+	if hud.player_busy():
+		_stop_showing_ultimate()
+	# Battle speed: stopped while paused, slow-mo during ultimates, else the chosen speed.
+	if _should_pause():
 		Engine.time_scale = 0.0
 		return
-	battle.scenes_visible = not hud.menu_open() and not hud.summon_screen.visible
 	if battle.scene:
 		Engine.time_scale = 1.0  # a cutscene always plays at its own speed
 	elif Time.get_ticks_msec() < _hitstop_until:
 		Engine.time_scale = 0.03
 	elif _slowmo:
 		Engine.time_scale = 0.25
-	elif hud and hud.summon_screen.visible:
-		Engine.time_scale = 1.0
 	else:
 		Engine.time_scale = float(Game.settings.get("speed", 1))
 	_time += delta
+	_move_camera()
+	if battle.scene:
+		_set_darkness(battle.scene.darkness)
+	elif _cinematic_busy:
+		_clear_shot()
+	if _shake > 0.0:
+		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.25
+		camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.25
+		_shake = move_toward(_shake, 0.0, delta * 2.5)
+	else:
+		camera.h_offset = 0.0
+		camera.v_offset = 0.0
+
+
+## The battle view, the close-up of an ultimate, or the camera of a cutscene.
+func _move_camera() -> void:
 	# Slow idle drift so the scene never looks frozen; pull in toward a fighter during ultimates.
 	var drift := Vector3(sin(_time * 0.15) * 0.4, sin(_time * 0.21) * 0.1, 0)
 	var close_pos := _focus + _close_offset.rotated(Vector3.UP, _orbit)
@@ -224,16 +240,6 @@ func _process(delta: float) -> void:
 	if battle.scene:
 		camera.look_at_from_position(battle.scene.cam_position, battle.scene.cam_target, Vector3.UP)
 		camera.fov = battle.scene.cam_fov
-		_set_darkness(battle.scene.darkness)
-	elif _cinematic_busy:
-		_clear_shot()
-	if _shake > 0.0:
-		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.25
-		camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.25
-		_shake = move_toward(_shake, 0.0, delta * 2.5)
-	else:
-		camera.h_offset = 0.0
-		camera.v_offset = 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -252,6 +258,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func shake(amount: float) -> void:
+	if _should_pause():
+		return  # a summon while paused must not leave a shake for later
 	_shake = maxf(_shake, amount * [0.0, 0.4, 1.0][Options.num("screen_shake")])
 
 
@@ -274,7 +282,7 @@ func _on_ultimate(f: Fighter) -> void:
 	Sfx.play("ult_charge")
 	var style := UltFX.style_of(f.data)
 	UltFX.charge(f.get_parent(), f.position, f.data.accent_color, style)
-	if _cinematic_busy or not Options.on("ult_camera"):
+	if _cinematic_busy or not Options.on("ult_camera") or hud.player_busy():
 		return
 	# 1. Wind-up: hard cut to a low shot of the hero, swinging round them, world in slow motion.
 	_cinematic_busy = true
@@ -307,7 +315,7 @@ func _on_ultimate_hit(f: Fighter, spots: Array) -> void:
 	var heavy := UltFX.style_of(f.data) == UltFX.Style.HEAVY
 	var support := UltFX.style_of(f.data) == UltFX.Style.SUPPORT
 	if not support:
-		hud.flash(Color.WHITE, 0.35, 0.16)
+		hud.fight_flash(Color.WHITE, 0.35, 0.16)
 		shake(1.4 if heavy else 1.0)
 	if not _cinematic_busy or f != _cine_hero or _cine_hit or spots.is_empty():
 		return
@@ -396,6 +404,18 @@ func _drop_cinematic() -> void:
 		_cine_tween.kill()
 
 
+## The player opened a menu or a summon: an ultimate that is still being shown makes way.
+## The ultimate itself goes on (a cutscene deals the rest of its damage at once).
+func _stop_showing_ultimate() -> void:
+	if battle.scene == null and not _cinematic_busy:
+		return
+	if battle.scene:
+		battle.scene.skip()
+	_drop_cinematic()
+	hud.stop_ultimate()
+	_move_camera()  # also when the fight is paused from here on
+
+
 ## 0 = the light of the world, 1 = as dark as a cutscene gets.
 func _set_darkness(amount: float) -> void:
 	var share := lerpf(1.0, UltimateScene.DARKEST, amount)
@@ -436,7 +456,7 @@ func _on_world_changed(world: WorldData) -> void:
 		music.play()
 	if not first:
 		hud.banner(world.display_name.to_upper(), world.rune.lightened(0.3), 2.0)
-		hud.flash(world.sky_horizon, 0.5, 0.8)
+		hud.fight_flash(world.sky_horizon, 0.5, 0.8)
 
 
 func _set_arena(scene: PackedScene) -> void:

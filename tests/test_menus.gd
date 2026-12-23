@@ -63,6 +63,107 @@ func test_summoning_from_the_menu() -> void:
 	equal(Game.roster.size(), owned + 10, "heroes after a x10 summon")
 
 
+# --- Ultimates and pausing while the player does something else ---------------------------
+
+## Starts the game with this hero alone against enemies that survive everything.
+func _start_with(id: String) -> void:
+	Game.set_slot(0, Game._add_to_roster(id)["uid"])
+	_start_game()
+	await wait(0.2)
+	for foe in main.battle.enemies:
+		foe.max_hp = 1e12
+		foe.hp = 1e12
+
+
+func _fire() -> void:
+	await wait(0.05)  # the game looks once a frame whether a menu is open
+	var hero: Fighter = main.battle.team[0]
+	await wait_until(func(): return not hero._ulting, 5.0)  # the one before is over
+	hero.energy = Fighter.ENERGY_MAX
+	check(main.battle.trigger_slot(0), "the ultimate fires")
+
+
+func _check_background(what: String) -> void:
+	equal(main.battle.scene, null, "%s: cutscene" % what)
+	check(not main._cinematic_busy, "%s: the camera stays" % what)
+	check(not main.hud._cutin._band.visible, "%s: no name banner" % what)
+	equal(main.hud._flash_rect.color.a, 0.0, "%s: flash" % what)
+
+
+func _hero(with_scene: bool) -> FighterData:
+	return Content.fighters.values().filter(func(f): return (f.ultimate_scene > 0) == with_scene)[0]
+
+
+func test_ultimates_stay_behind_menus_and_summons() -> void:
+	make_rich()
+	Game.settings["ult_scenes"] = 2
+	for with_scene in [true, false]:
+		await _start_with(_hero(with_scene).id)
+		main.hud.summon_menu.open_panel()
+		await _fire()
+		_check_background("in a menu")
+		await wait(0.1)
+		_check_background("in a menu, later")
+		main.hud.summon_menu.close_panel()
+		main.hud.summon_screen.show()
+		await _fire()
+		_check_background("while summoning")
+		main.hud.summon_screen.hide()
+		main.hud._auto_banner = Content.banners[0]
+		await _fire()
+		_check_background("during Auto Summon")
+		main.hud._auto_banner = null
+		main.queue_free()
+		await wait(0.1)
+
+
+func test_opening_a_menu_ends_the_show() -> void:
+	Game.settings["ult_scenes"] = 2
+	for with_scene in [true, false]:
+		await _start_with(_hero(with_scene).id)
+		await _fire()
+		await wait(0.05)
+		check(main.battle.scene != null or main._cinematic_busy, "the ultimate is shown")
+		main.hud.settings_panel.open_panel()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check_background("a menu opened")
+		near(main.hud._root.modulate.a, 1.0, "the menu is fully visible")
+		near(main.sun.light_energy, main.SUN_ENERGY, "the lights are back on")
+		main.queue_free()
+		await wait(0.1)
+
+
+func test_cutscenes_can_be_turned_off() -> void:
+	Game.settings["ult_scenes"] = 2
+	Game.settings["ult_camera"] = false
+	for with_scene in [true, false]:
+		await _start_with(_hero(with_scene).id)
+		await _fire()
+		_check_background("turned off")
+		main.queue_free()
+		await wait(0.1)
+
+
+func test_pause_holds_while_summoning() -> void:
+	make_rich()
+	_start_game()
+	await wait(0.2)
+	main.hud.toggle_pause()
+	main.hud.do_summon(Content.banners[0], 1)
+	var end := Time.get_ticks_msec() + 15000
+	while not main.hud.summon_screen._continue_btn.visible and Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+		equal(Engine.time_scale, 0.0, "fight speed while summoning")
+	check(main.hud.summon_screen._continue_btn.visible, "the summon plays to the end")
+	main.hud.summon_screen._close()
+	await get_tree().process_frame
+	equal(Engine.time_scale, 0.0, "fight speed afterwards")
+	main.hud.toggle_pause()
+	await get_tree().process_frame
+	check(Engine.time_scale > 0.0, "Resume starts the fight again")
+
+
 func _start_game() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)

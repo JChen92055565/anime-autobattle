@@ -35,8 +35,6 @@ const LIST := [
 	{"key": "effects", "tab": "Effects", "name": "Battle effects", "default": 2, "choices": ["Minimal", "Reduced", "Full"], "hint": "Sparks, shockwaves and auras."},
 	{"key": "screen_shake", "tab": "Effects", "name": "Screen shake", "default": 2, "choices": ["Off", "Low", "Full"]},
 	{"key": "flashes", "tab": "Effects", "name": "Flashes", "default": true, "hint": "Turn off if bright flashes bother you."},
-	{"key": "ult_camera", "tab": "Effects", "name": "Ultimate slow motion and zoom", "default": true},
-	{"key": "ult_scenes", "tab": "Effects", "name": "Ultimate cutscenes", "default": 1, "choices": ["Never", "Sometimes", "Always"], "hint": "Sometimes: always when you fire it, now and then on Auto. Needs slow motion and zoom."},
 	{"key": "camera_sway", "tab": "Effects", "name": "Camera sway", "default": true},
 
 	{"key": "volume", "tab": "Sound", "name": "Main volume", "default": 0.8, "slider": true},
@@ -46,6 +44,8 @@ const LIST := [
 
 	{"key": "battle_view", "tab": "Game", "name": "Battle view", "default": 1, "choices": ["Classic", "Showcase", "Heroes first", "Low angle"], "hint": "Where everyone stands, and the camera angle."},
 	{"key": "auto_ult", "tab": "Game", "name": "Auto abilities", "default": false, "hint": "Ultimates and gear abilities fire as soon as they are ready."},
+	{"key": "ult_camera", "tab": "Game", "name": "Ultimate cutscenes", "default": true, "hint": "Off: ultimates play in the normal battle view, with no slow motion, zoom or big name banner."},
+	{"key": "ult_scenes", "tab": "Game", "name": "Long cutscenes of Secret heroes", "default": 1, "choices": ["Never", "Sometimes", "Always"], "hint": "Sometimes: always when you fire it, now and then on Auto. Needs Ultimate cutscenes."},
 	{"key": "show_stats", "tab": "Game", "name": "Battle Stats panel", "default": true},
 	{"key": "quick_summons", "tab": "Game", "name": "Skip summon animations", "default": false},
 	{"key": "hide_summons", "tab": "Game", "name": "Hide summon results", "default": false, "hint": "Only a short summary. Secrets are still shown."},

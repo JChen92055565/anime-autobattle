@@ -2,7 +2,7 @@ class_name SummonScreen
 extends Control
 ## Summon reveal: a glowing orb that "upgrades" through the rarity colours up to
 ## the best result, then bursts into the result card (or a grid for x10).
-## Skipping is always free.
+## Skipping is always free. Runs in real time, so it also plays while the fight is paused.
 
 var _hud
 var _skip := false
@@ -60,8 +60,8 @@ func _ready() -> void:
 	UIKit.place(_continue_btn, 0.5, 1, 0, -60)
 
 
-func _process(delta: float) -> void:
-	_time += delta
+func _process(_delta: float) -> void:
+	_time = Time.get_ticks_msec() / 1000.0
 	if not visible:
 		return
 	# Gentle pulse on the orb, rainbow borders for Secret results.
@@ -99,7 +99,7 @@ func play(results: Array, hud, headline := "") -> void:
 	Sfx.play("summon_start")
 	_set_orb(Rarity.color_of(Rarity.RARE))
 	_orb.set_meta("base_scale", 0.0)
-	var t := create_tween()
+	var t := create_tween().set_ignore_time_scale(true)
 	t.tween_method(func(v): _orb.set_meta("base_scale", v), 0.0, 1.0, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await _wait(0.8)
 
@@ -138,7 +138,7 @@ func play(results: Array, hud, headline := "") -> void:
 			card.modulate.a = 0.0
 			_grid.add_child(card)
 		for card in _grid.get_children():
-			var ct := create_tween()
+			var ct := create_tween().set_ignore_time_scale(true)
 			ct.tween_property(card, "modulate:a", 1.0, 0.15)
 			if not _skip:
 				await _wait(0.03 if many else 0.08)

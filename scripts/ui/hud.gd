@@ -64,7 +64,9 @@ var _team_queued := false
 var _ability_tween: Tween
 var _toast_tween: Tween
 var _hud_tween: Tween
+var _flash_tween: Tween
 var _scene_overlay: SceneOverlay
+var _offline_popup: Control
 var _time := 0.0
 
 
@@ -76,7 +78,7 @@ func setup(p_main, p_battle: Battle) -> void:
 	main = p_main
 	battle = p_battle
 	stats_panel.battle = battle
-	battle.screen_flash.connect(flash)
+	battle.screen_flash.connect(fight_flash)
 	battle.wave_started.connect(_on_wave_started)
 	battle.wave_cleared.connect(_on_wave_cleared)
 	battle.team_wiped.connect(_on_team_wiped)
@@ -409,12 +411,21 @@ func _refresh_badges() -> void:
 	_pets_tile.waiting = Modes.eggs
 
 
-## True while a pop-up menu covers the fight.
+## True while a pop-up menu or the summon screen covers the fight.
 func menu_open() -> bool:
+	if summon_screen.visible:
+		return true
 	for c in _root.get_children():
 		if c is Modal and c.visible:
 			return true
 	return false
+
+
+## True while the player is doing something other than watching the fight: in a menu,
+## summoning (also Auto Summon), or reading the welcome-back pop-up. Ultimates then stay
+## in the background.
+func player_busy() -> bool:
+	return menu_open() or _auto_banner != null or is_instance_valid(_offline_popup)
 
 
 func toggle_pause() -> void:
@@ -549,8 +560,16 @@ func flash(color: Color, strength := 0.8, duration := 0.35) -> void:
 	if not Options.on("flashes"):
 		return
 	_flash_rect.color = Color(color.r, color.g, color.b, strength)
-	var t := create_tween()
-	t.tween_property(_flash_rect, "color:a", 0.0, duration)
+	if _flash_tween:
+		_flash_tween.kill()
+	_flash_tween = create_tween().set_ignore_time_scale(true)  # also fades while the fight is paused
+	_flash_tween.tween_property(_flash_rect, "color:a", 0.0, duration)
+
+
+## A flash that comes from the fight. Not shown over whatever the player is busy with.
+func fight_flash(color: Color, strength := 0.8, duration := 0.35) -> void:
+	if not player_busy():
+		flash(color, strength, duration)
 
 
 func banner(text: String, color := Color.WHITE, hold := 1.2) -> void:
@@ -570,9 +589,14 @@ func banner(text: String, color := Color.WHITE, hold := 1.2) -> void:
 
 
 func show_ability(f: Fighter) -> void:
+	_call_out(f, f.data.ability_name)
+
+
+## The hero's name and their move slide in at the left.
+func _call_out(f: Fighter, move: String) -> void:
 	if not Options.on("ability_names"):
 		return
-	_ability_label.text = "%s\n%s!" % [f.data.display_name, f.data.ability_name]
+	_ability_label.text = "%s\n%s!" % [f.data.display_name, move]
 	_ability_label.add_theme_color_override("font_color", f.data.accent_color.lightened(0.3))
 	if _ability_tween:
 		_ability_tween.kill()
@@ -587,16 +611,30 @@ func show_ability(f: Fighter) -> void:
 
 
 func show_ultimate(f: Fighter) -> void:
+	if player_busy():
+		return
+	if not Options.on("ult_camera"):
+		_call_out(f, f.data.ultimate_name)
+		return
 	flash(f.data.accent_color, 0.35, 0.4)
 	if Options.on("ability_names"):
 		_cutin.play(f)
 
 
+## Takes everything an ultimate put on the screen away at once.
+func stop_ultimate() -> void:
+	_cutin.stop()
+	if _flash_tween:
+		_flash_tween.kill()
+	_flash_rect.color.a = 0.0
+	_fade_hud(1.0, 0.0)
+
+
 ## Black cinema bars for the ultimate camera.
-## The rest of the HUD fades away meanwhile, unless a menu is open.
+## The rest of the HUD fades away meanwhile.
 func cinema_bars(on: bool) -> void:
 	_cutin.bars(on)
-	_fade_hud(0.0 if on and not menu_open() else 1.0, 0.15)
+	_fade_hud(0.0 if on else 1.0, 0.15)
 
 
 ## An ultimate cutscene takes the whole screen: everything else fades away until it ends.
@@ -807,6 +845,7 @@ func _show_offline_popup() -> void:
 	dim.color = Color(0, 0, 0, 0.6)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
+	_offline_popup = dim
 	var p := UIKit.panel(UIKit.BG, UIKit.GOLD, 32)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 16)

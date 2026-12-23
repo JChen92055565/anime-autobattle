@@ -21,6 +21,7 @@ File name: `<rarity number>_<id>.tres` (0 Rare, 1 Epic, 2 Legendary, 3 Mythic, 4
 - **Ultimate:** player-triggered. `ultimate_mult` × attack to every enemy (Healer: heals all).
   - **Cinematic:** `Main._on_ultimate` runs it: cut-in banner and cinema bars (`UltCutIn`, shows `portrait` if set), hard cut to a low front shot of the hero in slow motion, burst of speed into the strike, hit-stop + flash, cut to the targets with a zoom kick, then ease back. Teammates blocking the shot are hidden meanwhile.
   - Heroes with an `ultimate_scene` play their own cutscene instead (see "Ultimate cutscene" below). They use the cinematic when the player's settings skip the cutscene.
+  - While the player is in a menu or summoning (`HUD.player_busy()`), or has turned "Ultimate cutscenes" off, there is no cinematic, cutscene or cut-in: the ultimate just happens in the normal battle view. Flashes from the fight go through `HUD.fight_flash()`, so they never cover a menu.
   - **Look per style** (`UltFX.style_of`): Blade (melee) = crescent sweep + X slashes, Magic (ranged) = sky pillars + magic circles, Heavy (Titan / tank / size 1.3+) = ground slam with rings and cracks, Support (healer) = rising pillars and halos on allies. All coloured by `accent_color`. A hero's own signature effect goes in `UltFX.impact`.
   - Test shots: `--ult-slot=N --ult-at=SECONDS` (0.4 = wind-up, ~1.0 = impact).
 - **Obtaining:** `summonable` false = only via `unlock_type`:
