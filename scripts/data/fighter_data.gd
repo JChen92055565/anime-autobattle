@@ -78,14 +78,24 @@ extends Resource
 @export var body_color: Color = Color(0.9, 0.9, 0.9)
 @export var accent_color: Color = Color(1, 1, 1)
 ## Drop in a model exported from Blender (.glb in res://art/models/).
-## Leave empty to use the placeholder body.
+## Leave empty to use art/models/<id>.vrm or .glb, or the placeholder body if there is none.
 @export var model_scene: PackedScene
+## 1 = as exported. VRoid heroes (.vrm) are already sized for the game: 175 cm = 2 units.
 @export var model_scale: float = 1.0
 ## Swap the model's Blender materials for the game's anime cel shading + outline.
 ## Turn off to show the model exactly as exported.
 @export var toon_shading: bool = true
 ## Height of the model's head, so the health bar sits above it.
+## VRoid heroes measure this by themselves.
 @export var model_height: float = 2.0
+## Fighting style, for human-shaped models without animations of their own (all VRoid
+## heroes). Auto picks from the role and tags: Melee = Sword (Beast = Fists), others = Magic.
+@export_enum("Auto", "Sword", "Fists", "Magic", "Gun") var moves: int = 0
+## The weapon as its own model, held in the right hand. Its handle is at 0,0,0 and it
+## points up (Blender's Z).
+@export var weapon_scene: PackedScene
+## VRoid heroes without a weapon_scene hold a simple placeholder weapon. Off = empty hands.
+@export var stand_in_weapon: bool = true
 ## Visual size on the battlefield. Titans ~1.3, bosses 1.6 to 2.0.
 @export var size: float = 1.0
 ## Portrait for UI cards (optional).

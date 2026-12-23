@@ -10,6 +10,17 @@ extends RefCounted
 ##   ends with "_keep"  -> left exactly as exported (glass, special effects)
 ##   contains "glow"    -> becomes a bright glowing material (blooms)
 ##   contains "nooutline" -> cel shaded but no outline
+##
+## Models from VRoid Studio (.vrm) come with their own "MToon" materials.
+## Those are swapped for the same cel shading, so they match everything else.
+
+const CUTOUT_SHADER := preload("res://shaders/toon_cutout.gdshader")
+const BLEND_SHADER := preload("res://shaders/toon_blend.gdshader")
+const OUTLINE_CUTOUT_SHADER := preload("res://shaders/outline_cutout.gdshader")
+## Shadow colour on the skin of VRoid heroes: warmer and lighter than on clothes.
+const SKIN_SHADOW := Color(0.88, 0.68, 0.7)
+## Outline of VRoid heroes. Thinner than usual, because their shapes are finer.
+const VROID_LINE := 0.005
 
 
 ## Replaces the materials on every mesh under `root`. Returns the meshes
@@ -35,7 +46,11 @@ static func toonify(root: Node, outline := true, outline_thickness := 0.011) -> 
 
 static func _convert(src: Material, outline: bool, thickness: float) -> Material:
 	var mat_name := src.resource_name.to_lower()
-	if mat_name.ends_with("_keep") or not (src is BaseMaterial3D):
+	if mat_name.ends_with("_keep"):
+		return src
+	if _is_mtoon(src):
+		return _convert_mtoon(src, outline)
+	if not (src is BaseMaterial3D):
 		return src
 	var base := src as BaseMaterial3D
 	if base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
@@ -52,6 +67,43 @@ static func _convert(src: Material, outline: bool, thickness: float) -> Material
 		if toon.next_pass:  # the colour is in the texture, so use a brown that suits skin and cloth
 			(toon.next_pass as ShaderMaterial).set_shader_parameter("outline_color", Color(0.24, 0.13, 0.14))
 	return toon
+
+
+## True for the materials that the VRM addon gives VRoid models.
+static func _is_mtoon(m: Material) -> bool:
+	return m is ShaderMaterial and (m as ShaderMaterial).shader.resource_path.get_file().begins_with("mtoon")
+
+
+## VRoid material -> the game's cel shading, with the same colour and texture.
+static func _convert_mtoon(src: ShaderMaterial, outline: bool) -> ShaderMaterial:
+	var picture: Texture2D = src.get_shader_parameter("_MainTex")
+	var color: Color = src.get_shader_parameter("_Color")
+	var see_through := src.shader.resource_path.get_file().begins_with("mtoon_trans")
+	var part := src.resource_name.to_upper()
+	var face := part.contains("_FACE") or part.contains("_EYE")
+	var m := ShaderMaterial.new()
+	m.resource_name = src.resource_name
+	m.shader = BLEND_SHADER if see_through else CUTOUT_SHADER
+	m.render_priority = src.render_priority  # keeps the iris under the lashes
+	m.set_shader_parameter("albedo", color)
+	m.set_shader_parameter("albedo_texture", picture)
+	# VRoid paints shine into its textures, so the shader adds none.
+	m.set_shader_parameter("specular_strength", 0.0)
+	m.set_shader_parameter("rim_strength", 0.0)
+	if face:  # always evenly lit, like in anime: shadows on a nose or cheek look like dirt
+		m.set_shader_parameter("shadow_color", Color.WHITE)
+		m.set_shader_parameter("edge_warmth", 0.0)
+	elif part.contains("SKIN"):
+		m.set_shader_parameter("shadow_color", SKIN_SHADOW)
+	var line := src.next_pass as ShaderMaterial
+	if outline and line:  # VRoid only gives an outline to the parts that need one
+		var o := ShaderMaterial.new()
+		o.shader = OUTLINE_CUTOUT_SHADER
+		o.set_shader_parameter("thickness", VROID_LINE)
+		o.set_shader_parameter("albedo_texture", picture)
+		o.set_shader_parameter("width_texture", line.get_shader_parameter("_OutlineWidthTexture"))
+		m.next_pass = o
+	return m
 
 
 static func _all_nodes(root: Node) -> Array[Node]:

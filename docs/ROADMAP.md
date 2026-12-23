@@ -24,6 +24,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Gear stats are percentages, so gear stays useful at any level
 - Stand-in fighters: bodies about 6 heads tall with anime eyes, 5 hair styles, role/tag weapons, capes and halos by rarity, blinking and weapon swings; three-quarter view toward the camera
 - Blender pipeline: imported .glb models get anime shading automatically (material name tricks), and play idle/attack/ability/ultimate/hit/death animations by name
+- VRoid pipeline: a `.vrm` named after a fighter gets the game's shading, blinking, bouncy hair, a placeholder weapon and shared animations by itself
 - Original-style summoning: Mythic pity points (5,000), Mythic Tokens from maxed Mythics, Mythic Crafting (10 tokens = any Mythic), Auto Summon, Auto-sell duplicates by rarity
 - Battle Stats panel: damage dealt, taken, healed and shielded per team member, for this wave or since the team changed
 - Achievements: 10 goals in tiers (36 claims, 950 gems in total); older saves get credit where it can be worked out
@@ -59,7 +60,8 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 ## Next: identity (creative director)
 - [ ] Fill in `docs/CREATIVE_BRIEF.md`
 - [ ] Rename the game, rarities, worlds and fighters to fit the brief
-- [ ] First real character model in Blender → into the game
+- [ ] First real character: Kaito from VRoid Studio (the game is ready for him, see `docs/VROID.md`)
+- [ ] Real weapons from Blender for VRoid heroes (`weapon_scene`; now simple shapes), a bow animation, and off-hand items (shield, banner, lantern)
 - [ ] UI style pass (fonts, colours, panel shapes) to match the brief
 
 ## Next: feel and graphics

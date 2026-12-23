@@ -10,6 +10,9 @@ const SIZE := 256
 const CAMERA_POS := Vector3(-0.45, 1.82, -2.25)
 const CAMERA_LOOK := Vector3(0, 1.74, 0)
 const CAMERA_FOV := 19.0
+## Where the middle of the head goes, and how far that is above a model's head bone.
+const HEAD_SPOT := Vector3(0, 1.79, 0)
+const NECK_TO_FACE := 0.11
 
 static var _textures := {}   # fighter id -> ImageTexture
 static var _waiting: Array[FighterData] = []
@@ -86,13 +89,13 @@ func _put_on_stage(data: FighterData) -> void:
 	if data.model_scene == null:
 		StandIn.build(_stage, data, false, data.role != 2 and data.ability_mult >= Fighter.HEAVY_MULT)
 		return
-	var model := data.model_scene.instantiate()
-	_stage.add_child(model)
-	if model is Node3D:
-		(model as Node3D).scale = Vector3.ONE * data.model_scale
-		(model as Node3D).rotation.y = PI
-	if data.toon_shading:
-		ModelKit.toonify(model)
+	var built := HeroModel.build(_stage, data)
+	if HeroModel.play(built["anim"], built["moves"], "portrait") > 0.0:
+		(built["anim"] as AnimationPlayer).advance(0.2)  # out of the stiff T-pose
+	var skeleton := HeroModel.human_skeleton(built["model"])
+	if skeleton:  # heroes differ in height, so bring the head to where the camera looks
+		var head := skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Head"))
+		_stage.position = HEAD_SPOT - (head.origin + Vector3(0, NECK_TO_FACE, 0))
 
 
 func _photo() -> Image:

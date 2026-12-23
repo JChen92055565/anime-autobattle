@@ -42,6 +42,14 @@ static func build(root: Node3D, data: FighterData, is_enemy: bool, heavy: bool) 
 	return c._build(heavy)
 
 
+## Only the weapon, for a real model that has none yet. Handle at 0,0,0, pointing up.
+static func build_weapon(grip: Node3D, data: FighterData) -> void:
+	var c := StandIn.new()
+	c._into = grip
+	c._data = data
+	c._build_main_weapon(grip, data.role != 2 and data.ability_mult >= Fighter.HEAVY_MULT, data.accent_color, data.body_color)
+
+
 func _build(heavy: bool) -> Dictionary:
 	var d := _data
 	var skin: Color = d.body_color.lightened(0.15) if _enemy else SKIN_TONES[_seed % SKIN_TONES.size()]
@@ -215,7 +223,7 @@ func _build_weapon(pivot: Node3D, heavy: bool, trim: Color, outfit: Color) -> vo
 	wrist.position = HAND
 	wrist.rotation_degrees.x = -ARM_REST if d.role != 0 else -ARM_REST - 35.0
 	pivot.add_child(wrist)
-	var hand := Vector3.ZERO
+	_build_main_weapon(wrist, heavy, trim, outfit)
 	var glow_blade := VFX.shared_toon(trim, 2.0, true, 0.006)
 	var wood := VFX.shared_toon(Color(0.42, 0.28, 0.18))
 	var metal := VFX.shared_toon(Color(0.75, 0.77, 0.85), 0.1)
@@ -235,6 +243,14 @@ func _build_weapon(pivot: Node3D, heavy: bool, trim: Color, outfit: Color) -> vo
 			var lamp := _part(_sphere(0.07), VFX.shared_glow(trim, 4.0), Vector3(-0.37, 0.78, -0.08))
 			_meshes.erase(lamp)
 
+
+## The weapon in the right hand, pointing up from `wrist`.
+func _build_main_weapon(wrist: Node3D, heavy: bool, trim: Color, outfit: Color) -> void:
+	var d := _data
+	var hand := Vector3.ZERO
+	var glow_blade := VFX.shared_toon(trim, 2.0, true, 0.006)
+	var wood := VFX.shared_toon(Color(0.42, 0.28, 0.18))
+	var metal := VFX.shared_toon(Color(0.75, 0.77, 0.85), 0.1)
 	if d.role == 2:  # Healer staff with a glowing ring
 		_part(_cylinder(0.022, 1.7), wood, hand + Vector3(0, 0.08, 0), Vector3.ZERO, Vector3.ONE, wrist)
 		var ring := _part(_torus(0.1, 0.14), VFX.shared_glow(trim, 3.0), hand + Vector3(0, 1.0, 0), Vector3(90, 0, 0), Vector3.ONE, wrist)

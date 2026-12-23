@@ -2,6 +2,9 @@ extends Node
 ## Loads all game data from res://data/ at startup (autoloaded as "Content").
 ## Drop a new .tres into the right folder and it is in the game.
 
+## A model named after a fighter's or enemy's id (kaito.vrm) is used without filling in model_scene.
+const MODEL_DIR := "res://art/models"
+
 const FIGHTER_DIR := "res://data/fighters"
 const ENEMY_DIR := "res://data/enemies"
 const WORLD_DIR := "res://data/worlds"
@@ -44,6 +47,8 @@ func _ready() -> void:
 func reload() -> void:
 	fighters = _by_id(_load_dir(FIGHTER_DIR))
 	enemies = _by_id(_load_dir(ENEMY_DIR))
+	for f in fighters.values() + enemies.values():
+		_find_model(f)
 	gear = _by_id(_load_dir(GEAR_DIR))
 	worlds = _load_dir(WORLD_DIR)
 	worlds.sort_custom(func(a, b): return a.start_wave < b.start_wave)
@@ -87,6 +92,13 @@ func _load_dir(dir: String) -> Array:
 				res.id = fname.get_basename()
 			out.append(res)
 	return out
+
+
+func _find_model(data: FighterData) -> void:
+	for ending in ["vrm", "glb"]:
+		var path := "%s/%s.%s" % [MODEL_DIR, data.id, ending]
+		if data.model_scene == null and ResourceLoader.exists(path):
+			data.model_scene = load(path)
 
 
 func _by_id(list: Array) -> Dictionary:

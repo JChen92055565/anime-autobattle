@@ -103,6 +103,9 @@ Fighter pictures are photos of the 3D fighter, so a new model shows up by itself
 ## Sound (`art/audio/sfx/`)
 Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit`, `crit`, `coin`, `drop`, `level_up`, `awaken`, `ui_open`, `boss`, `ult_charge`, `ult_impact`, `summon_start`, `tier_up`, `reveal`, `reveal_big`. New sound names can be played from code with `Sfx.play("name")`.
 
+## Hero from VRoid Studio
+Save the export as `art/models/<id>.vrm` (e.g. `kaito.vrm`) and open the project in Godot once. Size, shading, animations and a placeholder weapon come by themselves. Settings and export options: **[VROID.md](VROID.md)**.
+
 ## 3D model from Blender
 1. Save the `.blend` in `art/source/` (Godot ignores this folder).
 2. File → Export → glTF 2.0, format **glTF Binary (.glb)**, into `art/models/`. Model faces Blender's Front view (numpad 1), feet at the origin, about 2 units tall.

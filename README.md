@@ -65,6 +65,10 @@ Everything in the game right now is placeholder content made to show the systems
 3. Click it and change the fields in the Inspector. Give it a unique `id`.
 4. It shows up in summons automatically.
 
+## Putting a VRoid hero in the game
+
+Export from VRoid Studio as `.vrm`, save it as `art/models/<id>.vrm` (the fighter's `id`, e.g. `kaito.vrm`) and open the project in Godot. Details: **`docs/VROID.md`**.
+
 ## Putting a Blender model in the game
 
 1. Save your `.blend` in `art/source/`.

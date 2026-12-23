@@ -81,6 +81,10 @@ var _eyes: Array = []
 var _weapon_pivot: Node3D
 var _blink_in := 3.0
 var _anim_names := {}
+## How long the animation that played last takes, in seconds.
+var _move_time := 0.0
+## What HeroModel.build() returned. Empty for placeholder bodies.
+var _model := {}
 
 
 func setup(p_data: FighterData, p_level: int, p_enemy: bool, p_hp: float, p_atk: float, p_battle, p_scale := 1.0) -> void:
@@ -111,15 +115,9 @@ func _ready() -> void:
 	_visual.scale = Vector3.ONE * body_scale
 	_body.add_child(_visual)
 	if data.model_scene:
-		var model := data.model_scene.instantiate()
-		_visual.add_child(model)
-		if model is Node3D:
-			(model as Node3D).scale = Vector3.ONE * data.model_scale
-			# glTF models face +Z (Blender's front view, -Y). Turn to this body's -Z forward.
-			(model as Node3D).rotation.y = PI
-		if data.toon_shading:
-			_flash_meshes.append_array(ModelKit.toonify(model))
-		_setup_anims(model)
+		_model = HeroModel.build(_visual, data)
+		_flash_meshes.append_array(_model["meshes"])
+		_setup_anims()
 	else:
 		_build_placeholder()
 	if data.rarity >= Rarity.LEGENDARY and not is_enemy:
@@ -182,7 +180,7 @@ func _process(delta: float) -> void:
 		_ready_ring.rotation.y += delta * 2.0
 	if not alive:
 		return
-	if _body and not _ulting:
+	if _body and not _ulting and not _has_shared_moves():  # those breathe by themselves
 		_body.position.y = sin(_time * 3.0 + _phase) * 0.04
 	if battle == null or not battle.is_fighting():
 		return
@@ -222,13 +220,17 @@ func _build_placeholder() -> void:
 	_blink_in = randf_range(1.0, 4.0)
 
 
-## Placeholder bodies: blink now and then.
+## Placeholder bodies and VRoid heroes: blink now and then.
 func _update_blink(delta: float) -> void:
-	if _eyes.is_empty():
+	if _eyes.is_empty() and _model.get("face") == null:
 		return
 	_blink_in -= delta
 	if _blink_in <= 0.0:
 		_blink_in = randf_range(2.0, 5.0)
+		if _model.get("face"):
+			var close := create_tween()
+			close.tween_property(_model["face"], _model["blink"], 1.0, 0.06)
+			close.tween_property(_model["face"], _model["blink"], 0.0, 0.1)
 		for e in _eyes:
 			var t := create_tween()
 			t.tween_property(e, "scale:y", 0.1, 0.05)
@@ -275,7 +277,8 @@ func _build_ready_ring() -> void:
 
 
 func _build_bar() -> void:
-	var height := (data.model_height if data.model_scene else 2.15) * body_scale
+	var top: float = _model.get("height", 2.15)
+	var height := top * body_scale
 	_bar_pivot = Node3D.new()
 	_bar_pivot.position = Vector3(0, height + 0.15, 0)
 	add_child(_bar_pivot)
@@ -397,7 +400,7 @@ func ultimate() -> void:
 	_ulting = true
 	_busy = true
 	_update_bar()
-	if not play_anim("ultimate"):
+	if not play_anim("ultimate", 0.47):
 		_swing(true)
 	if _action_tween:
 		_action_tween.kill()
@@ -445,7 +448,7 @@ func _attack(target: Fighter) -> void:
 	_attack_count += 1
 	add_energy(ENERGY_PER_ATTACK)
 	var is_ability := data.ability_every > 0 and _attack_count % data.ability_every == 0
-	if not play_anim("ability" if is_ability else "attack"):
+	if not play_anim("ability" if is_ability else "attack", _strike_delay(is_ability)):
 		_swing(is_ability)
 	if is_ability:
 		battle.announce_ability(self)
@@ -458,6 +461,16 @@ func _attack(target: Fighter) -> void:
 		_melee(target, dmg, is_ability, is_crit)
 	else:
 		_ranged(target, dmg, is_ability, is_crit)
+
+
+## Seconds from the start of an attack until it lands (see _melee), so the
+## animation can hit at the same moment. Shots leave right away.
+func _strike_delay(is_ability: bool) -> float:
+	if data.role != 0:
+		return 0.06
+	if not is_ability:
+		return 0.14
+	return 0.58 if is_heavy() else 0.32
 
 
 func _melee(target: Fighter, dmg: float, is_ability: bool, is_crit: bool) -> void:
@@ -979,8 +992,8 @@ func _die() -> void:
 	var t := create_tween()
 	if play_anim("death"):
 		# The model has its own death animation: let it play, then sink away.
-		t.tween_interval(_anim.current_animation_length)
-		t.tween_property(self, "scale", Vector3.ZERO, 0.3)
+		t.tween_interval(_move_time)
+		t.tween_property(self, "scale", Vector3.ONE * 0.01, 0.3)  # never 0: bouncy hair can't handle that
 	else:
 		t.tween_property(self, "scale", Vector3(1.4, 0.05, 1.4), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		t.tween_interval(0.8)
@@ -1001,9 +1014,15 @@ const _ANIM_KEYS := {
 }
 
 
-func _setup_anims(model: Node) -> void:
-	_anim = ModelKit.find_anim_player(model)
+func _setup_anims() -> void:
+	_anim = _model["anim"]
 	if _anim == null:
+		return
+	if _has_shared_moves():
+		_anim.animation_finished.connect(func(_n):
+			if alive:
+				play_anim("idle"))
+		play_anim("idle")
 		return
 	for key in _ANIM_KEYS:
 		_anim_names[key] = ModelKit.find_anim(_anim, _ANIM_KEYS[key])
@@ -1021,12 +1040,22 @@ func _setup_anims(model: Node) -> void:
 		_anim.play(idle)
 
 
+## True for models that use the shared animations (HeroModel.MOVES).
+func _has_shared_moves() -> bool:
+	return not _model.get("moves", {}).is_empty()
+
+
 ## Plays one of the named animations if the model has it. Returns true if it played.
-func play_anim(key: String) -> bool:
+## lead: seconds until the damage lands. Shared animations are timed to it.
+func play_anim(key: String, lead := 0.0) -> bool:
 	if _anim == null:
 		return false
+	if _has_shared_moves():
+		_move_time = HeroModel.play(_anim, _model["moves"], key, lead)
+		return _move_time > 0.0
 	var anim_name: String = _anim_names.get(key, "")
 	if anim_name == "":
 		return false
 	_anim.play(anim_name, 0.1)
+	_move_time = _anim.current_animation_length
 	return true
