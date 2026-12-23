@@ -37,7 +37,10 @@ var _world_label: Label
 var _traits_box: VBoxContainer
 var _banner: Label
 var _ability_label: Label
-var _ult_label: Label
+var _cutin: UltCutIn
+## Above the rest of the HUD: the ultimate cut-in and the full-screen flash, which stay while the HUD hides.
+var _fx_layer: CanvasLayer
+var _hide_tween: Tween
 var _toast_label: Label
 var _flash_rect: ColorRect
 var _team_strip: HBoxContainer
@@ -60,7 +63,6 @@ var _team_look: Array = []   # see _card_look()
 var _refresh_queued := false
 var _team_queued := false
 var _ability_tween: Tween
-var _ult_tween: Tween
 var _toast_tween: Tween
 var _time := 0.0
 
@@ -135,11 +137,11 @@ func _ready() -> void:
 	UIKit.place(_ability_label, 0.0, 0.42, ABILITY_X, 0)
 
 	# Ultimate title, centre.
-	_ult_label = UIKit.label("", 88, Color.WHITE, 16)
-	_ult_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ult_label.modulate.a = 0.0
-	_root.add_child(_ult_label)
-	UIKit.place(_ult_label, 0.5, 0.3)
+	_fx_layer = CanvasLayer.new()
+	_fx_layer.layer = layer + 1
+	add_child(_fx_layer)
+	_cutin = UltCutIn.new()
+	_fx_layer.add_child(_cutin)
 
 	# Bottom-middle: team cards (click a charged card to fire its ultimate).
 	_team_strip = HBoxContainer.new()
@@ -209,7 +211,7 @@ func _ready() -> void:
 	_flash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash_rect.color = Color(1, 1, 1, 0)
-	_root.add_child(_flash_rect)
+	_fx_layer.add_child(_flash_rect)
 	_root.move_child(_toast_label, -1)  # readable over open menus too
 
 
@@ -584,21 +586,19 @@ func show_ability(f: Fighter) -> void:
 
 func show_ultimate(f: Fighter) -> void:
 	flash(f.data.accent_color, 0.35, 0.4)
-	if not Options.on("ability_names"):
-		return
-	_ult_label.text = f.data.ultimate_name.to_upper()
-	_ult_label.add_theme_color_override("font_color", f.data.accent_color.lightened(0.4))
-	_ult_label.pivot_offset = _ult_label.size * 0.5
-	if _ult_tween:
-		_ult_tween.kill()
-	_ult_label.modulate.a = 0.0
-	_ult_label.scale = Vector2.ONE * 2.0
-	_ult_tween = create_tween().set_ignore_time_scale(true)
-	_ult_tween.set_parallel(true)
-	_ult_tween.tween_property(_ult_label, "modulate:a", 1.0, 0.1)
-	_ult_tween.tween_property(_ult_label, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_ult_tween.chain().tween_interval(0.9)
-	_ult_tween.chain().tween_property(_ult_label, "modulate:a", 0.0, 0.3)
+	if Options.on("ability_names"):
+		_cutin.play(f)
+
+
+## Black cinema bars for the ultimate camera.
+## The rest of the HUD fades away meanwhile, unless a menu is open.
+func cinema_bars(on: bool) -> void:
+	_cutin.bars(on)
+	if _hide_tween:
+		_hide_tween.kill()
+	var a := 0.0 if on and not menu_open() else 1.0
+	_hide_tween = create_tween().set_ignore_time_scale(true)
+	_hide_tween.tween_property(_root, "modulate:a", a, 0.15)
 
 
 func toast(text: String, color := Color.WHITE) -> void:

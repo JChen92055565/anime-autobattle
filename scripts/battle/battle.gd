@@ -9,6 +9,7 @@ signal team_wiped(wave: int)
 signal world_changed(world: WorldData)
 signal ability_used(fighter: Fighter)
 signal ultimate_started(fighter: Fighter)
+signal ultimate_hit(fighter: Fighter, spots: Array)
 signal hit_landed(big: bool, by_enemy: bool)
 ## The battle switched between waves, tower and daily boss.
 signal mode_changed
@@ -455,6 +456,11 @@ func announce_ability(f: Fighter) -> void:
 
 func on_hit(big: bool, by_enemy: bool) -> void:
 	hit_landed.emit(big, by_enemy)
+
+
+## A fighter's ultimate just landed on these spots (Main cuts the camera to them).
+func on_ultimate_hit(f: Fighter, spots: Array) -> void:
+	ultimate_hit.emit(f, spots)
 
 
 ## Fires a team fighter's ultimate if it is charged. Returns true if it fired.

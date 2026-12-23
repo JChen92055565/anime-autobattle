@@ -19,6 +19,9 @@ File name: `<rarity number>_<id>.tres` (0 Rare, 1 Epic, 2 Legendary, 3 Mythic, 4
   - Any `ability_mult` of **8 or more is a HEAVY hit**: leap-and-slam, giant red numbers, shockwave, big screen shake. Give heavies a slow `attack_interval` (2.5 to 3.5 s) so they stay fair.
   - `lifesteal`: passive, heals for that fraction of all damage dealt (0.1 = 10%).
 - **Ultimate:** player-triggered. `ultimate_mult` × attack to every enemy (Healer: heals all).
+  - **Cinematic:** `Main._on_ultimate` runs it: cut-in banner and cinema bars (`UltCutIn`, shows `portrait` if set), hard cut to a low front shot of the hero in slow motion, burst of speed into the strike, hit-stop + flash, cut to the targets with a zoom kick, then ease back. Teammates blocking the shot are hidden meanwhile.
+  - **Look per style** (`UltFX.style_of`): Blade (melee) = crescent sweep + X slashes, Magic (ranged) = sky pillars + magic circles, Heavy (Titan / tank / size 1.3+) = ground slam with rings and cracks, Support (healer) = rising pillars and halos on allies. All coloured by `accent_color`. A hero's own signature effect goes in `UltFX.impact`.
+  - Test shots: `--ult-slot=N --ult-at=SECONDS` (0.4 = wind-up, ~1.0 = impact).
 - **Obtaining:** `summonable` false = only via `unlock_type`:
   - Reach wave (`unlock_value` = wave)
   - Beat a boss with 3+ of a tag (`unlock_value` = count, `unlock_tag` = tag)

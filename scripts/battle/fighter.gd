@@ -423,14 +423,17 @@ func _ultimate_strike() -> void:
 		return
 	var parent := get_parent()
 	var amount := attack_power() * data.ultimate_mult
+	var spots: Array = []
 	if data.role == 2:
 		for ally in battle.allies_of(self):
-			VFX.beam(parent, ally.position, data.accent_color)
+			spots.append(ally.position)
 			ally.heal(amount * 0.5, uid)
 	else:
 		for foe in battle.enemies_of(self):
-			VFX.beam(parent, foe.position, data.accent_color)
+			spots.append(foe.position)
 			foe.take_damage(amount * randf_range(0.95, 1.05), true, data.accent_color, true, false, uid)
+	UltFX.impact(parent, position, spots, data.accent_color, UltFX.style_of(data))
+	battle.on_ultimate_hit(self, spots)
 	battle.on_hit(true, is_enemy)
 	Sfx.play("ult_impact")
 	if data.role != 2:

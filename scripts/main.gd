@@ -21,6 +21,16 @@ var _cam_target := Vector3.ZERO
 var _cam_fov := 44.0
 var _focus := Vector3.ZERO
 var _focus_amount := 0.0
+## Ultimate camera: where it sits around _focus, how far it has swung round, and a quick zoom kick.
+var _close_offset := Vector3(0.0, 1.4, 4.6)
+var _orbit := 0.0
+var _close_fov := 44.0
+var _fov_kick := 0.0
+var _cine_hero: Fighter
+var _cine_id := 0
+var _cine_hit := false
+## Real time (ms) until which the fight is frozen for a hit-stop.
+var _hitstop_until := 0
 var _cinematic_busy := false
 var _time := 0.0
 var _world_tween: Tween
@@ -41,6 +51,7 @@ func _ready() -> void:
 	battle.hit_landed.connect(_on_hit_landed)
 	battle.ability_used.connect(_on_ability_used)
 	battle.ultimate_started.connect(_on_ultimate)
+	battle.ultimate_hit.connect(_on_ultimate_hit)
 	battle.world_changed.connect(_on_world_changed)
 
 	hud = HUD.new()
@@ -56,12 +67,14 @@ func _ready() -> void:
 
 ## Dev helper: `godot --path . -- --test --shot=C:/out.png [--shot-delay=4] [--summon]`
 ## saves a screenshot and quits. Other flags: --fill-team, --team=id,id,.., --open-team, --wave=N,
-## --set=key:value,.. (settings), --ult (fires an ultimate just before the shot), --shot-on-heavy / --shot-on-taunt (shoots right after one), --panel=summon|index|settings.
+## --set=key:value,.. (settings), --ult (fires an ultimate just before the shot; --ult-at=SECONDS shoots that long after it starts, --ult-slot=N picks the hero), --shot-on-heavy / --shot-on-taunt (shoots right after one), --panel=summon|index|settings.
 func _handle_dev_args() -> void:
 	var shot := ""
 	var delay := 4.0
 	var summon := false
 	var ult := false
+	var ult_at := 0.6
+	var ult_slot := -1
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			shot = a.trim_prefix("--shot=")
@@ -71,6 +84,12 @@ func _handle_dev_args() -> void:
 			summon = true
 		elif a == "--ult":
 			ult = true
+		elif a.begins_with("--ult-at="):
+			# --ult-at=1.0 : seconds (real time) after the ultimate starts to take the shot.
+			ult = true
+			ult_at = float(a.trim_prefix("--ult-at="))
+		elif a.begins_with("--ult-slot="):
+			ult_slot = int(a.trim_prefix("--ult-slot=")) - 1
 		elif a.begins_with("--wave="):
 			Game.wave = int(a.trim_prefix("--wave="))
 			Game.best_wave = Game.wave
@@ -116,12 +135,15 @@ func _handle_dev_args() -> void:
 		await get_tree().create_timer(0.12).timeout
 	elif ult:
 		await get_tree().create_timer(maxf(0.1, delay - 0.6)).timeout
-		for f in battle.team:
+		var order: Array = battle.team.duplicate()
+		if ult_slot >= 0 and battle.team_by_slot[ult_slot]:
+			order.push_front(battle.team_by_slot[ult_slot])
+		for f in order:
 			if is_instance_valid(f) and f.alive:
 				f.energy = Fighter.ENERGY_MAX
 				battle.trigger_ultimate(f)
 				break
-		await get_tree().create_timer(0.6, true, false, true).timeout
+		await get_tree().create_timer(ult_at, true, false, true).timeout
 	else:
 		await get_tree().create_timer(delay).timeout
 	await RenderingServer.frame_post_draw
@@ -155,8 +177,10 @@ func _process(delta: float) -> void:
 	if _should_pause() and not hud.summon_screen.visible:
 		Engine.time_scale = 0.0
 		return
-	if _slowmo:
-		Engine.time_scale = 0.3
+	if Time.get_ticks_msec() < _hitstop_until:
+		Engine.time_scale = 0.03
+	elif _slowmo:
+		Engine.time_scale = 0.25
 	elif hud and hud.summon_screen.visible:
 		Engine.time_scale = 1.0
 	else:
@@ -164,12 +188,14 @@ func _process(delta: float) -> void:
 	_time += delta
 	# Slow idle drift so the scene never looks frozen; pull in toward a fighter during ultimates.
 	var drift := Vector3(sin(_time * 0.15) * 0.4, sin(_time * 0.21) * 0.1, 0)
-	var close_pos := _focus + Vector3(0.0, 1.4, 4.6)
+	var close_pos := _focus + _close_offset.rotated(Vector3.UP, _orbit)
 	if not Options.on("camera_sway"):
 		drift = Vector3.ZERO
-	camera.position = (_cam_base + drift).lerp(close_pos, _focus_amount * 0.75)
+	camera.position = (_cam_base + drift).lerp(close_pos, _focus_amount)
 	camera.look_at(_cam_target.lerp(_focus, _focus_amount), Vector3.UP)
-	camera.fov = lerpf(_cam_fov, 44.0, _focus_amount)  # the close-up looks the same in every view
+	camera.fov = lerpf(_cam_fov, _close_fov + _fov_kick, _focus_amount)  # the close-up looks the same in every view
+	if _cinematic_busy:
+		_clear_shot()
 	if _shake > 0.0:
 		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.25
 		camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.25
@@ -215,20 +241,100 @@ func _on_ability_used(f: Fighter) -> void:
 func _on_ultimate(f: Fighter) -> void:
 	hud.show_ultimate(f)
 	Sfx.play("ult_charge")
+	var style := UltFX.style_of(f.data)
+	UltFX.charge(f.get_parent(), f.position, f.data.accent_color, style)
 	if _cinematic_busy or not Options.on("ult_camera"):
 		return
+	# 1. Wind-up: hard cut to a low shot of the hero, swinging round them, world in slow motion.
 	_cinematic_busy = true
-	_focus = f.position + Vector3(0, 1.35, 0)
-	var t := create_tween().set_ignore_time_scale(true)
-	t.tween_property(self, "_focus_amount", 1.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_cine_id += 1
+	var id := _cine_id
+	_cine_hero = f
+	_cine_hit = false
+	var side := 1.0 if f.position.x <= 0.0 else -1.0
+	hud.cinema_bars(true)
+	_focus = f.position + Vector3(0, 1.7 * f.body_scale, 0)   # chest height while they rise for the strike
+	# Low, from the front: between the hero and the enemies, so we see their face.
+	_close_offset = Vector3(0.0, -0.2, 4.2) * maxf(f.body_scale, 0.8)
+	_close_fov = 40.0
+	_fov_kick = 0.0
+	_orbit = 1.15 * side
+	_focus_amount = 1.0
+	var swing := create_tween().set_ignore_time_scale(true)
+	swing.tween_property(self, "_orbit", 0.6 * side, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_slowmo = true
-	await get_tree().create_timer(0.75, true, false, true).timeout
+	await get_tree().create_timer(0.6, true, false, true).timeout
+	# 2. Burst of speed into the strike (see _on_ultimate_hit). If it never lands, wrap up anyway.
 	_slowmo = false
-	shake(1.0)
+	await get_tree().create_timer(1.4, true, false, true).timeout
+	if id == _cine_id and not _cine_hit:
+		_end_cinematic(id)
+
+
+## 3. Impact: freeze for a split second, flash, then cut to the targets with a zoom kick.
+func _on_ultimate_hit(f: Fighter, spots: Array) -> void:
+	var heavy := UltFX.style_of(f.data) == UltFX.Style.HEAVY
+	var support := UltFX.style_of(f.data) == UltFX.Style.SUPPORT
+	if not support:
+		hud.flash(Color.WHITE, 0.35, 0.16)
+		shake(1.4 if heavy else 1.0)
+	if not _cinematic_busy or f != _cine_hero or _cine_hit or spots.is_empty():
+		return
+	_cine_hit = true
+	var id := _cine_id
+	if not support:
+		_hitstop_until = Time.get_ticks_msec() + (130 if heavy else 90)
+	var center := Vector3.ZERO
+	for p in spots:
+		center += p
+	center /= spots.size()
+	var side := 1.0 if f.position.x <= 0.0 else -1.0
+	_focus = center + Vector3(0, 1.0, 0)
+	_close_offset = Vector3(0.0, 2.2, 7.0)
+	_orbit = 0.3 * side
+	_fov_kick = -9.0
+	var kick := create_tween().set_ignore_time_scale(true)
+	kick.tween_property(self, "_fov_kick", 0.0, 0.45).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	kick.parallel().tween_property(self, "_orbit", 0.12 * side, 0.7)
+	await get_tree().create_timer(0.7, true, false, true).timeout
+	_end_cinematic(id)
+
+
+## Hides fighters standing between the camera and what it looks at, so a
+## teammate never fills the close-up. Shown again when the cinematic ends.
+func _clear_shot() -> void:
+	var eye := camera.global_position
+	var look := _cam_target.lerp(_focus, _focus_amount)
+	for f in battle.team + battle.enemies:
+		if not is_instance_valid(f) or f == _cine_hero:
+			continue
+		var p := f.position + Vector3(0, 1.0 * f.body_scale, 0)
+		var seg := look - eye
+		var t := clampf((p - eye).dot(seg) / maxf(seg.length_squared(), 0.001), 0.0, 1.0)
+		var blocking := t < 0.92 and p.distance_to(eye + seg * t) < 0.9 * maxf(f.body_scale, 1.0)
+		f.visible = not blocking
+
+
+func _show_all_fighters() -> void:
+	for f in battle.team + battle.enemies:
+		if is_instance_valid(f):
+			f.visible = true
+
+
+## 4. Ease back to the normal battle camera.
+func _end_cinematic(id: int) -> void:
+	if id != _cine_id or not _cinematic_busy:
+		return
+	_slowmo = false
+	hud.cinema_bars(false)
+	_show_all_fighters()
 	var back := create_tween().set_ignore_time_scale(true)
-	back.tween_property(self, "_focus_amount", 0.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	back.tween_property(self, "_focus_amount", 0.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await back.finished
-	_cinematic_busy = false
+	if id == _cine_id:
+		_cinematic_busy = false
+		_cine_hero = null
+		_show_all_fighters()
 
 
 # --- Worlds -----------------------------------------------------------------------
