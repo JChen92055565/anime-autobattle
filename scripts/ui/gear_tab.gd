@@ -1,10 +1,12 @@
 class_name GearTab
 extends VBoxContainer
-## Gear tab of the Heroes menu: the bag, crafting from world fragments, and
-## reforging (a placeholder for now).
+## Gear tab of the Heroes menu: your gear, salvaging, crafting from world
+## fragments, and reforging with ore.
 
 const TILE_SIZE := Vector2(118, 112)
 const PAGES := ["My gear", "Craft", "Reforge"]
+## One per grade in Game.GRADES.
+const GRADE_COLORS := [Color(1.0, 0.45, 0.9), Color(1.0, 0.85, 0.35), Color(0.5, 1.0, 0.55), Color(0.5, 0.8, 1.0), Color(0.75, 0.75, 0.8)]
 
 var panel: HeroesPanel
 var _page := 0
@@ -15,6 +17,10 @@ var _rarity := 0         # craft: chosen rarity
 var _gear_id := ""       # craft: chosen piece
 var _status := ""        # status effect being explained
 var _made := ""          # craft: last result
+var _salvaging := false  # My gear: clicking picks pieces to salvage
+var _picked: Array = []  # item uids to salvage
+var _sure := false       # the salvage button was clicked once
+var _auto_panel: AutoSalvagePanel
 
 var _tabs: HBoxContainer
 var _tools: HBoxContainer
@@ -24,6 +30,8 @@ var _side: VBoxContainer
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
+	_auto_panel = AutoSalvagePanel.new()
+	panel.add_child.call_deferred(_auto_panel)
 	_tabs = _row(self)
 	_tools = _row(self)
 	var cols := _row(self)
@@ -58,7 +66,9 @@ func refresh() -> void:
 	for part in [_tabs, _tools, _grid, _side]:
 		panel.clear(part)
 	for i in PAGES.size():
-		_choice(_tabs, PAGES[i], i == _page, func(): _page = i)
+		_choice(_tabs, PAGES[i], i == _page, func():
+			_page = i
+			_stop_salvaging())
 	match _page:
 		0: _build_bag()
 		1: _build_craft()
@@ -87,28 +97,100 @@ func _build_bag() -> void:
 	_choice(_tools, "All", _slot == -1, func(): _slot = -1)
 	for i in Game.GEAR_SLOTS.size():
 		_choice(_tools, Game.GEAR_SLOTS[i], _slot == i, func(): _slot = i)
-	var salvage := UIKit.button("Salvage unused Rare & Epic", Color(0.5, 0.4, 0.2), 18)
-	salvage.tooltip_text = "Turns Rare and Epic gear into gold. Gear used by any saved team is safe."
+	var salvage := UIKit.button("Cancel salvaging" if _salvaging else "Salvage items", Color(0.8, 0.45, 0.2), 18)
 	salvage.pressed.connect(func():
-		if Game.salvage_below(Rarity.EPIC) > 0:
-			Sfx.play("coin"))
+		var start := not _salvaging
+		_stop_salvaging()
+		_salvaging = start
+		refresh())
 	_tools.add_child(salvage)
+	var boxes: int = Game.settings["auto_salvage"].size()
+	var auto := UIKit.button("Auto salvage: %s" % ("on" if boxes > 0 else "off"), Color(0.3, 0.65, 0.4) if boxes > 0 else Color(0.4, 0.4, 0.5), 18)
+	auto.pressed.connect(_auto_panel.open_panel)
+	_tools.add_child(auto)
 
+	_show_items(func(it): return it["uid"] == _item or _picked.has(it["uid"]), _click_item)
+	if _salvaging:
+		_build_salvage_side()
+		return
+	_build_wearer_picker()
+	_build_item_side()
+
+
+func _click_item(it: Dictionary) -> void:
+	if not _salvaging:
+		_item = it["uid"]
+	elif _picked.has(it["uid"]):
+		_picked.erase(it["uid"])
+	elif Game.can_salvage(it):
+		_picked.append(it["uid"])
+	_sure = false
+	refresh()
+
+
+## Fills the left side with gear. chosen: which tiles are marked. on_click: gets the item.
+func _show_items(chosen: Callable, on_click: Callable) -> void:
 	var items := Game.inventory.filter(func(it): return _slot == -1 or Content.gear[it["id"]].slot == _slot)
 	items.sort_custom(func(a, b): return Game.item_power(a) > Game.item_power(b))
 	for it in items:
-		var tile := GearTile.create(it, TILE_SIZE, it["uid"] == _item)
+		var tile := GearTile.create(it, TILE_SIZE, chosen.call(it))
 		var holder := Game.equipped_by(it["uid"])
 		if holder != -1:
 			tile.add_wearer(Game.get_data(Game.entry(holder)["id"]))
-		tile.pressed.connect(func():
-			_item = it["uid"]
-			refresh())
+		if _salvaging and not Game.can_salvage(it):
+			tile.modulate.a = 0.35
+		tile.pressed.connect(on_click.bind(it))
 		_grid.add_child(tile)
 	if items.is_empty():
 		_grid.add_child(UIKit.label("No gear yet. Enemies drop it, and bosses always do.", 20, Color(1, 1, 1, 0.6), 2))
-	_build_wearer_picker()
-	_build_item_side()
+
+
+# --- Salvage ---
+
+func _stop_salvaging() -> void:
+	_salvaging = false
+	_picked.clear()
+	_sure = false
+
+
+func _build_salvage_side() -> void:
+	_picked = _picked.filter(func(uid): return not Game.item(uid).is_empty())
+	var items := _picked.map(func(uid): return Game.item(uid))
+	var worth := Game.salvage_worth(items)
+	_note("Salvage", UIKit.GOLD, 26)
+	_note("Click every piece you want to turn into gold, ore and gems. Gear that a hero wears or a saved team uses is safe.")
+	_note("%d picked" % _picked.size(), Color.WHITE, 26)
+	_note("+%s gold   +%d ore   +%d gems" % [UIKit.fmt(worth["gold"]), worth["ore"], worth["gems"]], Color(0.6, 1.0, 0.7), 20)
+	_note("Pick all of a rarity (skips upgraded gear):")
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	_side.add_child(grid)
+	for r in Rarity.NAMES.size():
+		var uids := Game.inventory.filter(func(it): return int(it["rarity"]) == r and Game.plus_of(it) == 0 and Game.can_salvage(it)).map(func(it): return it["uid"])
+		if uids.is_empty():
+			continue
+		_choice(grid, "%s (%d)" % [Rarity.name_of(r), uids.size()], uids.all(func(uid): return _picked.has(uid)), func():
+			_sure = false
+			for uid in uids:
+				if not _picked.has(uid):
+					_picked.append(uid)).custom_minimum_size = Vector2(200, 0)
+	var go := UIKit.button("Sure? Salvage %d" % _picked.size() if _sure else "Salvage %d" % _picked.size(), Color(0.8, 0.25, 0.25) if _sure else Color(0.3, 0.7, 0.4), 22)
+	go.disabled = _picked.is_empty()
+	go.pressed.connect(func():
+		if not _sure:
+			_sure = true
+			refresh()
+			return
+		var uids := _picked.duplicate()
+		_stop_salvaging()
+		Game.salvage(uids)
+		Sfx.play("coin"))
+	_side.add_child(go)
+	_choice(_side, "Clear", false, func():
+		_picked.clear()
+		_sure = false)
 
 
 ## Who gets the gear: the four team heroes, plus whoever was selected.
@@ -143,6 +225,7 @@ func _build_item_side() -> void:
 	var color := Rarity.color_of(it["rarity"]).lightened(0.2)
 	_note(Game.item_name(it), color, 24)
 	_note(stat_text(Game.item_stats(it)), Color.WHITE, 20)
+	_note(grade_text(Game.roll_of(it)), GRADE_COLORS[Game.grade_index(Game.roll_of(it))])
 	var teams := Game.teams_using_item(_item)
 	if not teams.is_empty():
 		_note("Also used by team %s" % ", ".join(teams.map(func(n): return str(n))), Color(0.6, 1.0, 0.7))
@@ -212,6 +295,11 @@ func _upgrade_button(it: Dictionary) -> Button:
 	return b
 
 
+## "Grade A (78%)"
+static func grade_text(roll: float) -> String:
+	return "Grade %s (%d%%)" % [Game.GRADES[Game.grade_index(roll)], int(roll * 100.0)]
+
+
 static func stat_text(s: Dictionary) -> String:
 	var parts: Array[String] = []
 	for stat in [["atk", "ATK"], ["hp", "HP"], ["speed", "Speed"], ["crit", "Crit"]]:
@@ -270,12 +358,38 @@ func _build_craft_button() -> void:
 	_side.add_child(b)
 
 
-# --- Reforge (placeholder) ----------------------------------------------------------
+# --- Reforge ------------------------------------------------------------------------
 
 func _build_reforge() -> void:
-	_grid.add_child(UIKit.label("Reforging is coming later.", 24, Color(1, 1, 1, 0.6), 4))
-	_note("Reforge", UIKit.GOLD, 24)
-	_note("The plan: every piece of gear gets a grade from C to S. A better grade means bigger stats. Ores, farmed from fights, roll the grade again, and you choose the old or the new roll.")
-	var b := UIKit.button("Coming later", Color(0.4, 0.4, 0.5), 22)
-	b.disabled = true
-	_side.add_child(b)
+	_show_items(func(it): return it["uid"] == _item, _click_item)
+	_note("Ore: %s" % UIKit.fmt(Bag.ore), UIKit.GOLD, 26)
+	_note("Every piece of gear has a grade from %s (best) to %s. Reforging rolls the grade again, and you keep whichever you like. Ore comes from normal waves and salvaging." % [Game.GRADES[0], Game.GRADES[-1]])
+	var it := Game.item(_item)
+	if it.is_empty():
+		_note("Pick a piece to reforge.")
+		return
+	_note(Game.item_name(it), Rarity.color_of(it["rarity"]).lightened(0.2), 24)
+	if not it.has("offer"):
+		_roll_note("", it, Game.roll_of(it))
+		var cost: int = Game.REFORGE_ORE[int(it["rarity"])]
+		var b := UIKit.button("Reforge  (%d ore)" % cost, Color(0.9, 0.5, 0.2), 22)
+		b.disabled = not Game.can_reforge(it)
+		b.pressed.connect(func():
+			if Game.reforge(it["uid"]):
+				Sfx.play("coin"))
+		_side.add_child(b)
+		return
+	_roll_note("Old: ", it, Game.roll_of(it))
+	_roll_note("New: ", it, float(it["offer"]))
+	var row := _row(_side)
+	for choice in [["Keep old", false, Color(0.4, 0.4, 0.5)], ["Use new", true, Color(0.3, 0.7, 0.4)]]:
+		var b := UIKit.button(choice[0], choice[2], 22)
+		b.pressed.connect(func(): Game.answer_reforge(it["uid"], choice[1]))
+		row.add_child(b)
+
+
+## The grade and stats this item has with a roll.
+func _roll_note(before: String, it: Dictionary, roll: float) -> void:
+	var sample := it.duplicate()
+	sample["roll"] = roll
+	_note("%s%s\n%s" % [before, grade_text(roll), stat_text(Game.item_stats(sample))], GRADE_COLORS[Game.grade_index(roll)], 20)

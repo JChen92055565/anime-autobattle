@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrinketData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trinket_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "leaf_bow"
+display_name = "Leaf Bow"
+rarity = 0
+color = Color(0.5, 0.85, 0.45, 1)
+power = 2.0

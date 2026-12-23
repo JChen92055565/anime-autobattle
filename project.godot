@@ -17,6 +17,8 @@ Content="*res://scripts/autoload/content.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Rewards="*res://scripts/autoload/rewards.gd"
 Modes="*res://scripts/autoload/modes.gd"
+Sigils="*res://scripts/autoload/sigils.gd"
+Bag="*res://scripts/autoload/bag.gd"
 Game="*res://scripts/autoload/game.gd"
 
 [display]

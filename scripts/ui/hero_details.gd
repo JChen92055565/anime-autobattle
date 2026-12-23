@@ -27,7 +27,9 @@ func refresh() -> void:
 	_add_skills(data)
 	_add_team_button(e)
 	_add_level_button(e)
-	_add_awaken_button(e)
+	_add_scrolls(e)
+	_add_star_button(e)
+	_add_more_row(e)
 	_add_sell_button(e, data)
 	_add_gear(e)
 
@@ -36,12 +38,12 @@ func _add_header(e: Dictionary, data: FighterData) -> void:
 	var color := Rarity.color_of(data.rarity)
 	var top := HBoxContainer.new()
 	add_child(top)
-	var name_l := UIKit.label(data.display_name, 34, Color.WHITE, 8)
+	var name_l := UIKit.label(data.awakened_title() if e["awakened"] else data.display_name, 34, Color.WHITE, 8)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(name_l)
 	var fav := Game.is_fav(e)
 	var fav_btn := UIKit.button("♥" if fav else "♡", Color(0.85, 0.3, 0.5) if fav else Color(0.35, 0.3, 0.4), 20)
-	fav_btn.tooltip_text = "Favorites can't be sold or used up by awakening."
+	fav_btn.tooltip_text = "Favorites can't be sold or used up by star ups."
 	fav_btn.pressed.connect(func(): Game.toggle_fav(panel.selected))
 	top.add_child(fav_btn)
 
@@ -60,7 +62,7 @@ func _add_header(e: Dictionary, data: FighterData) -> void:
 	var info := VBoxContainer.new()
 	row.add_child(info)
 	info.add_child(UIKit.label("%s  %s" % [Rarity.name_of(data.rarity).to_upper(), "*".repeat(int(e.get("stars", 1)))], 18, color.lightened(0.2), 4))
-	info.add_child(UIKit.label("Level %d   %s" % [int(e["level"]), HeroTeamTab.ROLE_NAMES[data.role]], 20))
+	info.add_child(UIKit.label("Level %d%s   %s" % [int(e["level"]), " (%d%%)" % int(e["xp"] * 100) if e["xp"] > 0.0 else "", HeroTeamTab.ROLE_NAMES[data.role]], 20))
 	info.add_child(UIKit.label("HP %s   ATK %s" % [UIKit.fmt(int(s["hp"])), UIKit.fmt(int(s["atk"]))], 20))
 	var armor := "   Armor %d%%" % int(round(data.armor * 100.0)) if data.armor > 0.0 else ""
 	info.add_child(UIKit.label("Speed %+d%%   Crit %d%%" % [int(round(s["speed"] * 100.0)), int(round(s["crit"] * 100.0))], 18, Color(1, 1, 1, 0.75), 2))
@@ -125,15 +127,51 @@ func _add_level_button(e: Dictionary) -> void:
 	add_child(b)
 
 
-func _add_awaken_button(e: Dictionary) -> void:
+## XP scrolls, one button per size you own.
+func _add_scrolls(e: Dictionary) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	for size in Bag.SCROLLS:
+		var s: Dictionary = Bag.SCROLLS[size]
+		if Bag.scroll_count(size) <= 0:
+			continue
+		var b := UIKit.button("%s +%d%% (%d)" % [size.capitalize(), int(s["xp"] * 100), Bag.scroll_count(size)], Rarity.color_of(s["rarity"]).darkened(0.2), 15)
+		b.tooltip_text = "%s: fills %d%% of the current level." % [s["name"], int(s["xp"] * 100)]
+		b.pressed.connect(func():
+			if Bag.use_scroll(e["uid"], size):
+				Sfx.play("level_up"))
+		row.add_child(b)
+	if row.get_child_count() > 0:
+		add_child(row)
+	else:
+		row.free()
+
+
+## Shortcuts to this hero's sigil and awakening.
+func _add_more_row(e: Dictionary) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	add_child(row)
+	var sigil := Sigils.of(e)
+	var links := [["Sigil: %s" % (sigil.display_name if sigil else "none"), "Sigils", Color(0.45, 0.4, 0.8)]]
+	if Game.can_ever_awaken(e):
+		links.append(["Awakened" if e["awakened"] else "Awaken", "Awaken", Color(0.75, 0.4, 1.0)])
+	for l in links:
+		var b := UIKit.button(l[0], l[2], 17)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(panel.show_tab.bind(l[1]))
+		row.add_child(b)
+
+
+func _add_star_button(e: Dictionary) -> void:
 	var maxed := int(e.get("stars", 1)) >= Game.MAX_STARS
-	var has_copy := not Game.awaken_fodder(e).is_empty()
-	var b := UIKit.button("Awaken  (merge a duplicate)" if has_copy else "Awaken  (needs a duplicate)", Color(0.75, 0.4, 1.0), 20)
+	var has_copy: bool = not Game.star_fodder(e).is_empty()
+	var b := UIKit.button("Star up  (merge a duplicate)" if has_copy else "Star up  (needs a duplicate)", Color(0.75, 0.4, 1.0), 20)
 	if maxed:
 		b.text = "Max stars"
 	b.disabled = maxed or not has_copy
 	b.pressed.connect(func():
-		if Game.awaken(panel.selected):
+		if Game.star_up(panel.selected):
 			Sfx.play("awaken"))
 	add_child(b)
 

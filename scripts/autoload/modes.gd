@@ -54,8 +54,14 @@ const EGG_GEM_COST := 100
 const PET_MAX_LEVEL := 5
 ## Each level past 1 adds this share of the pet's bonus.
 const PET_LEVEL_BONUS := 0.25
-## Gems for hatching a pet that is already at max level.
-const PET_SPARE_GEMS := 20
+## Chance that an egg holds a shiny pet: different colours, same stats.
+const SHINY_CHANCE := 0.02
+## Gems for selling a spare pet, by rarity (Rare..Secret). Shiny ones pay SHINY_SELL times more.
+const PET_SELL_GEMS := [5, 10, 25, 80, 300]
+const SHINY_SELL := 5
+## Trinket capsules: gems each, and the chance in percent per rarity (Rare..Mythic).
+const CAPSULE_GEMS := 50
+const TRINKET_WEIGHTS := [50.0, 30.0, 15.0, 5.0]
 
 ## The next floor to beat.
 var tower_floor := 1
@@ -76,9 +82,15 @@ var boss_goals_paid := 0
 ## Trips under way: slot -> {"id": expedition id, "uid": roster uid, "ends": unix time}
 var trips: Dictionary = {}
 var eggs := 0
-## Pet id -> level.
+## Pet key -> level. The key is the pet's id, plus SHINY_MARK for a shiny one.
 var pets: Dictionary = {}
-## Id of the pet with the team, "" for none.
+## Pet key -> spare copies, to fuse or sell.
+var pet_spares: Dictionary = {}
+## Trinket id -> how many you own.
+var trinkets: Dictionary = {}
+## Pet key -> id of the trinket it wears.
+var worn_trinkets: Dictionary = {}
+## Key of the pet with the team, "" for none.
 var active_pet := ""
 
 
@@ -315,25 +327,25 @@ func buy_egg() -> bool:
 	return true
 
 
-## Opens one egg. Returns {"pet": PetData, "level": int, "gems": int}, or {} without eggs.
-## gems is only above 0 when the pet was already at max level.
+const SHINY_MARK := "+shiny"
+
+
+## Opens one egg. A pet you already own becomes a spare copy.
+## Returns {"key": pet key, "new": bool}, or {} without eggs.
 func hatch() -> Dictionary:
 	if eggs <= 0 or Content.pets.is_empty():
 		return {}
 	eggs -= 1
-	var pet := _roll_pet()
-	var level := pet_level(pet.id)
-	var gems := 0
-	if level >= PET_MAX_LEVEL:
-		gems = PET_SPARE_GEMS
-		Game.add_gems(gems)
+	var key := _roll_pet().id + (SHINY_MARK if randf() < SHINY_CHANCE else "")
+	var is_new := not pets.has(key)
+	if is_new:
+		pets[key] = 1
 	else:
-		level += 1
-		pets[pet.id] = level
+		pet_spares[key] = spares_of(key) + 1
 	if active_pet == "":
-		active_pet = pet.id
-	_pets_changed()
-	return {"pet": pet, "level": level, "gems": gems}
+		active_pet = key
+	_pets_changed(is_new and active_pet == key)
+	return {"key": key, "new": is_new}
 
 
 func _roll_pet() -> PetData:
@@ -344,13 +356,76 @@ func _roll_pet() -> PetData:
 	return Content.pets.values()[0]
 
 
+func is_shiny(key: String) -> bool:
+	return key.ends_with(SHINY_MARK)
+
+
+## The pet behind a key, or null.
+func pet_of(key: String) -> PetData:
+	return Content.pets.get(key.trim_suffix(SHINY_MARK), null)
+
+
+func pet_name(key: String) -> String:
+	return ("Shiny " if is_shiny(key) else "") + pet_of(key).display_name
+
+
 ## 0 = not owned.
-func pet_level(id: String) -> int:
-	return int(pets.get(id, 0))
+func pet_level(key: String) -> int:
+	return int(pets.get(key, 0))
 
 
-func set_active_pet(id: String) -> void:
-	active_pet = id if pets.has(id) else ""
+func spares_of(key: String) -> int:
+	return int(pet_spares.get(key, 0))
+
+
+func can_fuse(key: String) -> bool:
+	return spares_of(key) > 0 and pet_level(key) < PET_MAX_LEVEL
+
+
+## Uses up one spare copy to raise the pet's level.
+func fuse(key: String) -> bool:
+	if not can_fuse(key):
+		return false
+	pet_spares[key] -= 1
+	pets[key] = pet_level(key) + 1
+	_pets_changed(key == active_pet)
+	return true
+
+
+func spare_gems(key: String) -> int:
+	return PET_SELL_GEMS[pet_of(key).rarity] * (SHINY_SELL if is_shiny(key) else 1)
+
+
+func sell_spare(key: String) -> int:
+	if spares_of(key) <= 0:
+		return 0
+	pet_spares[key] -= 1
+	Game.add_gems(spare_gems(key))
+	_pets_changed(false)
+	return spare_gems(key)
+
+
+## Copies that can't be fused any more, because the pet will be at max level without them.
+func extra_spares(key: String) -> int:
+	return maxi(0, spares_of(key) - (PET_MAX_LEVEL - pet_level(key)))
+
+
+## Gems for selling every extra copy. With `sell` on, it sells them.
+func extras_worth(sell := false) -> int:
+	var total := 0
+	for key in pets:
+		var extra := extra_spares(key)
+		total += extra * spare_gems(key)
+		if sell and extra > 0:
+			pet_spares[key] -= extra
+	if sell and total > 0:
+		Game.add_gems(total)
+		_pets_changed(false)
+	return total
+
+
+func set_active_pet(key: String) -> void:
+	active_pet = key if pets.has(key) else ""
 	_pets_changed()
 
 
@@ -360,16 +435,62 @@ func bonus_of(pet: PetData, level: int) -> Dictionary:
 	return {"atk": pet.atk * m, "hp": pet.hp * m, "speed": pet.speed * m, "crit": pet.crit * m}
 
 
-## The active pet's bonus for the whole team.
+## The active pet's bonus for the whole team, with its trinket.
 func pet_bonus() -> Dictionary:
-	if not Content.pets.has(active_pet):
+	if pet_of(active_pet) == null:
 		return {"atk": 0.0, "hp": 0.0, "speed": 0.0, "crit": 0.0}
-	return bonus_of(Content.pets[active_pet], pet_level(active_pet))
+	var out := bonus_of(pet_of(active_pet), pet_level(active_pet))
+	var t := trinket_of(active_pet)
+	if t:
+		out["atk"] += t.power / 100.0
+		out["hp"] += t.power / 100.0
+	return out
 
 
-func _pets_changed() -> void:
+# --- Trinkets (worn by pets) ---
+
+## The trinket a pet wears, or null.
+func trinket_of(key: String) -> TrinketData:
+	return Content.trinkets.get(worn_trinkets.get(key, ""), null)
+
+
+func trinket_count(id: String) -> int:
+	return int(trinkets.get(id, 0))
+
+
+## Copies that no pet wears.
+func free_trinkets(id: String) -> int:
+	return trinket_count(id) - worn_trinkets.values().count(id)
+
+
+## Buys and opens capsules. Returns the trinkets inside, or [] without the gems.
+func open_capsules(count: int) -> Array:
+	if not Game.spend(1, CAPSULE_GEMS * count):
+		return []
+	var out: Array = []
+	for i in count:
+		var rarity := Rarity.roll(TRINKET_WEIGHTS)
+		var t: TrinketData = Content.trinkets.values().filter(func(x): return x.rarity == rarity).pick_random()
+		trinkets[t.id] = trinket_count(t.id) + 1
+		out.append(t)
+	_pets_changed(false)
+	return out
+
+
+## Puts a trinket on a pet. "" takes it off.
+func wear_trinket(key: String, id: String) -> void:
+	if id == "":
+		worn_trinkets.erase(key)
+	elif free_trinkets(id) > 0:
+		worn_trinkets[key] = id
+	_pets_changed(key == active_pet)
+
+
+## new_stats: the active pet's bonus changed, so the team has to come out again.
+func _pets_changed(new_stats := true) -> void:
 	changed.emit()
-	Game.team_changed.emit()  # the fighters' stats changed
+	if new_stats:
+		Game.team_changed.emit()
 	Game.save_game()
 
 
@@ -381,6 +502,7 @@ func to_save() -> Dictionary:
 		"boss_record": boss_record, "boss_date": boss_date, "boss_today": boss_today,
 		"boss_level": boss_level, "boss_goals_paid": boss_goals_paid,
 		"trips": trips, "eggs": eggs, "pets": pets, "active_pet": active_pet,
+		"pet_spares": pet_spares, "trinkets": trinkets, "worn_trinkets": worn_trinkets,
 	}
 
 
@@ -404,12 +526,28 @@ func load_save(saved) -> void:
 		# Skip trips whose fighter or expedition file is gone.
 		if expedition(str(t["id"])) != null and not Game.entry(int(t["uid"])).is_empty():
 			trips[int(key)] = {"id": str(t["id"]), "uid": int(t["uid"]), "ends": float(t["ends"])}
-	pets = {}
-	var saved_pets: Dictionary = data.get("pets", {})
-	for id in saved_pets:
-		if Content.pets.has(str(id)):
-			pets[str(id)] = int(saved_pets[id])
+	pets = _pet_counts(data.get("pets", {}))
+	pet_spares = _pet_counts(data.get("pet_spares", {}))
+	trinkets = {}
+	var saved_trinkets: Dictionary = data.get("trinkets", {})
+	for id in saved_trinkets:
+		if Content.trinkets.has(str(id)):
+			trinkets[str(id)] = int(saved_trinkets[id])
+	worn_trinkets = {}
+	var saved_worn: Dictionary = data.get("worn_trinkets", {})
+	for key in saved_worn:
+		if pets.has(key) and Content.trinkets.has(str(saved_worn[key])):
+			worn_trinkets[str(key)] = str(saved_worn[key])
 	active_pet = str(data.get("active_pet", ""))
 	if not pets.has(active_pet):
 		active_pet = ""
 	changed.emit()
+
+
+## Numbers per pet key, without pets whose file is gone.
+func _pet_counts(from: Dictionary) -> Dictionary:
+	var out := {}
+	for key in from:
+		if pet_of(str(key)) != null:
+			out[str(key)] = int(from[key])
+	return out

@@ -13,6 +13,9 @@ const DAILY_REWARD_DIR := "res://data/daily_rewards"
 const QUEST_DIR := "res://data/quests"
 const CODE_DIR := "res://data/codes"
 const PET_DIR := "res://data/pets"
+const SIGIL_DIR := "res://data/sigils"
+const FOOD_DIR := "res://data/foods"
+const TRINKET_DIR := "res://data/trinkets"
 const EXPEDITION_DIR := "res://data/expeditions"
 
 var fighters: Dictionary = {}  # id -> FighterData
@@ -26,6 +29,9 @@ var daily_rewards: Array = []  # DailyRewardData, sorted by day
 var quests: Dictionary = {}    # id -> QuestData
 var codes: Array = []          # CodeData
 var pets: Dictionary = {}      # id -> PetData
+var sigils: Dictionary = {}    # id -> SigilData
+var foods: Dictionary = {}     # id -> FoodData
+var trinkets: Dictionary = {}  # id -> TrinketData
 var expeditions: Array = []    # ExpeditionData, sorted by order
 
 
@@ -51,6 +57,9 @@ func reload() -> void:
 	quests = _by_id(_load_dir(QUEST_DIR))
 	codes = _load_dir(CODE_DIR)
 	pets = _by_id(_load_dir(PET_DIR))
+	sigils = _by_id(_load_dir(SIGIL_DIR))
+	foods = _by_id(_load_dir(FOOD_DIR))
+	trinkets = _by_id(_load_dir(TRINKET_DIR))
 	expeditions = _load_dir(EXPEDITION_DIR)
 	expeditions.sort_custom(func(a, b): return a.order < b.order)
 	if fighters.is_empty():

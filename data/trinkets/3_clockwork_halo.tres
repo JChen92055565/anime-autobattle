@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrinketData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trinket_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "clockwork_halo"
+display_name = "Clockwork Halo"
+rarity = 3
+color = Color(0.55, 0.9, 1, 1)
+power = 9.0

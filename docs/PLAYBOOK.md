@@ -41,6 +41,8 @@ File name: `<start wave>_<id>.tres`. A world lasts from `start_wave` until the n
 - `featured`: rate-up fighters; `featured_share` = chance a pull of their rarity is them.
 - `rarity_weights`: optional custom odds, exactly 5 numbers in percent `[Rare, Epic, Legendary, Mythic, Secret]`.
 - Pity (Legendary+ within 50) is tracked per banner.
+- `limited` shows the LIMITED tag. `last_day` (like `2027-01-31`) adds a countdown and hides the banner afterwards; empty means no end.
+- Luck levels (price and odds of Gold and Diamond): `LUCK` in `scripts/autoload/game.gd`.
 
 ## Gear (`data/gear/`)
 `slot` (Weapon / Armor / Charm), `atk` (%), `hp` (%), `speed` (%), `crit` (%), `color`, `icon`. All gear stats are percentages (8 = +8%), so gear stays useful at any level. Drops roll a rarity which multiplies them (Rare x1 up to Secret x5.5). Drop rates: `Game.WAVE_DROP_CHANCE`; bosses always drop Epic+.
@@ -74,6 +76,18 @@ Boss Rush difficulty and pay: the `RUSH_...` numbers in `modes.gd`. `RUSH_START_
 ## Gear passives and abilities
 In a gear `.tres`, open **Passive** or **Ability** and add a `GearEffect`: damage, heal, shield and one status effect, on one enemy, all enemies, the wearer or the whole team. Passives work from Epic up and abilities on Mythic (`PASSIVE_RARITY` and `ABILITY_RARITY` in `scripts/data/gear_data.gd`). Wait between uses: `GEAR_ABILITY_WAIT` in `scripts/battle/battle.gd`. Status effects are listed in `scripts/data/status.gd` and applied in `fighter.gd`.
 
+## Sigil (`data/sigils/`)
+`rarity`, `color`, and percent bonuses for the hero wearing it. Odds, the Secret guarantee and the price per roll: top of `scripts/autoload/sigils.gd`. Don't change `id` once players own it.
+
+## Food (`data/foods/`)
+`ingredients` and `amounts` (same length), plus percent bonuses for the whole team. Give every dish its own ingredients. Drop rates of ingredients, scrolls, ore, tokens and eggs, and how long food lasts: top of `scripts/autoload/bag.gd`.
+
+## Trinket (`data/trinkets/`)
+Worn by a pet: `power` is the percent ATK and HP for the whole team. Prices are at the top of `scripts/autoload/modes.gd`.
+
+## Salvage, grades, reforging, awakening
+All numbers are at the top of `scripts/autoload/game.gd`. A hero's own awakened name: `awakened_name` in the fighter's `.tres`.
+
 ## Crafting
 Fragments per wave and craft prices: `FRAGMENTS_PER_WAVE`, `FRAGMENTS_PER_BOSS` and `CRAFT_COST` in `scripts/autoload/game.gd`. The best rarity a world can craft: `craft_rarity` in the world's `.tres`.
 
@@ -99,4 +113,4 @@ Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit
 
 ## Testing tricks
 - `F9` wipes the save. `1`-`4` fire ultimates. `F11` fullscreen.
-- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|gear|summon|index|settings|craft|daily|achievements|modes|expeditions|pets`, `--mode=tower|daily|rush` (start that fight), `--set=damage_numbers:0,effects:1` (change settings; keys are in `scripts/data/options.gd`), `--panel=settings-text|settings-effects|settings-sound|settings-game` (a Settings tab), `--keep` (reuse the existing test save instead of wiping it).
+- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|gear|summon|index|settings|craft|daily|achievements|modes|expeditions|pets|trinkets|bag|kitchen|sigils|awaken|shop`, `--mode=tower|daily|rush` (start that fight), `--set=damage_numbers:0,effects:1` (change settings; keys are in `scripts/data/options.gd`), `--panel=settings-text|settings-effects|settings-sound|settings-game` (a Settings tab), `--keep` (reuse the existing test save instead of wiping it).

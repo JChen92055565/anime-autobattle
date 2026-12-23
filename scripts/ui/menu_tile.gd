@@ -12,7 +12,7 @@ var waiting := 0:
 var _name: Label
 
 
-static func create(kind: String, text_below: String, color: Color, tile_size := Vector2(104, 96)) -> MenuTile:
+static func create(kind: String, text_below: String, color: Color, tile_size := Vector2(104, 88)) -> MenuTile:
 	var t := MenuTile.new()
 	t.icon_kind = kind
 	t.custom_minimum_size = tile_size

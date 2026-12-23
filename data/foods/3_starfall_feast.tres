@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FoodData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/food_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "starfall_feast"
+display_name = "Starfall Feast"
+rarity = 3
+color = Color(0.8, 0.55, 1, 1)
+ingredients = Array[String](["Star Salt", "Comet Roe", "Moon Mushroom"])
+amounts = Array[int]([3, 2, 2])
+atk = 12.0
+hp = 12.0
+speed = 6.0

@@ -11,7 +11,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Rarity tiers: Rare, Epic, Legendary, Mythic, Secret
 - Secret / unlock-only fighters with conditions
 - Gear (weapon / armor / charm) with rarity, drops, equip, salvage
-- Trait synergies from fighter tags; awakening (stars) from duplicates
+- Trait synergies from fighter tags; star-ups from duplicates
 - Index (collection book), Settings (quality, volume, fullscreen), autosave, offline gold
 - Placeholder synthesized sound effects
 - 32 fighters; ability styles (Strike, Cleave, Barrage, Execute, Drain), HEAVY hits, lifesteal, fighter size
@@ -43,6 +43,14 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Expeditions: 3 slots, trips of 2, 6 or 12 hours for fighters who aren't on the team
 - Pets: a separate system from Boss Rush. 7 placeholder pets, eggs, levels 1 to 5, a bonus for the whole team
 - Settings in tabs (Graphics, Battle text, Effects, Sound, Game): damage numbers, effect words, health bars, effects, shake, flashes, slow motion, frame rate, separate volumes, pausing and more. The music volume has nothing to play until worlds have music
+- Salvage: pick pieces, or all of a rarity, for gold, ore and gems, with a confirmation. Auto salvage by rarity and grade
+- Gear grades S to D, and reforging with ore: keep the old roll or the new one
+- Sigils (placeholder name for the "crest" idea): rolled bonuses for heroes, with odds shown and a Secret guaranteed within 10,000 rolls. Tokens drop from enemies and bosses
+- Awakening for Legendary and better heroes: level 25 plus gems for 25% more ATK and HP. Merging duplicates is now called "Star up"
+- Bag with labelled tabs, XP scrolls, and a kitchen: 6 dishes with their own ingredients, each a small bonus for the team
+- Pets: shiny versions, fusing and selling spares, sorting, and trinkets (a small gacha pets wear). Eggs can drop from normal waves
+- Summon page: big banner, x1 / x10 / x50, Gold and Diamond luck (dearer, better odds), hide summons, limited banners. The Index lives here and pays gems for collecting heroes
+- Shop with Steam and Skins pages, both "coming later" placeholders
 - Codes: typed in Settings, once per save. Placeholders: `WELCOME`, `FIRSTSUMMONS`
 
 ## Next: identity (creative director)
@@ -68,11 +76,18 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
   - Needs a Steam app ID and a Godot Steam plugin
 - [ ] Real art for pets, plus a hatching animation
 
+## Next: summon, shop and awakening (from the creative director's recordings, 2026-12-23)
+- [ ] Summon animations, with the skip option that already exists
+- [ ] Skins: looks only, no stats. Needs skin art first
+- [ ] Shop: decide what it links to on Steam. Not pay to win
+- [ ] End dates and a schedule for limited banners (`last_day` on the banner)
+- [ ] Awakened looks: own model or outfit per hero (now a glowing ring and sparks), and own awakened names (`awakened_name`)
+- [ ] Final names and icons for sigils, trinkets and dishes
+
 ## Next: depth
 - [ ] Enemy capture: defeated enemies have a small chance to join you
 - [ ] Unlock-only fighters (Kuroha, Gravemaw, Vael) can now be crafted with Secret Tokens, but those need a maxed summonable Secret first: maybe boss-dropped shards too
 - [ ] Levels scale linearly while costs and enemies scale exponentially: consider % growth, milestones or prestige
-- [ ] Gear reforging (a placeholder tab exists): gear gets a grade like C, B, A, S inside a stat range. Ores, farmed from fights, reroll it, and you keep the old or the new roll
 - [ ] Gear sets with set bonuses
 - [ ] Story mode (handcrafted stages with goals) next to infinite waves
 - [ ] Boss mechanics (shields, enrage timers, "dodge" prompts)

@@ -39,6 +39,39 @@ static func draw(on: CanvasItem, kind: String, c: Vector2, r: float, color := Co
 		"index":  # open book
 			_shape(on, c, r, color, [[0, -0.45], [-0.9, -0.65], [-0.9, 0.55], [0, 0.75]])
 			_shape(on, c, r, color.darkened(0.15), [[0, -0.45], [0.9, -0.65], [0.9, 0.55], [0, 0.75]])
+		"shop":  # price tag
+			_shape(on, c, r, color, [[-0.85, -0.1], [-0.2, -0.75], [0.85, -0.75], [0.85, 0.3], [0.1, 0.95]])
+			on.draw_circle(c + Vector2(0.5, -0.42) * r, r * 0.14, LINE)
+		"scroll":
+			_shape(on, c, r, color, [[-0.6, -0.65], [0.6, -0.65], [0.6, 0.65], [-0.6, 0.65]])
+			for y in [-0.7, 0.7]:
+				on.draw_line(c + Vector2(-0.8, y) * r, c + Vector2(0.8, y) * r, color.darkened(0.4), r * 0.3)
+			for y in [-0.25, 0.05, 0.35]:
+				on.draw_line(c + Vector2(-0.4, y) * r, c + Vector2(0.4, y) * r, color.darkened(0.5), r * 0.09)
+		"ore":
+			_shape(on, c, r, color, [[-0.8, 0.1], [-0.45, -0.7], [0.3, -0.8], [0.85, -0.1], [0.5, 0.75], [-0.4, 0.8]])
+			_shape(on, c, r, color.lightened(0.4), [[-0.3, -0.35], [0.2, -0.45], [0.35, 0.1], [-0.1, 0.3]])
+		"token":  # coin with a gem
+			_ball(on, c, r * 0.85, color)
+			on.draw_arc(c, r * 0.6, 0, TAU, 24, color.lightened(0.5), r * 0.08, true)
+			_shape(on, c, r * 0.45, color.lightened(0.6), [[0, -0.9], [0.65, 0], [0, 0.9], [-0.65, 0]])
+		"core":  # glowing cube corner
+			_shape(on, c, r, color, [[0, -0.85], [0.75, -0.42], [0.75, 0.42], [0, 0.85], [-0.75, 0.42], [-0.75, -0.42]])
+			_ball(on, c, r * 0.35, color.lightened(0.7))
+		"food":  # steaming bowl
+			_shape(on, c, r, color, [[-0.85, 0.0], [0.85, 0.0], [0.5, 0.75], [-0.5, 0.75]])
+			for x in [-0.35, 0.0, 0.35]:
+				on.draw_line(c + Vector2(x, -0.2) * r, c + Vector2(x + 0.1, -0.75) * r, Color(1, 1, 1, 0.6), r * 0.09, true)
+		"pet":  # round face with ears
+			for side in [-1.0, 1.0]:
+				_shape(on, c, r, color.darkened(0.2), [[0.25 * side, -0.4], [0.75 * side, -0.95], [0.75 * side, -0.1]])
+			_ball(on, c + Vector2(0, 0.1) * r, r * 0.75, color)
+			for side in [-1.0, 1.0]:
+				on.draw_circle(c + Vector2(0.27 * side, 0.1) * r, r * 0.12, LINE)
+		"trinket":  # ribbon with a gem
+			_shape(on, c, r, color.darkened(0.25), [[0, 0], [-0.85, -0.55], [-0.85, 0.55]])
+			_shape(on, c, r, color.darkened(0.25), [[0, 0], [0.85, -0.55], [0.85, 0.55]])
+			_ball(on, c, r * 0.38, color.lightened(0.2))
 		"daily":  # present
 			_shape(on, c, r, color, [[-0.75, -0.1], [0.75, -0.1], [0.75, 0.85], [-0.75, 0.85]])
 			_shape(on, c, r, color.lightened(0.3), [[-0.9, -0.45], [0.9, -0.45], [0.9, -0.05], [-0.9, -0.05]])

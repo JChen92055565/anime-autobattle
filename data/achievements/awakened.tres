@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "awakened"
 display_name = "Star Maker"
-description = "Total awakenings: %s"
+description = "Star ups in total: %s"
 counter = "fighters_awakened"
 goals = Array[int]([1, 5, 20])
 gems = Array[int]([10, 20, 40])

@@ -46,12 +46,17 @@ func _fill(e: Dictionary, card_size: Vector2, selected: bool) -> void:
 	add_child(picture)
 
 	var stars := int(e.get("stars", 1))
-	var name_l := _text(data.display_name, 22 if big else 16, Control.PRESET_BOTTOM_WIDE, HORIZONTAL_ALIGNMENT_CENTER)
+	var name_l := _text(data.awakened_title() if e.get("awakened", false) else data.display_name, 22 if big else 16, Control.PRESET_BOTTOM_WIDE, HORIZONTAL_ALIGNMENT_CENTER)
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_text("Lv%d%s" % [int(e["level"]), "\n" + "*".repeat(stars) if stars > 1 else ""], 20 if big else 16, Control.PRESET_TOP_RIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
 	if slot >= 0:
 		_text(Game.SLOT_NAMES[slot], 16, Control.PRESET_TOP_LEFT, HORIZONTAL_ALIGNMENT_LEFT).modulate.a = 0.75
 		return
+	var sigil := Sigils.of(e)
+	if sigil:
+		var badge := SigilIcon.create(sigil, 34)
+		add_child(badge)
+		badge.position = Vector2(6, card_size.y - 62)
 	var note := "TEAM" if Game.team.has(uid) else ("AWAY" if Modes.is_away(uid) else "")
 	if Game.is_fav(e):
 		note = "♥ " + note

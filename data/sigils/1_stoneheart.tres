@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SigilData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sigil_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stoneheart"
+display_name = "Stoneheart"
+rarity = 1
+color = Color(0.75, 0.6, 0.5, 1)
+hp = 25.0
+atk = 5.0

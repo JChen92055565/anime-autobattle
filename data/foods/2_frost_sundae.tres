@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FoodData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/food_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "frost_sundae"
+display_name = "Frostberry Sundae"
+rarity = 2
+color = Color(0.6, 0.85, 1, 1)
+ingredients = Array[String](["Frostberry", "Snow Cream"])
+amounts = Array[int]([3, 2])
+atk = 6.0
+crit = 5.0

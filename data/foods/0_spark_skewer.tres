@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="FoodData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/food_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "spark_skewer"
+display_name = "Spark Skewer"
+rarity = 0
+color = Color(0.95, 0.5, 0.3, 1)
+ingredients = Array[String](["Fire Pepper", "Boar Slice"])
+amounts = Array[int]([1, 2])
+atk = 4.0

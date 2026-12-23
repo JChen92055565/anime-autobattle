@@ -22,8 +22,9 @@ static func create(it: Dictionary, tile_size: Vector2, selected := false, empty_
 		t._text(Game.GEAR_SLOTS[empty_slot], Control.PRESET_BOTTOM_WIDE)
 		return t
 	t._show_gear(Content.gear[it["id"]], int(it["rarity"]), selected)
-	if Game.plus_of(it) > 0:
-		t._text("+%d" % Game.plus_of(it), Control.PRESET_TOP_RIGHT, 18)
+	var grade := Game.grade_index(Game.roll_of(it))
+	var plus := "+%d " % Game.plus_of(it) if Game.plus_of(it) > 0 else ""
+	t._text(plus + Game.GRADES[grade], Control.PRESET_TOP_RIGHT, 18).add_theme_color_override("font_color", GearTab.GRADE_COLORS[grade])
 	t.tooltip_text = Game.item_name(it)
 	return t
 
@@ -36,7 +37,29 @@ static func preview(g: GearData, rarity: int, tile_size: Vector2, selected: bool
 	return t
 
 
+## Any other item: bag things, pets, trinkets, food. `corner` goes in the top right.
+static func simple(kind: String, tint: Color, item_name: String, rarity: int, corner: String, tile_size: Vector2, selected: bool) -> GearTile:
+	var t := GearTile.new()
+	t.custom_minimum_size = tile_size
+	t._style(rarity, selected)
+	t._kind = kind
+	t._tint = tint
+	t._text(item_name, Control.PRESET_BOTTOM_WIDE)
+	t._text(corner, Control.PRESET_TOP_RIGHT, 18)
+	return t
+
+
 func _show_gear(g: GearData, rarity: int, selected: bool, with_name := true) -> void:
+	_style(rarity, selected)
+	_kind = KINDS[g.slot]
+	_tint = g.color
+	_icon = g.icon
+	_centered = not with_name
+	if with_name:
+		_text(g.display_name, Control.PRESET_BOTTOM_WIDE)
+
+
+func _style(rarity: int, selected: bool) -> void:
 	var color := Rarity.color_of(rarity)
 	UIKit.style_button(self, color, 16)
 	for state in ["normal", "hover", "pressed"]:
@@ -44,12 +67,6 @@ func _show_gear(g: GearData, rarity: int, selected: bool, with_name := true) -> 
 		s.bg_color = color.darkened(0.72 if state == "normal" else 0.6)
 		s.border_color = Color.WHITE if selected else color
 		s.set_border_width_all(4 if selected else 2)
-	_kind = KINDS[g.slot]
-	_tint = g.color
-	_icon = g.icon
-	_centered = not with_name
-	if with_name:
-		_text(g.display_name, Control.PRESET_BOTTOM_WIDE)
 
 
 ## The small square above a team card that fires a gear ability.
@@ -87,12 +104,15 @@ func add_wearer(data: FighterData) -> void:
 	add_child(p)
 
 
-func _text(value: String, where: Control.LayoutPreset, font_size := 14) -> void:
+func _text(value: String, where: Control.LayoutPreset, font_size := 14) -> Label:
 	var l := UIKit.label(value, font_size, Color.WHITE, 5)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)
 	l.set_anchors_and_offsets_preset(where, Control.PRESET_MODE_MINSIZE, 5)
+	if where == Control.PRESET_TOP_RIGHT:
+		l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	return l
 
 
 func _draw() -> void:

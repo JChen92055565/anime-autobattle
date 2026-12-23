@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrinketData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/trinket_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bell_collar"
+display_name = "Bell Collar"
+rarity = 0
+color = Color(0.95, 0.8, 0.4, 1)
+power = 2.0

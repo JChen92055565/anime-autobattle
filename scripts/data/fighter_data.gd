@@ -61,6 +61,10 @@ extends Resource
 @export_multiline var ultimate_description: String = ""
 @export var ultimate_mult: float = 5.0
 
+@export_group("Awakened form")
+## Name after awakening (Legendary and up). Empty: "Awakened <name>".
+@export var awakened_name: String = ""
+
 @export_group("Obtaining")
 ## False = can't be summoned; only obtainable through the unlock condition.
 @export var summonable: bool = true
@@ -86,3 +90,7 @@ extends Resource
 @export var size: float = 1.0
 ## Portrait for UI cards (optional).
 @export var portrait: Texture2D
+
+
+func awakened_title() -> String:
+	return awakened_name if awakened_name != "" else "Awakened %s" % display_name

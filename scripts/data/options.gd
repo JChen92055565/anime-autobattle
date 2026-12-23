@@ -46,6 +46,7 @@ const LIST := [
 	{"key": "auto_ult", "tab": "Game", "name": "Auto abilities", "default": false, "hint": "Ultimates and gear abilities fire as soon as they are ready."},
 	{"key": "show_stats", "tab": "Game", "name": "Battle Stats panel", "default": true},
 	{"key": "quick_summons", "tab": "Game", "name": "Skip summon animations", "default": false},
+	{"key": "hide_summons", "tab": "Game", "name": "Hide summon results", "default": false, "hint": "Only a short summary. Secrets are still shown."},
 	{"key": "pause_in_menus", "tab": "Game", "name": "Pause while a menu is open", "default": false},
 	{"key": "pause_unfocused", "tab": "Game", "name": "Pause in the background", "default": false, "hint": "Stops the fight while you use another window."},
 	{"key": "save_power", "tab": "Game", "name": "Save power in the background", "default": false, "hint": "30 frames per second while you use another window."},

@@ -10,6 +10,8 @@ signal inventory_changed
 signal wave_changed(wave: int)
 signal fighter_unlocked(entry: Dictionary, data: FighterData)
 signal gear_dropped(item: Dictionary)
+## Auto salvage took a drop.
+signal gear_salvaged(item: Dictionary)
 signal settings_changed
 
 const SAVE_PATH := "user://save.json"
@@ -26,7 +28,6 @@ const SLOT_NAMES := ["Front Left", "Front Right", "Back Left", "Back Right"]
 const SAVED_TEAMS := 4
 const GEAR_SLOTS := ["Weapon", "Armor", "Charm"]
 
-## Awakening: merge a duplicate to gain a star. Each star past 1 adds STAR_BONUS stats.
 ## Mythic pity: every pull adds points; at MYTHIC_PITY_POINTS the pull is a
 ## guaranteed Mythic. Pulling any Mythic (or better) resets the points.
 const MYTHIC_PITY_POINTS := 5000
@@ -43,8 +44,27 @@ const SPEEDS := [1, 2, 3]
 ## Gold for selling a fighter, by rarity (Rare..Secret), times its stars.
 ## Selling also refunds half the gold spent levelling it.
 const SELL_BASE := [25, 80, 300, 1200, 5000]
+## Star up: merge a duplicate to gain a star. Each star past 1 adds STAR_BONUS stats.
 const MAX_STARS := 5
 const STAR_BONUS := 0.2
+## Awakening: from this rarity up, a hero of AWAKEN_LEVEL can take on a stronger form
+## for good. Gems by rarity (Rare..Secret).
+const AWAKEN_MIN_RARITY := Rarity.LEGENDARY
+const AWAKEN_LEVEL := 25
+const AWAKEN_GEMS := [0, 0, 150, 300, 600]
+## The awakened form's extra ATK and HP (0.25 = +25%).
+const AWAKEN_BONUS := 0.25
+
+## Luck levels for summoning: pay `cost` times more per pull for better odds and
+## `cost` times the Mythic pity points. `odds` multiplies Legendary, Mythic and Secret.
+const LUCK := [
+	{"name": "Normal", "cost": 1, "odds": [1.0, 1.0, 1.0]},
+	{"name": "Gold", "cost": 5, "odds": [2.0, 3.0, 3.0]},
+	{"name": "Diamond", "cost": 25, "odds": [3.5, 9.0, 9.0]},
+]
+## Index rewards: own this many different heroes, get these gems.
+const INDEX_GOALS := [5, 10, 20, 30, 40]
+const INDEX_GEMS := [20, 40, 80, 150, 300]
 
 ## Gear drop chance per normal wave. Bosses always drop Epic or better.
 const WAVE_DROP_CHANCE := 0.15
@@ -65,6 +85,17 @@ const UPGRADE_MAX := 10
 ## Forge Cores pay up to this level. Each level past it uses up a spare copy:
 ## the same piece at the same rarity.
 const UPGRADE_CORES_MAX := 5
+## Every piece of gear rolls how good its stats are, from ROLL_MIN to ROLL_MAX times
+## the normal amount. Reforging pays ore to roll again, by rarity (Rare..Secret).
+const ROLL_MIN := 0.8
+const ROLL_MAX := 1.2
+const REFORGE_ORE := [5, 10, 20, 40, 80]
+## The grade a roll gets (0 = worst possible, 1 = best): the first one it reaches.
+const GRADES := ["S", "A", "B", "C", "D"]
+const GRADE_FROM := [0.9, 0.7, 0.45, 0.2, 0.0]
+## Salvaging gives gold (see salvage_value), and ore and gems by rarity (Rare..Secret).
+const SALVAGE_ORE := [1, 3, 10, 30, 100]
+const SALVAGE_GEMS := [0, 0, 1, 5, 20]
 ## Each upgrade adds this share of the item's own stats (0.1 = +10%).
 const UPGRADE_BONUS := 0.1
 ## Cores for the next upgrade: the level it reaches, times this (Rare..Secret).
@@ -84,7 +115,8 @@ var best_wave: int = 1
 var total_summons: int = 0
 ## Summons since the last Legendary+, per banner id.
 var pity: Dictionary = {}
-## Owned fighters: {"uid": int, "id": String, "level": int, "stars": int, "gear": [uid, uid, uid]}
+## Owned fighters: {"uid": int, "id": String, "level": int, "stars": int, "gear": [uid, uid, uid],
+## "xp": 0..1 of the next level, "spent": gold put into levels, "awakened": bool, "sigil": id or ""}
 var roster: Array = []
 ## Team slots hold roster uids, -1 for empty.
 var team: Array = [-1, -1, -1, -1]
@@ -95,7 +127,8 @@ var team_index: int = 0
 var saved_teams: Array = [null, null, null, null]
 ## Crafting fragments per world id.
 var fragments: Dictionary = {}
-## Owned gear: {"uid": int, "id": String, "rarity": int, "plus": upgrades (missing = 0)}
+## Owned gear: {"uid": int, "id": String, "rarity": int, "plus": upgrades (missing = 0),
+## "roll": 0..1 (missing = 0.5), "offer": a reforged roll waiting for an answer}
 var inventory: Array = []
 ## auto_sell: rarities that get sold the moment you pull them (never new fighters, never Secrets).
 var settings: Dictionary = _default_settings()
@@ -103,6 +136,8 @@ var mythic_tokens: int = 0
 var secret_tokens: int = 0
 ## Material for gear upgrades.
 var forge_cores: int = 0
+## How many INDEX_GOALS were claimed.
+var index_claimed: int = 0
 ## Mythic pity points per banner id.
 var mythic_points: Dictionary = {}
 var next_uid: int = 1
@@ -199,6 +234,8 @@ func base_stats(e: Dictionary) -> Dictionary:
 	var growth := 1.0 + 0.15 * float(int(e["level"]) - 1)
 	var star := 1.0 + STAR_BONUS * float(int(e.get("stars", 1)) - 1)
 	var mult: float = Rarity.STAT_MULT[data.rarity]
+	if e.get("awakened", false):
+		mult *= 1.0 + AWAKEN_BONUS
 	return {"hp": data.base_hp * growth * star * mult, "atk": data.base_atk * growth * star * mult}
 
 
@@ -207,11 +244,12 @@ func item_stats(it: Dictionary) -> Dictionary:
 	if g == null:
 		return {"atk": 0.0, "hp": 0.0, "speed": 0.0, "crit": 0.0}
 	var m: float = Rarity.STAT_MULT[int(it["rarity"])] / 100.0
+	var quality := lerpf(ROLL_MIN, ROLL_MAX, roll_of(it))
 	var stats := {"atk": g.atk * m, "hp": g.hp * m, "speed": g.speed * m, "crit": g.crit * m}
-	# Upgrades only grow the good stats, so a heavy armor doesn't get slower.
+	# Only the good stats grow, so a heavy armor doesn't get slower.
 	for key in stats:
 		if stats[key] > 0.0:
-			stats[key] *= 1.0 + UPGRADE_BONUS * plus_of(it)
+			stats[key] *= quality * (1.0 + UPGRADE_BONUS * plus_of(it))
 	return stats
 
 
@@ -270,7 +308,8 @@ func _at(arr: Array, i: int) -> float:
 	return float(arr[i]) if i < arr.size() else 0.0
 
 
-## Final battle stats: (base + gear) x traits and pet (with_traits covers both).
+## Final battle stats: gear and sigil always, and traits, pet and food (the team's
+## bonuses) if with_traits is on.
 func combat_stats(e: Dictionary, with_traits := true) -> Dictionary:
 	var b := base_stats(e)
 	var g := gear_stats(e)
@@ -278,8 +317,12 @@ func combat_stats(e: Dictionary, with_traits := true) -> Dictionary:
 	if with_traits:
 		t = trait_bonus()
 		var pet := Modes.pet_bonus()
+		var food := Bag.food_bonus()
 		for k in t:
-			t[k] += pet[k]
+			t[k] += pet[k] + food[k]
+	var sigil := Sigils.bonus_of(e)
+	for k in g:
+		g[k] += sigil[k]
 	return {
 		"hp": b["hp"] * (1.0 + g["hp"] + t["hp"]),
 		"atk": b["atk"] * (1.0 + g["atk"] + t["atk"]),
@@ -305,7 +348,8 @@ func item_power(it: Dictionary) -> int:
 func level_up_cost(e: Dictionary) -> int:
 	var data := get_data(e["id"])
 	var mult: float = Rarity.COST_MULT[data.rarity] if data else 1.0
-	return int(50.0 * pow(1.35, int(e["level"]) - 1) * mult)
+	var full := 50.0 * pow(1.35, int(e["level"]) - 1) * mult
+	return maxi(1, int(full * (1.0 - float(e.get("xp", 0.0)))))  # XP already gained makes it cheaper
 
 
 # --- Currency -----------------------------------------------------------------------
@@ -338,8 +382,25 @@ func spend(currency: int, amount: int) -> bool:
 
 # --- Summoning ------------------------------------------------------------------------
 
-func summon_cost(banner: BannerData, count: int) -> int:
-	return banner.cost_ten if count >= 10 else banner.cost_single * count
+## luck: index into LUCK.
+func summon_cost(banner: BannerData, count: int, luck := 0) -> int:
+	var normal := banner.cost_ten * int(count / 10.0) if count >= 10 else banner.cost_single * count
+	return normal * int(LUCK[luck]["cost"])
+
+
+## Chance in percent for each rarity on a banner. More luck takes from Rare and Epic.
+func summon_odds(banner: BannerData, luck := 0) -> Array:
+	var custom := banner.rarity_weights.size() == Rarity.NAMES.size()
+	# A copy, because the numbers below change it.
+	var odds: Array = banner.rarity_weights.duplicate() if custom else Rarity.WEIGHTS.duplicate()
+	var good := 0.0
+	for i in 3:
+		odds[Rarity.LEGENDARY + i] *= LUCK[luck]["odds"][i]
+		good += odds[Rarity.LEGENDARY + i]
+	var share: float = maxf(0.0, 100.0 - good) / (odds[Rarity.RARE] + odds[Rarity.EPIC])
+	odds[Rarity.RARE] *= share
+	odds[Rarity.EPIC] *= share
+	return odds
 
 
 func pity_left(banner: BannerData) -> int:
@@ -380,19 +441,19 @@ func toggle_auto_sell(rarity: int) -> void:
 ## Summons `count` fighters on a banner if affordable. Returns one result per pull:
 ## {"data", "new", "entry"} normally, {"data", "new", "token": true} for a Mythic Token,
 ## or {"data", "new", "sold": gold} when auto-sold. Empty if not enough currency.
-func summon(banner: BannerData, count: int) -> Array:
-	if not spend(banner.currency, summon_cost(banner, count)):
+func summon(banner: BannerData, count: int, luck := 0) -> Array:
+	if not spend(banner.currency, summon_cost(banner, count, luck)):
 		return []
 	var results: Array = []
 	var sold_gold := 0
 	var rarities: Array[int] = []
 	for i in count:
-		rarities.append(_roll_with_pity(banner))
-	# Banner guarantee: if no pull in the x10 reached it, the last pull is upgraded.
-	if count >= 10 and banner.guarantee_in_ten >= 0 and rarities.max() < banner.guarantee_in_ten:
-		rarities[-1] = banner.guarantee_in_ten
-		if banner.guarantee_in_ten >= Rarity.LEGENDARY:
-			pity[banner.id] = 0
+		rarities.append(_roll_with_pity(banner, luck))
+		# Banner guarantee: if none of the last ten reached it, the tenth is upgraded.
+		if i % 10 == 9 and banner.guarantee_in_ten >= 0 and rarities.slice(-10).max() < banner.guarantee_in_ten:
+			rarities[-1] = banner.guarantee_in_ten
+			if banner.guarantee_in_ten >= Rarity.LEGENDARY:
+				pity[banner.id] = 0
 	for rarity in rarities:
 		var data := _pick_fighter(banner, rarity)
 		var is_new := not owns(data.id)
@@ -420,18 +481,15 @@ func summon(banner: BannerData, count: int) -> Array:
 	return results
 
 
-func _roll_with_pity(banner: BannerData) -> int:
+func _roll_with_pity(banner: BannerData, luck: int) -> int:
 	var count: int = int(pity.get(banner.id, 0)) + 1
-	var weights: Array = Rarity.WEIGHTS
-	if banner.rarity_weights.size() == Rarity.NAMES.size():
-		weights = banner.rarity_weights
-	var rarity := Rarity.roll(weights)
+	var rarity := Rarity.roll(summon_odds(banner, luck))
 	if count >= PITY_LIMIT and rarity < Rarity.LEGENDARY:
 		rarity = Rarity.LEGENDARY
 	if rarity >= Rarity.LEGENDARY:
 		count = 0
 	pity[banner.id] = count
-	var points := mythic_points_of(banner) + MYTHIC_POINTS_PER_PULL
+	var points := mythic_points_of(banner) + MYTHIC_POINTS_PER_PULL * int(LUCK[luck]["cost"])
 	if points >= MYTHIC_PITY_POINTS and rarity < Rarity.MYTHIC:
 		rarity = Rarity.MYTHIC
 	if rarity >= Rarity.MYTHIC:
@@ -482,7 +540,8 @@ func _pick_fighter(banner: BannerData, rarity: int) -> FighterData:
 
 
 func _add_to_roster(id: String) -> Dictionary:
-	var e := {"uid": _uid(), "id": id, "level": 1, "stars": 1, "gear": [-1, -1, -1], "fav": false}
+	var e := {"uid": _uid(), "id": id, "level": 1, "stars": 1, "gear": [-1, -1, -1], "fav": false,
+		"xp": 0.0, "spent": 0, "awakened": false, "sigil": ""}
 	roster.append(e)
 	Rewards.queue_update()
 	return e
@@ -633,10 +692,57 @@ func _int_list(from: Array, size: int) -> Array:
 
 func level_up(uid: int) -> bool:
 	var e := entry(uid)
-	if e.is_empty() or not spend(0, level_up_cost(e)):
+	if e.is_empty():
 		return false
-	e["level"] = int(e["level"]) + 1
-	Rewards.count("levels_gained")
+	var cost := level_up_cost(e)
+	if not spend(0, cost):
+		return false
+	e["spent"] = int(e.get("spent", 0)) + cost
+	e["xp"] = 0.0
+	_gain_levels(e, 1)
+	return true
+
+
+## amount: 1.0 fills one whole level. Used by XP scrolls.
+func add_xp(uid: int, amount: float) -> void:
+	var e := entry(uid)
+	var total: float = float(e.get("xp", 0.0)) + amount + 0.0001  # so ten times 0.1 is a level
+	e["xp"] = maxf(0.0, total - floorf(total) - 0.0001)
+	_gain_levels(e, int(total))
+
+
+func _gain_levels(e: Dictionary, levels: int) -> void:
+	e["level"] = int(e["level"]) + levels
+	if levels > 0:
+		Rewards.count("levels_gained", levels)
+	roster_changed.emit()
+	if levels > 0 and team.has(e["uid"]):
+		team_changed.emit()
+	save_game()
+
+
+## Awakened heroes and heroes with a sigil are never used up or sold in bulk.
+func is_special(e: Dictionary) -> bool:
+	return e.get("awakened", false) or e.get("sigil", "") != ""
+
+
+# --- Awakening ---
+
+func can_ever_awaken(e: Dictionary) -> bool:
+	return get_data(e["id"]).rarity >= AWAKEN_MIN_RARITY
+
+
+func can_awaken(e: Dictionary) -> bool:
+	return can_ever_awaken(e) and not e.get("awakened", false) and int(e["level"]) >= AWAKEN_LEVEL \
+		and gems >= AWAKEN_GEMS[get_data(e["id"]).rarity]
+
+
+func awaken(uid: int) -> bool:
+	var e := entry(uid)
+	if e.is_empty() or not can_awaken(e):
+		return false
+	spend(1, AWAKEN_GEMS[get_data(e["id"]).rarity])
+	e["awakened"] = true
 	roster_changed.emit()
 	if team.has(uid):
 		team_changed.emit()
@@ -645,10 +751,10 @@ func level_up(uid: int) -> bool:
 
 
 ## A duplicate of this fighter that can be merged in (not on the team, lowest level).
-func awaken_fodder(e: Dictionary) -> Dictionary:
+func star_fodder(e: Dictionary) -> Dictionary:
 	var best: Dictionary = {}
 	for other in roster:
-		if other["uid"] == e["uid"] or other["id"] != e["id"] or on_any_team(other["uid"]) or is_fav(other) or Modes.is_away(other["uid"]):
+		if other["uid"] == e["uid"] or other["id"] != e["id"] or on_any_team(other["uid"]) or is_fav(other) or is_special(other) or Modes.is_away(other["uid"]):
 			continue
 		if best.is_empty() or int(other["level"]) < int(best["level"]):
 			best = other
@@ -660,12 +766,16 @@ func awaken_fodder(e: Dictionary) -> Dictionary:
 func sell_value(e: Dictionary) -> int:
 	var data := get_data(e["id"])
 	var r: int = data.rarity if data else 0
-	var spent := 0
-	var tmp := {"id": e["id"], "level": 1}
-	for lv in range(1, int(e["level"])):
-		tmp["level"] = lv
-		spent += level_up_cost(tmp)
-	return SELL_BASE[mini(r, SELL_BASE.size() - 1)] * int(e.get("stars", 1)) + spent / 2
+	return SELL_BASE[mini(r, SELL_BASE.size() - 1)] * int(e.get("stars", 1)) + int(e.get("spent", 0)) / 2
+
+
+## Gold it takes to reach a level the normal way. Only for heroes from older saves,
+## which didn't remember what was paid.
+func _gold_to_level(id: String, level: int) -> int:
+	var total := 0
+	for lv in range(1, level):
+		total += level_up_cost({"id": id, "level": lv})
+	return total
 
 
 ## At this rarity and above, selling also makes you type the fighter's name.
@@ -675,10 +785,10 @@ const SELL_TYPE_NAME_RARITY := Rarity.MYTHIC
 ## Selling these asks "are you sure?" first: levelled, awakened, or Legendary and up.
 func sell_needs_confirm(e: Dictionary) -> bool:
 	var data := get_data(e["id"])
-	return int(e["level"]) > 1 or int(e.get("stars", 1)) > 1 or (data != null and data.rarity >= Rarity.LEGENDARY)
+	return int(e["level"]) > 1 or int(e.get("stars", 1)) > 1 or is_special(e) or (data != null and data.rarity >= Rarity.LEGENDARY)
 
 
-## Favorites can never be sold or used up by awakening.
+## Favorites can never be sold or used up by star ups.
 func is_fav(e: Dictionary) -> bool:
 	return bool(e.get("fav", false))
 
@@ -726,7 +836,7 @@ func spare_copies() -> Array:
 	var out: Array = []
 	for e in roster:
 		var data := get_data(e["id"])
-		if data == null or data.rarity > Rarity.EPIC or on_any_team(e["uid"]) or int(e["level"]) > 1 or int(e.get("stars", 1)) > 1 or is_fav(e) or Modes.is_away(e["uid"]):
+		if data == null or data.rarity > Rarity.EPIC or on_any_team(e["uid"]) or int(e["level"]) > 1 or int(e.get("stars", 1)) > 1 or is_fav(e) or is_special(e) or Modes.is_away(e["uid"]):
 			continue
 		if not keep.has(e["id"]):
 			keep[e["id"]] = true  # keep one copy of each fighter
@@ -747,11 +857,11 @@ func sell_spares() -> int:
 	return total
 
 
-func awaken(uid: int) -> bool:
+func star_up(uid: int) -> bool:
 	var e := entry(uid)
 	if e.is_empty() or int(e.get("stars", 1)) >= MAX_STARS:
 		return false
-	var fodder := awaken_fodder(e)
+	var fodder := star_fodder(e)
 	if fodder.is_empty():
 		return false
 	roster.erase(fodder)  # its gear simply becomes unequipped
@@ -770,9 +880,13 @@ func roll_gear(min_rarity := 0) -> Dictionary:
 	if Content.gear.is_empty():
 		return {}
 	var g: GearData = Content.gear.values().pick_random()
-	var it := {"uid": _uid(), "id": g.id, "rarity": mini(GEAR_TOP_RARITY, maxi(min_rarity, Rarity.roll()))}
-	inventory.append(it)
+	var it := {"uid": _uid(), "id": g.id, "rarity": mini(GEAR_TOP_RARITY, maxi(min_rarity, Rarity.roll())), "roll": randf()}
 	Rewards.count("gear_found")
+	if auto_salvages(it):
+		_salvage_now([it])
+		gear_salvaged.emit(it)
+		return it
+	inventory.append(it)
 	inventory_changed.emit()
 	gear_dropped.emit(it)
 	return it
@@ -866,10 +980,13 @@ func upgrade_needs_copy(it: Dictionary) -> bool:
 
 
 ## Copies that an upgrade may use up: never upgraded, worn, or part of a saved team.
+## The worst roll comes first.
 func spare_gear_copies(it: Dictionary) -> Array:
-	return inventory.filter(func(o): return o["uid"] != it["uid"] and o["id"] == it["id"] \
+	var out := inventory.filter(func(o): return o["uid"] != it["uid"] and o["id"] == it["id"] \
 		and int(o["rarity"]) == int(it["rarity"]) and plus_of(o) == 0 \
-		and equipped_by(o["uid"]) == -1 and teams_using_item(o["uid"]).is_empty())
+		and can_salvage(o))
+	out.sort_custom(func(a, b): return roll_of(a) < roll_of(b))
+	return out
 
 
 func can_pay_upgrade(it: Dictionary) -> bool:
@@ -889,6 +1006,54 @@ func upgrade_gear(item_uid: int) -> bool:
 	it["plus"] = plus_of(it) + 1
 	_gear_changed(equipped_by(item_uid))
 	return true
+
+
+# --- Gear grades and reforging (ore) ---
+
+## How well an item rolled: 0 = worst, 1 = best. Gear from older saves is average.
+func roll_of(it: Dictionary) -> float:
+	return float(it.get("roll", 0.5))
+
+
+func grade_index(roll: float) -> int:
+	for i in GRADES.size():
+		if roll >= GRADE_FROM[i]:
+			return i
+	return GRADES.size() - 1
+
+
+func grade_of(it: Dictionary) -> String:
+	return GRADES[grade_index(roll_of(it))]
+
+
+func can_reforge(it: Dictionary) -> bool:
+	return Bag.ore >= REFORGE_ORE[int(it["rarity"])] and not it.has("offer")
+
+
+## Pays ore for a new roll. It waits in the item's "offer" until you choose.
+func reforge(item_uid: int) -> bool:
+	var it := item(item_uid)
+	if it.is_empty() or not can_reforge(it):
+		return false
+	Bag.add_ore(-REFORGE_ORE[int(it["rarity"])])
+	it["offer"] = randf()
+	inventory_changed.emit()
+	save_game()
+	return true
+
+
+func answer_reforge(item_uid: int, use_new: bool) -> void:
+	var it := item(item_uid)
+	if not it.has("offer"):
+		return
+	if use_new:
+		it["roll"] = it["offer"]
+	it.erase("offer")
+	if use_new:
+		_gear_changed(equipped_by(item_uid))
+	else:
+		inventory_changed.emit()
+		save_game()
 
 
 # --- Gear crafting (world fragments) ---
@@ -915,7 +1080,7 @@ func craft_gear(world: WorldData, gear_id: String, rarity: int) -> Dictionary:
 	if not Content.gear.has(gear_id) or not can_craft(world, rarity):
 		return {}
 	add_fragments(world, -CRAFT_COST[rarity])
-	var it := {"uid": _uid(), "id": gear_id, "rarity": rarity}
+	var it := {"uid": _uid(), "id": gear_id, "rarity": rarity, "roll": randf()}
 	inventory.append(it)
 	inventory_changed.emit()
 	save_game()
@@ -926,18 +1091,75 @@ func salvage_value(it: Dictionary) -> int:
 	return 20 * (int(it["rarity"]) + 1) * (int(it["rarity"]) + 1)
 
 
-## Salvages every item at or below `max_rarity` that no team uses. Returns gold gained.
-func salvage_below(max_rarity: int) -> int:
-	var total := 0
-	for it in inventory.duplicate():
-		if int(it["rarity"]) <= max_rarity and equipped_by(it["uid"]) == -1 and teams_using_item(it["uid"]).is_empty():
-			total += salvage_value(it)
-			inventory.erase(it)
-	if total > 0:
-		add_gold(total)
-		inventory_changed.emit()
-		save_game()
-	return total
+## Worn gear and gear that any saved team uses can't be salvaged.
+func can_salvage(it: Dictionary) -> bool:
+	return equipped_by(it["uid"]) == -1 and teams_using_item(it["uid"]).is_empty()
+
+
+## What salvaging these items gives: {"gold", "ore", "gems"}.
+func salvage_worth(items: Array) -> Dictionary:
+	var out := {"gold": 0, "ore": 0, "gems": 0}
+	for it in items:
+		out["gold"] += salvage_value(it)
+		out["ore"] += SALVAGE_ORE[int(it["rarity"])]
+		out["gems"] += SALVAGE_GEMS[int(it["rarity"])]
+	return out
+
+
+## Turns items into gold, ore and gems. Skips anything in use. Returns what it gave.
+func salvage(item_uids: Array) -> Dictionary:
+	var items: Array = item_uids.map(func(uid): return item(uid)).filter(func(it): return not it.is_empty() and can_salvage(it))
+	for it in items:
+		inventory.erase(it)
+	var worth := _salvage_now(items)
+	inventory_changed.emit()
+	save_game()
+	return worth
+
+
+func _salvage_now(items: Array) -> Dictionary:
+	var worth := salvage_worth(items)
+	add_gold(worth["gold"])
+	add_gems(worth["gems"])
+	Bag.add_ore(worth["ore"])
+	return worth
+
+
+## Auto salvage keeps a list of "rarity:grade" boxes in the settings. New drops in
+## one of them are salvaged on the spot. Crafted and Secret gear never is.
+func auto_salvages(it: Dictionary) -> bool:
+	return int(it["rarity"]) < Rarity.SECRET and salvage_box_on(int(it["rarity"]), grade_index(roll_of(it)))
+
+
+func salvage_box_on(rarity: int, grade: int) -> bool:
+	return settings["auto_salvage"].has("%d:%d" % [rarity, grade])
+
+
+func toggle_salvage_box(rarity: int, grade: int) -> void:
+	var boxes: Array = settings["auto_salvage"].duplicate()
+	var key := "%d:%d" % [rarity, grade]
+	if boxes.has(key):
+		boxes.erase(key)
+	else:
+		boxes.append(key)
+	set_setting("auto_salvage", boxes)
+
+
+# --- Index rewards ---
+
+func index_reward_ready() -> bool:
+	return index_claimed < INDEX_GOALS.size() and unique_owned() >= INDEX_GOALS[index_claimed]
+
+
+## Claims the next reward. Returns the gems.
+func claim_index_reward() -> int:
+	if not index_reward_ready():
+		return 0
+	var amount: int = INDEX_GEMS[index_claimed]
+	index_claimed += 1
+	add_gems(amount)
+	save_game()
+	return amount
 
 
 # --- Waves ------------------------------------------------------------------------------
@@ -955,6 +1177,7 @@ func on_wave_cleared(reward: int, boss: bool) -> void:
 		roll_boss_gear()
 	elif randf() < WAVE_DROP_CHANCE:
 		roll_gear()
+	Bag.on_wave_won(boss)
 	wave += 1
 	best_wave = maxi(best_wave, wave)
 	Rewards.count("waves_cleared")
@@ -1001,7 +1224,7 @@ func unlock_text(f: FighterData) -> String:
 ## Everything in the Settings menu (see Options), plus battle speed and auto-sell.
 func _default_settings() -> Dictionary:
 	var out := Options.defaults()
-	out.merge({"speed": 1, "auto_sell": []})
+	out.merge({"speed": 1, "auto_sell": [], "auto_salvage": []})
 	return out
 
 
@@ -1022,6 +1245,9 @@ func save_game() -> void:
 		"roster": roster, "team": team, "team_index": team_index, "saved_teams": saved_teams, "fragments": fragments, "inventory": inventory, "settings": settings,
 		"rewards": Rewards.to_save(),
 		"modes": Modes.to_save(),
+		"bag": Bag.to_save(),
+		"sigils": Sigils.to_save(),
+		"index_claimed": index_claimed,
 		"last_seen": Time.get_unix_time_from_system(),
 	}
 	var f := FileAccess.open(_save_path, FileAccess.WRITE)
@@ -1048,6 +1274,7 @@ func load_game() -> void:
 	mythic_tokens = int(parsed.get("mythic_tokens", 0))
 	secret_tokens = int(parsed.get("secret_tokens", 0))
 	forge_cores = int(parsed.get("forge_cores", 0))
+	index_claimed = int(parsed.get("index_claimed", 0))
 	mythic_points = {}
 	var saved_points = parsed.get("mythic_points", {})
 	if typeof(saved_points) == TYPE_DICTIONARY:
@@ -1081,7 +1308,9 @@ func load_game() -> void:
 		if typeof(raw_gear) == TYPE_ARRAY:
 			for s in mini(raw_gear.size(), 3):
 				gear_uids[s] = int(raw_gear[s])
-		roster.append({"uid": uid, "id": str(r["id"]), "level": int(r.get("level", 1)), "stars": int(r.get("stars", 1)), "gear": gear_uids, "fav": bool(r.get("fav", false))})
+		roster.append({"uid": uid, "id": str(r["id"]), "level": int(r.get("level", 1)), "stars": int(r.get("stars", 1)), "gear": gear_uids, "fav": bool(r.get("fav", false)),
+			"xp": clampf(float(r.get("xp", 0.0)), 0.0, 0.999), "spent": int(r.get("spent", _gold_to_level(str(r["id"]), int(r.get("level", 1))))),
+			"awakened": bool(r.get("awakened", false)), "sigil": str(r.get("sigil", ""))})
 		index_to_uid[i] = uid
 
 	inventory = []
@@ -1089,7 +1318,10 @@ func load_game() -> void:
 		if typeof(it) == TYPE_DICTIONARY and Content.gear.has(str(it.get("id", ""))):
 			var uid := int(it.get("uid", _uid()))
 			next_uid = maxi(next_uid, uid + 1)
-			inventory.append({"uid": uid, "id": str(it["id"]), "rarity": int(it.get("rarity", 0)), "plus": plus_of(it)})
+			var loaded := {"uid": uid, "id": str(it["id"]), "rarity": int(it.get("rarity", 0)), "plus": plus_of(it), "roll": roll_of(it)}
+			if it.has("offer"):
+				loaded["offer"] = float(it["offer"])
+			inventory.append(loaded)
 
 	team = [-1, -1, -1, -1]
 	var saved_team: Array = parsed.get("team", [])
@@ -1110,6 +1342,8 @@ func load_game() -> void:
 		_new_game()
 		return
 	Modes.load_save(parsed.get("modes", null))
+	Bag.load_save(parsed.get("bag", null))
+	Sigils.load_save(parsed.get("sigils", null))
 	Rewards.load_save(parsed.get("rewards", null))
 	_apply_offline_earnings(float(parsed.get("last_seen", 0.0)))
 
@@ -1124,6 +1358,7 @@ func _new_game() -> void:
 	mythic_tokens = 0
 	secret_tokens = 0
 	forge_cores = 0
+	index_claimed = 0
 	mythic_points = {}
 	roster = []
 	inventory = []
@@ -1134,6 +1369,8 @@ func _new_game() -> void:
 	fragments = {}
 	var starter_id := STARTER_ID if Content.fighters.has(STARTER_ID) else str(Content.fighters.keys()[0])
 	Modes.load_save(null)
+	Bag.load_save(null)
+	Sigils.load_save(null)
 	team[0] = _add_to_roster(starter_id)["uid"]
 	Rewards.load_save(null)
 	save_game()

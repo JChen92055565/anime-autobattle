@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SigilData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sigil_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dawnbringer"
+display_name = "Dawnbringer"
+rarity = 3
+color = Color(1, 0.8, 0.5, 1)
+atk = 30.0
+speed = 25.0
+crit = 6.0

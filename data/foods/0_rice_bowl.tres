@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="FoodData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/food_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rice_bowl"
+display_name = "Sunrise Rice Bowl"
+rarity = 0
+color = Color(1, 0.92, 0.75, 1)
+ingredients = Array[String](["River Rice", "Soft Egg"])
+amounts = Array[int]([2, 1])
+hp = 4.0

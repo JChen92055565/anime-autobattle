@@ -119,7 +119,7 @@ func _build_tools() -> void:
 		text = "Sure? +%s gold" % UIKit.fmt(gold)
 	var sell := _tool(text, Color(0.75, 0.3, 0.3) if _spares_armed else Color(0.5, 0.4, 0.2), _sell_spares)
 	sell.disabled = spares.is_empty()
-	sell.tooltip_text = "Sells extra copies of Rare and Epic heroes that are level 1, not awakened,\nnot favorited and not on any saved team. Always keeps one of each."
+	sell.tooltip_text = "Sells extra copies of Rare and Epic heroes that are level 1, without stars or a sigil,\nnot favorited and not on any saved team. Always keeps one of each."
 
 
 func _tool(text: String, color: Color, action: Callable) -> Button:

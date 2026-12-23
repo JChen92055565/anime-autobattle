@@ -8,6 +8,10 @@ extends Resource
 @export_multiline var description: String = ""
 @export var order: int = 0
 @export var active: bool = true
+## Shows a "LIMITED" sign.
+@export var limited: bool = false
+## Last day, like "2027-01-31". The banner disappears after it. Empty: stays.
+@export var last_day: String = ""
 @export_enum("Gold", "Gems") var currency: int = 0
 @export var cost_single: int = 100
 @export var cost_ten: int = 900
@@ -23,3 +27,16 @@ extends Resource
 ## Leave empty to use the standard odds in rarity.gd.
 @export var rarity_weights: Array[float] = []
 @export var accent: Color = Color(0.95, 0.55, 0.2)
+
+
+## Whole hours until the banner goes away, or -1 if it has no last day.
+func hours_left() -> int:
+	if last_day == "":
+		return -1
+	var end := Time.get_unix_time_from_datetime_string(last_day) + 86400
+	var now := Time.get_unix_time_from_datetime_string(Time.get_datetime_string_from_system())
+	return maxi(0, ceili((end - now) / 3600.0))
+
+
+func is_over() -> bool:
+	return hours_left() == 0

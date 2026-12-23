@@ -128,19 +128,20 @@ func play(results: Array, hud, headline := "") -> void:
 		_card_holder.add_child(_big_card(results[0]))
 	else:
 		_grid = GridContainer.new()
-		_grid.columns = 5
-		_grid.add_theme_constant_override("h_separation", 16)
-		_grid.add_theme_constant_override("v_separation", 16)
+		var many := results.size() > 10
+		_grid.columns = 10 if many else 5
+		_grid.add_theme_constant_override("h_separation", 8 if many else 16)
+		_grid.add_theme_constant_override("v_separation", 8 if many else 16)
 		_card_holder.add_child(_grid)
 		for r in results:
-			var card := _mini_card(r)
+			var card := _mini_card(r, many)
 			card.modulate.a = 0.0
 			_grid.add_child(card)
 		for card in _grid.get_children():
 			var ct := create_tween()
 			ct.tween_property(card, "modulate:a", 1.0, 0.15)
 			if not _skip:
-				await _wait(0.08)
+				await _wait(0.03 if many else 0.08)
 	_skip_btn.hide()
 	_continue_btn.show()
 
@@ -195,21 +196,22 @@ func _big_card(r: Dictionary) -> Control:
 	return p
 
 
-func _mini_card(r: Dictionary) -> Control:
+## small: for x50.
+func _mini_card(r: Dictionary, small: bool) -> Control:
 	var data: FighterData = r["data"]
 	var color := Rarity.color_of(data.rarity)
 	var p := PanelContainer.new()
 	var st := _card_style(data.rarity)
-	st.set_content_margin_all(14)
+	st.set_content_margin_all(8 if small else 14)
 	p.add_theme_stylebox_override("panel", st)
-	p.custom_minimum_size = Vector2(230, 130)
+	p.custom_minimum_size = Vector2(172, 104) if small else Vector2(230, 130)
 	var box := VBoxContainer.new()
 	p.add_child(box)
-	box.add_child(UIKit.label(Rarity.name_of(data.rarity), 20, color, 4))
-	box.add_child(UIKit.label(data.display_name, 28, Color.WHITE, 6))
-	box.add_child(_extra_label(r, 18))
+	box.add_child(UIKit.label(Rarity.name_of(data.rarity), 14 if small else 20, color, 4))
+	box.add_child(UIKit.label(data.display_name, 18 if small else 28, Color.WHITE, 6))
+	box.add_child(_extra_label(r, 11 if small else 18))
 	if r["new"]:
-		box.add_child(UIKit.label("NEW!", 20, UIKit.GOLD, 4))
+		box.add_child(UIKit.label("NEW!", 14 if small else 20, UIKit.GOLD, 4))
 	return p
 
 

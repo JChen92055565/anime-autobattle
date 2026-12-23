@@ -66,6 +66,8 @@ var _bars: Node3D
 var _name_label: Label3D
 ## Rarity glow around Legendary and better.
 var _aura: GPUParticles3D
+var awakened := false
+var _awake_fx: GPUParticles3D
 var _bar_fill: MeshInstance3D
 var _bar_mat: StandardMaterial3D
 var _energy_fill: MeshInstance3D
@@ -130,6 +132,8 @@ func _ready() -> void:
 		glow_light.omni_range = 2.5
 		glow_light.position = Vector3(0, 1.0, 0)
 		add_child(glow_light)
+	if awakened:
+		_show_awakened()
 	if not is_enemy:
 		_build_ready_ring()
 	_build_bar()
@@ -188,7 +192,7 @@ func _apply_settings() -> void:
 	_name_label.visible = Options.num("fighter_bars") >= 2
 	if _status_labels:
 		_status_labels.visible = Options.on("status_labels")
-	for fx in [_aura, _buff_fx]:
+	for fx in [_aura, _awake_fx, _buff_fx]:
 		if fx and is_instance_valid(fx):
 			fx.visible = Options.num("effects") > 0
 			fx.amount_ratio = 1.0 if Options.num("effects") == 2 else 0.4
@@ -231,6 +235,21 @@ func _swing(big: bool) -> void:
 		t.tween_property(_weapon_pivot, "rotation_degrees:x", -85.0, 0.08).set_ease(Tween.EASE_OUT)
 		t.tween_interval(0.12)
 		t.tween_property(_weapon_pivot, "rotation_degrees:x", rest, 0.25)
+
+
+## Placeholder look of an awakened hero: a glowing ring on the ground and more sparks.
+## A real awakened form can replace it once there is a model for it.
+func _show_awakened() -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.78
+	torus.outer_radius = 0.86
+	ring.mesh = torus
+	ring.material_override = VFX.glow(data.accent_color.lightened(0.2), 2.5)
+	ring.position.y = 0.04
+	add_child(ring)
+	_awake_fx = VFX.aura(data.accent_color.lightened(0.3), 0.9 * body_scale)
+	add_child(_awake_fx)
 
 
 func _build_ready_ring() -> void:

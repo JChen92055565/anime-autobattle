@@ -11,6 +11,7 @@ id = "titanfall"
 display_name = "Titanfall"
 description = "Garrock and Ryuuga rate-up! Huge, slow, and they hit for five digits."
 order = 2
+limited = true
 currency = 1
 cost_single = 30
 cost_ten = 270

@@ -190,9 +190,9 @@ func _spawn_team() -> void:
 
 func _spawn_pet() -> void:
 	_pet = null
-	if Content.pets.has(Modes.active_pet):
+	if Modes.pet_of(Modes.active_pet) != null:
 		_pet = PetFollower.new()
-		_pet.data = Content.pets[Modes.active_pet]
+		_pet.key = Modes.active_pet
 		_units.add_child(_pet)
 
 
@@ -204,6 +204,7 @@ func _spawn_member(slot: int, e: Dictionary) -> Fighter:
 	f.speed = s["speed"]
 	f.crit = s["crit"]
 	f.stars = int(e.get("stars", 1))
+	f.awakened = e.get("awakened", false)
 	f.slot = slot
 	f.uid = int(e["uid"])
 	f.gear_items = Game.worn_items(e)
@@ -406,6 +407,8 @@ func _on_fighter_died(f: Fighter) -> void:
 	if f.is_enemy:
 		_wave_gold += f.gold_value
 		Rewards.count("enemies_defeated")
+		if mode == Mode.WAVES:
+			Bag.on_enemy_defeated()
 		if f.gold_value > 0 and Options.on("gold_popups"):
 			VFX.float_text(_units, f.position + Vector3(0, 2.6 * f.body_scale, 0), "+%s gold" % VFX.number(f.gold_value), Color(1.0, 0.85, 0.3), 64)
 		Sfx.play("coin", -6.0)
@@ -427,6 +430,7 @@ func _wave_won() -> void:
 		var level := Modes.tower_floor
 		tower_cleared.emit(level, Modes.tower_floor_cleared())
 	else:
+		_wave_gold = int(_wave_gold * (1.0 + Bag.food_bonus()["gold"]))
 		wave_cleared.emit(Game.wave, _wave_gold)
 		Game.on_wave_cleared(_wave_gold, _current_boss)
 	var run := _run

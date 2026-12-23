@@ -19,6 +19,8 @@ var daily_panel: DailyPanel
 var modes_panel: ModesPanel
 var expeditions_panel: ExpeditionsPanel
 var pets_panel: PetsPanel
+var bag_panel: BagPanel
+var shop_panel: ShopPanel
 
 # Auto Summon
 var _auto_banner: BannerData
@@ -81,6 +83,8 @@ func setup(p_main, p_battle: Battle) -> void:
 	Game.roster_changed.connect(_refresh_team)
 	Game.settings_changed.connect(_refresh_auto)
 	Game.gear_dropped.connect(_on_gear_dropped)
+	Game.gear_salvaged.connect(func(it): _add_toast("Salvaged: %s (%s)" % [Game.item_name(it), Game.grade_of(it)], Color(1, 1, 1, 0.7)))
+	Bag.found.connect(_add_toast)
 	Game.fighter_unlocked.connect(_on_fighter_unlocked)
 	Rewards.changed.connect(_refresh_badges)
 	Modes.changed.connect(_refresh_badges)
@@ -154,6 +158,7 @@ func _ready() -> void:
 	summon_menu.hud = self
 	_root.add_child(summon_menu)
 	index_panel = IndexPanel.new()
+	index_panel.hud = self
 	_root.add_child(index_panel)
 	settings_panel = SettingsPanel.new()
 	_root.add_child(settings_panel)
@@ -172,6 +177,11 @@ func _ready() -> void:
 	_root.add_child(expeditions_panel)
 	pets_panel = PetsPanel.new()
 	_root.add_child(pets_panel)
+	bag_panel = BagPanel.new()
+	bag_panel.hud = self
+	_root.add_child(bag_panel)
+	shop_panel = ShopPanel.new()
+	_root.add_child(shop_panel)
 	_build_auto_box()
 
 	summon_screen = SummonScreen.new()
@@ -184,6 +194,7 @@ func _ready() -> void:
 	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash_rect.color = Color(1, 1, 1, 0)
 	_root.add_child(_flash_rect)
+	_root.move_child(_toast_label, -1)  # readable over open menus too
 
 
 ## Top middle: the wave box with Goals and Daily beside it, then pause, speed and auto.
@@ -249,16 +260,16 @@ func _build_top_right() -> void:
 ## Left: the menus, with the team's traits below them.
 func _build_left_menu() -> void:
 	var menu := VBoxContainer.new()
-	menu.add_theme_constant_override("separation", 10)
+	menu.add_theme_constant_override("separation", 8)
 	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(menu)
 	UIKit.place(menu, 0, 0, 20, 16)
 	_tile(menu, "play", "Play", Color(0.85, 0.25, 0.35), func(): modes_panel.open_panel())
 	_tile(menu, "heroes", "Heroes", UIKit.ACCENT, func(): heroes_panel.open())
-	_tile(menu, "bag", "Bag", Color(0.8, 0.6, 0.2), func(): heroes_panel.open_gear())
+	_tile(menu, "bag", "Bag", Color(0.8, 0.6, 0.2), func(): bag_panel.open_panel())
 	_pets_tile = _tile(menu, "pets", "Pets", Color(0.9, 0.45, 0.25), func(): pets_panel.open_panel())
 	_trips_tile = _tile(menu, "trips", "Trips", Color(0.25, 0.65, 0.5), func(): expeditions_panel.open_panel())
-	_tile(menu, "index", "Index", Color(0.3, 0.55, 0.8), func(): index_panel.open_panel())
+	_tile(menu, "shop", "Shop", Color(0.85, 0.3, 0.6), func(): shop_panel.open_panel())
 	for tile in menu.get_children():
 		tile.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
@@ -305,6 +316,14 @@ func open_panel(panel_name: String) -> void:
 		"modes": modes_panel.open_panel()
 		"expeditions": expeditions_panel.open_panel()
 		"pets": pets_panel.open_panel()
+		"eggs", "trinkets":
+			pets_panel._tab = panel_name.capitalize()
+			pets_panel.open_panel()
+		"bag": bag_panel.open_panel()
+		"kitchen": bag_panel.open_tab("Kitchen")
+		"shop": shop_panel.open_panel()
+		"sigils": heroes_panel.open_tab("Sigils")
+		"awaken": heroes_panel.open_tab("Awaken")
 
 
 func _open_settings_tab(tab: String) -> void:
@@ -541,6 +560,14 @@ func toast(text: String, color := Color.WHITE) -> void:
 	_toast_tween.tween_property(_toast_label, "modulate:a", 0.0, 0.5)
 
 
+## Adds a line to the toast that is still on screen, or shows a new one.
+func _add_toast(text: String, color: Color) -> void:
+	if _toast_label.modulate.a < 0.9 or _toast_label.text.count("\n") >= 3:
+		toast(text, color)
+	else:
+		toast(_toast_label.text + "\n" + text, color)
+
+
 func shake(amount: float) -> void:
 	if main:
 		main.shake(amount)
@@ -548,12 +575,23 @@ func shake(amount: float) -> void:
 
 # --- Events -----------------------------------------------------------------------
 
-func do_summon(banner_data: BannerData, count: int) -> void:
-	var results := Game.summon(banner_data, count)
+func do_summon(banner_data: BannerData, count: int, luck := 0) -> void:
+	var results := Game.summon(banner_data, count, luck)
 	if results.is_empty():
 		toast("Not enough %s" % ("gold" if banner_data.currency == 0 else "gems"))
 		return
-	summon_screen.play(results, self)
+	if not Options.on("hide_summons"):
+		summon_screen.play(results, self)
+		return
+	var secrets := results.filter(func(r): return r["data"].rarity >= Rarity.SECRET)
+	if not secrets.is_empty():
+		summon_screen.play(secrets, self, "SECRET PULLED!")
+	var parts: Array[String] = []
+	for r in Rarity.NAMES.size():
+		var n := results.filter(func(x): return x["data"].rarity == r).size()
+		if n > 0:
+			parts.append("%s %d" % [Rarity.name_of(r), n])
+	toast("Summoned:  %s" % "   ".join(parts), UIKit.GOLD)
 
 
 func _on_wave_started(w: int, boss: bool) -> void:
@@ -634,7 +672,7 @@ func _on_rush_boss_beaten(index: int, cores: int) -> void:
 func _on_rush_ended(beaten: int, cores: int) -> void:
 	var won := beaten >= Modes.RUSH_BOSSES
 	banner("BOSS RUSH CLEARED!\nRank %d unlocked" % Modes.rush_rank if won else "Beaten at boss %d" % (beaten + 1), UIKit.GOLD if won else Color(1.0, 0.3, 0.35), 2.0)
-	toast("You earned %d Forge Cores. Spend them on gear in your Bag." % cores, UIKit.GOLD)
+	toast("You earned %d Forge Cores. Spend them in Heroes, under Gear." % cores, UIKit.GOLD)
 
 
 func _on_daily_boss_ended(damage: int, result: Dictionary) -> void:
@@ -697,7 +735,7 @@ func _build_auto_box() -> void:
 
 
 ## Keeps doing x10 summons on `b` until stopped, out of currency, or a Secret shows up.
-func start_auto_summon(b: BannerData) -> void:
+func start_auto_summon(b: BannerData, luck := 0) -> void:
 	if _auto_banner != null:
 		return
 	_auto_banner = b
@@ -705,7 +743,7 @@ func start_auto_summon(b: BannerData) -> void:
 	_auto_box.show()
 	var secret: Dictionary = {}
 	while _auto_banner == b:
-		var results := Game.summon(b, 10)
+		var results := Game.summon(b, 10, luck)
 		if results.is_empty():
 			toast("Auto Summon stopped: out of %s" % ("gold" if b.currency == 0 else "gems"))
 			break

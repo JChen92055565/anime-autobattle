@@ -1,7 +1,7 @@
 class_name HeroesPanel
 extends Modal
-## The Heroes menu. Two tabs: Team (HeroTeamTab) and Gear (GearTab).
-## Both work on the same selected fighter.
+## The Heroes menu. Tabs: Team (HeroTeamTab), Gear (GearTab),
+## Sigils (SigilTab) and Awaken (AwakenTab). They all work on the same selected fighter.
 
 ## Roster uid of the selected fighter, -1 for none.
 var selected := -1
@@ -18,7 +18,7 @@ func _build() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	body.add_child(row)
-	_pages = {"Team": HeroTeamTab.new(), "Gear": GearTab.new()}
+	_pages = {"Team": HeroTeamTab.new(), "Gear": GearTab.new(), "Sigils": SigilTab.new(), "Awaken": AwakenTab.new()}
 	for tab_name in _pages:
 		var b := UIKit.button(tab_name, UIKit.GOLD, 24)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -28,7 +28,7 @@ func _build() -> void:
 		var page: Control = _pages[tab_name]
 		page.panel = self
 		body.add_child(page)
-	for s in [Game.roster_changed, Game.team_changed, Game.currency_changed, Game.inventory_changed]:
+	for s in [Game.roster_changed, Game.team_changed, Game.currency_changed, Game.inventory_changed, Bag.changed]:
 		s.connect(_queue_refresh)
 
 
@@ -42,6 +42,12 @@ func open(slot := 0) -> void:
 ## Opens the Gear tab.
 func open_gear() -> void:
 	show_tab("Gear")
+	open_panel()
+
+
+## Opens any tab by name.
+func open_tab(tab_name: String) -> void:
+	show_tab(tab_name)
 	open_panel()
 
 

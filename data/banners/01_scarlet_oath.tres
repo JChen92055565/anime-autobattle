@@ -10,6 +10,7 @@ id = "scarlet_oath"
 display_name = "Scarlet Oath"
 description = "Akane Crimsonveil rate-up! Better odds for Legendary and up. Paid with gems."
 order = 1
+limited = true
 currency = 1
 cost_single = 30
 cost_ten = 270
