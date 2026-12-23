@@ -5,7 +5,7 @@ Original anime auto-battler (genre: Roblox anime idle/summon games), Godot 4, GD
 ## Team workflow (no branches, everyone pushes to main)
 Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). Repo: github.com/JChen92055565/anime-autobattle.
 - **Start of every session:** `git pull` (rebase is configured), then look at what came in: `git log --stat ORIG_HEAD..HEAD` (or the last few commits). Flag anything risky to the user before building on it: deleted or renamed files others depend on, big binaries committed outside LFS (`git lfs ls-files` vs `git diff --stat`), edits to `project.godot` / autoloads / shared scripts, secrets, generated junk (`.godot/`, builds).
-- **Before every push:** run `powershell -ExecutionPolicy Bypass -File tools\check.ps1` (headless load + 10 s run, uses a throwaway save). Don't push red.
+- **Before every push:** run `powershell -ExecutionPolicy Bypass -File tools\check.ps1` (headless load + 10 s run + the automatic tests in `tests/`, uses a throwaway save). Don't push red. `-Only gear` runs one test file while fixing. Never weaken a test to get green.
 - Pull right before pushing. If a binary art file conflicts, never auto-resolve: ask which version to keep.
 - Everyone uses **Godot 4.8**. A different version rewrites scene/resource files and causes noise and conflicts.
 - Dev screenshots (throwaway save): `godot --path . -- --test --shot=<png> [--shot-delay=N] [--fill-team] [--team=id,id,..] [--wave=N] [--ult] [--shot-on-heavy] [--shot-on-taunt] [--log-heavy] [--keep] [--summon] [--panel=team|gear|summon|index|settings|craft|daily|achievements|modes|expeditions|pets|trinkets|bag|kitchen|sigils|awaken|shop|story] [--mode=tower|daily|rush|story]`. Godot exe: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\Godot_v4.8-stable_win64_console.exe`.
@@ -14,6 +14,7 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 - **Original IP only.** No characters, names, designs or art from existing anime or games.
 - Prefer text formats: `.tscn` / `.tres`, never `.scn` / `.res`. Binary art goes through Git LFS (`.gitattributes`).
 - `.blend` files live in `art/source/` (has `.gdignore`, so Godot doesn't try to import them). Exported `.glb` go in `art/models/`.
+- New or changed game rules come with tests in `tests/` (how: `docs/TESTING.md`). Use constants, never balance numbers or placeholder names.
 - Keep code friendly to a beginner reading it: short functions, `##` doc comments on anything tunable.
 
 ## Creative direction

@@ -4,7 +4,7 @@ Recipes for the most common changes. Almost everything is **data**: a `.tres` fi
 
 **Easiest way to make a new one: duplicate an existing file** (FileSystem panel, right-click, Duplicate), give it a new unique `id`, then edit it in the Inspector.
 
-After any change: run `tools\check.ps1`, then commit and push.
+After any change: run `tools\check.ps1` (it includes the automatic tests, see [TESTING.md](TESTING.md)), then commit and push.
 
 ---
 

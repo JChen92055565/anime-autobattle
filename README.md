@@ -22,7 +22,7 @@ No branches: everyone works on `main` and pushes straight to it.
 2. Work.
 3. **Check it still runs:** close Godot, then in PowerShell, in the project folder:
    `powershell -ExecutionPolicy Bypass -File tools\check.ps1`
-   Green means good. Red means something's broken: fix it (or ask AI) before pushing.
+   It also runs the automatic tests (`docs/TESTING.md`). Green means good. Red means something's broken: fix it (or ask AI) before pushing.
 4. **Commit** with a short message saying what you did ("Add Akane model", "Faster summon animation").
 5. **Pull again, then push** so your partner gets it.
 
@@ -51,7 +51,8 @@ Everything in the game right now is placeholder content made to show the systems
 | Folder | What's in it |
 |---|---|
 | `data/` | All game content as `.tres` files, edited in Godot's Inspector: `fighters/`, `enemies/`, `worlds/`, `banners/`, `gear/`, `traits/`, `achievements/`, `daily_rewards/`, `quests/`, `codes/`. |
-| `docs/` | Creative brief, playbook (how to add things), roadmap. |
+| `docs/` | Creative brief, playbook (how to add things), roadmap, testing. |
+| `tests/` | Automatic tests, run by the health check. |
 | `scripts/` | Game code (GDScript). |
 | `shaders/` | The anime look: `toon` (cel shading), `outline`, `glow` (bloom effects). |
 | `art/source/` | Blender working files (`.blend`). Godot ignores this folder. |

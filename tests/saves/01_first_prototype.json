@@ -1,0 +1,104 @@
+{
+	"best_wave": 24,
+	"gold": 57309,
+	"last_seen": 1797998432.52953,
+	"pity": 6,
+	"roster": [
+		{
+			"id": "kaito",
+			"level": 7
+		},
+		{
+			"id": "yuki",
+			"level": 2
+		},
+		{
+			"id": "ren",
+			"level": 1
+		},
+		{
+			"id": "kaito",
+			"level": 1
+		},
+		{
+			"id": "suzu",
+			"level": 1
+		},
+		{
+			"id": "suzu",
+			"level": 1
+		},
+		{
+			"id": "yuki",
+			"level": 1
+		},
+		{
+			"id": "suzu",
+			"level": 1
+		},
+		{
+			"id": "mira",
+			"level": 1
+		},
+		{
+			"id": "yuki",
+			"level": 1
+		},
+		{
+			"id": "bront",
+			"level": 1
+		},
+		{
+			"id": "suzu",
+			"level": 1
+		},
+		{
+			"id": "bront",
+			"level": 1
+		},
+		{
+			"id": "mira",
+			"level": 1
+		},
+		{
+			"id": "bront",
+			"level": 1
+		},
+		{
+			"id": "goran",
+			"level": 1
+		},
+		{
+			"id": "bront",
+			"level": 1
+		},
+		{
+			"id": "bront",
+			"level": 1
+		},
+		{
+			"id": "bront",
+			"level": 1
+		},
+		{
+			"id": "yuki",
+			"level": 1
+		},
+		{
+			"id": "yuki",
+			"level": 1
+		},
+		{
+			"id": "ren",
+			"level": 1
+		}
+	],
+	"team": [
+		0,
+		1,
+		2,
+		3
+	],
+	"version": 1,
+	"wave": 23
+}

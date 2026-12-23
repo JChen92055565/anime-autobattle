@@ -1,0 +1,1636 @@
+{
+	"bag": {
+		"active_food": "rice_bowl",
+		"food_left": 3600.0,
+		"foods": {
+			"rice_bowl": 1
+		},
+		"ingredients": {
+			"Boar Slice": 2,
+			"Cloud Flour": 2,
+			"Comet Roe": 1,
+			"Crackle Broth": 1,
+			"Fire Pepper": 4,
+			"Storm Wheat": 3
+		},
+		"ore": 522,
+		"scrolls": {
+			"small": 1
+		}
+	},
+	"best_wave": 31,
+	"forge_cores": 50,
+	"fragments": {
+		"ember_wastes": 10,
+		"sky_ruins": 33
+	},
+	"gems": 997583,
+	"gold": 1000006171,
+	"index_claimed": 0,
+	"inventory": [
+		{
+			"id": "ember_fang",
+			"plus": 1,
+			"rarity": 2,
+			"roll": 0.5,
+			"uid": 82
+		},
+		{
+			"id": "cloth_robe",
+			"offer": 0.756602346897125,
+			"rarity": 2,
+			"roll": 0.5,
+			"uid": 83
+		},
+		{
+			"id": "heart_gem",
+			"rarity": 2,
+			"roll": 0.5,
+			"uid": 84
+		},
+		{
+			"id": "guardian_plate",
+			"rarity": 1,
+			"roll": 0.567958295345306,
+			"uid": 86
+		},
+		{
+			"id": "ember_fang",
+			"rarity": 1,
+			"roll": 0.229306891560555,
+			"uid": 87
+		},
+		{
+			"id": "shadow_cloak",
+			"rarity": 2,
+			"roll": 0.22508516907692,
+			"uid": 88
+		},
+		{
+			"id": "shadow_cloak",
+			"rarity": 0,
+			"roll": 0.69659423828125,
+			"uid": 89
+		},
+		{
+			"id": "shadow_cloak",
+			"rarity": 1,
+			"roll": 0.406582653522491,
+			"uid": 90
+		},
+		{
+			"id": "iron_blade",
+			"rarity": 1,
+			"roll": 0.186986073851585,
+			"uid": 93
+		},
+		{
+			"id": "lucky_coin",
+			"rarity": 1,
+			"roll": 0.951517045497894,
+			"uid": 94
+		},
+		{
+			"id": "guardian_plate",
+			"rarity": 1,
+			"roll": 0.535229086875916,
+			"uid": 95
+		}
+	],
+	"last_seen": 1797998865.14702,
+	"modes": {
+		"active_pet": "cindercub",
+		"boss_date": "2026-12-23",
+		"boss_goals_paid": 5,
+		"boss_level": 31,
+		"boss_record": 12345,
+		"boss_today": 12345,
+		"boss_wins_without_top": 4,
+		"eggs": 6,
+		"pet_spares": {
+			"cindercub": 2,
+			"glimmoth": 7,
+			"mossback": 3,
+			"pipkin": 6,
+			"voltkit": 1
+		},
+		"pets": {
+			"cindercub": 1,
+			"glimmoth": 1,
+			"mossback": 1,
+			"pipkin": 1,
+			"pipkin+shiny": 1,
+			"voltkit": 1
+		},
+		"rush_rank": 1,
+		"tower_floor": 2,
+		"trinkets": {
+			"bell_collar": 1,
+			"clockwork_halo": 1,
+			"little_scarf": 2,
+			"paper_wings": 1
+		},
+		"trips": {
+			"1": {
+				"ends": 1798006065.14669,
+				"id": "scout",
+				"uid": 92
+			}
+		},
+		"worn_trinkets": {
+			"cindercub": "clockwork_halo"
+		}
+	},
+	"mythic_points": {
+		"premium": 1000,
+		"scarlet_oath": 800,
+		"standard": 1000,
+		"titanfall": 1000
+	},
+	"mythic_tokens": 0,
+	"next_uid": 96,
+	"pity": {
+		"premium": 1,
+		"scarlet_oath": 13,
+		"standard": 20,
+		"titanfall": 18
+	},
+	"rewards": {
+		"achievement_tiers": {},
+		"counters": {
+			"bosses_beaten": 4,
+			"fighters_awakened": 0,
+			"gear_found": 8,
+			"levels_gained": 1,
+			"waves_cleared": 30
+		},
+		"daily_claims": 1,
+		"daily_date": "2026-12-23",
+		"quest_bonus_claimed": false,
+		"quest_date": "2026-12-23",
+		"quests": [
+			{
+				"claimed": false,
+				"id": "enemies_50",
+				"start": 0
+			},
+			{
+				"claimed": false,
+				"id": "waves_15",
+				"start": 0
+			},
+			{
+				"claimed": false,
+				"id": "levels_3",
+				"start": 0
+			}
+		],
+		"used_codes": [
+			"SOMECODE"
+		]
+	},
+	"roster": [
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kaito",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 1,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "doru",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 2,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "ren",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 3,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "sable",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 4,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "taro",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 5,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "bao",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 6,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "oka",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 7,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "aegira",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 8,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "hana",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 9,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "yuki",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 10,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "nyx",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 11,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kenji",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 12,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "taro",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 13,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kenji",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 14,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "yuki",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 15,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "fen",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 16,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "sable",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 17,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "nyx",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 18,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "nyx",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 19,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "grove",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 20,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "doru",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 21,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "rin",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 22,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "fen",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 23,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "tobi",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 24,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "tobi",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 25,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "pip",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 26,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "oka",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 27,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "suzu",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 28,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kaito",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 29,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "rin",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 30,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "hana",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 31,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "rin",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 32,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "fen",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 33,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "hana",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 34,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "ren",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 35,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "bao",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 36,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kaito",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 37,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kaito",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 38,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "bao",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 39,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "suzu",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 40,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "oka",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 41,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "rin",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 42,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "yuki",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 43,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "bront",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 44,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": true,
+			"gear": [
+				-1,
+				83,
+				84
+			],
+			"id": "vesper",
+			"level": 2,
+			"sigil": "swift",
+			"spent": 225,
+			"stars": 1,
+			"uid": 45,
+			"xp": 0.25
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kaito",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 46,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "hana",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 47,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "akane",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 48,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "fen",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 49,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kiri",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 50,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "tobi",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 51,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "oka",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 52,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kenji",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 53,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kenji",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 54,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "doru",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 55,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "suzu",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 56,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "bao",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 57,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kaito",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 58,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "tamo",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 59,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "nyx",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 60,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kaito",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 61,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "oka",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 62,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "akane",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 63,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "tobi",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 64,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "doru",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 65,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "yuki",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 66,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "mira",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 67,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "ren",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 68,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "doru",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 69,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "mira",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 70,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kaito",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 71,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "doru",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 72,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kiri",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 73,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kenji",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 74,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "bront",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 75,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "tamo",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 76,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kiri",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 77,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "tamo",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 78,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "suzu",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 79,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "fen",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 80,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "hana",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 81,
+			"xp": 0.0
+		},
+		{
+			"awakened": true,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "aegira",
+			"level": 25,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 85,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "kuroha",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 91,
+			"xp": 0.0
+		},
+		{
+			"awakened": false,
+			"fav": false,
+			"gear": [
+				-1,
+				-1,
+				-1
+			],
+			"id": "gravemaw",
+			"level": 1,
+			"sigil": "",
+			"spent": 0,
+			"stars": 1,
+			"uid": 92,
+			"xp": 0.0
+		}
+	],
+	"saved_teams": [
+		{
+			"gear": {
+				"45": [
+					82,
+					83,
+					84
+				]
+			},
+			"slots": [
+				45,
+				4,
+				63,
+				20
+			]
+		},
+		null,
+		null,
+		null
+	],
+	"secret_tokens": 0,
+	"settings": {
+		"ability_names": true,
+		"auto_salvage": [
+			"0:0"
+		],
+		"auto_sell": [
+			0
+		],
+		"auto_ult": false,
+		"battle_view": 1,
+		"bloom": true,
+		"camera_sway": true,
+		"damage_numbers": 2,
+		"effect_words": true,
+		"effects": 2,
+		"fighter_bars": 2,
+		"flashes": true,
+		"fog": true,
+		"fps_limit": 3,
+		"fullscreen": false,
+		"gold_popups": true,
+		"hide_summons": false,
+		"music_volume": 1.0,
+		"mute_unfocused": false,
+		"pause_in_menus": false,
+		"pause_unfocused": false,
+		"quality": 2,
+		"quick_summons": false,
+		"render_scale": 2,
+		"save_power": false,
+		"screen_shake": 2,
+		"sfx_volume": 1.0,
+		"shadows": true,
+		"short_numbers": false,
+		"show_stats": true,
+		"speed": 1,
+		"status_labels": true,
+		"support_numbers": true,
+		"text_size": 1,
+		"ult_camera": true,
+		"volume": 0.25,
+		"vsync": true,
+		"wave_banners": true
+	},
+	"sigils": {
+		"offer": {
+			"id": "ironbark",
+			"uid": 45
+		},
+		"rolls": 5,
+		"skip": [
+			1
+		],
+		"tokens": 35
+	},
+	"story": {
+		"auto": 1,
+		"best_times": {
+			"0/sky_ruins/0": 12.5
+		},
+		"chapter": 0,
+		"difficulty": 0,
+		"stage": 0,
+		"stars": {
+			"0/sky_ruins/0": 3
+		}
+	},
+	"team": [
+		45,
+		4,
+		63,
+		20
+	],
+	"team_index": 2,
+	"total_summons": 80,
+	"version": 2,
+	"wave": 31
+}
