@@ -31,7 +31,7 @@ var _into: Node3D
 
 
 ## Returns {"meshes": [...toon meshes for the hit flash], "eyes": [Node3D, Node3D],
-##          "weapon_pivot": Node3D (rotate on X to swing)}.
+##          "weapon_pivot": Node3D (rotate on X to swing), "wrist": Node3D (holds the weapon)}.
 static func build(root: Node3D, data: FighterData, is_enemy: bool, heavy: bool) -> Dictionary:
 	var c := StandIn.new()
 	c._root = root
@@ -104,7 +104,7 @@ func _build(heavy: bool) -> Dictionary:
 	_into = _root
 
 	_build_weapon(pivot, heavy, trim, outfit)
-	return {"meshes": _meshes, "eyes": eyes, "weapon_pivot": pivot}
+	return {"meshes": _meshes, "eyes": eyes, "weapon_pivot": pivot, "wrist": pivot.get_node("Wrist")}
 
 
 ## Legs, boots, a coat with a skirt, belt, scarf and the off-hand arm.
@@ -220,6 +220,7 @@ func _build_weapon(pivot: Node3D, heavy: bool, trim: Color, outfit: Color) -> vo
 	var d := _data
 	# The wrist tilts the weapon: upright for staffs and bows, forward for the rest.
 	var wrist := Node3D.new()
+	wrist.name = "Wrist"
 	wrist.position = HAND
 	wrist.rotation_degrees.x = -ARM_REST if d.role != 0 else -ARM_REST - 35.0
 	pivot.add_child(wrist)

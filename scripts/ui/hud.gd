@@ -40,7 +40,6 @@ var _ability_label: Label
 var _cutin: UltCutIn
 ## Above the rest of the HUD: the ultimate cut-in and the full-screen flash, which stay while the HUD hides.
 var _fx_layer: CanvasLayer
-var _hide_tween: Tween
 var _toast_label: Label
 var _flash_rect: ColorRect
 var _team_strip: HBoxContainer
@@ -64,6 +63,8 @@ var _refresh_queued := false
 var _team_queued := false
 var _ability_tween: Tween
 var _toast_tween: Tween
+var _hud_tween: Tween
+var _scene_overlay: SceneOverlay
 var _time := 0.0
 
 
@@ -75,6 +76,7 @@ func setup(p_main, p_battle: Battle) -> void:
 	main = p_main
 	battle = p_battle
 	stats_panel.battle = battle
+	battle.screen_flash.connect(flash)
 	battle.wave_started.connect(_on_wave_started)
 	battle.wave_cleared.connect(_on_wave_cleared)
 	battle.team_wiped.connect(_on_team_wiped)
@@ -594,11 +596,30 @@ func show_ultimate(f: Fighter) -> void:
 ## The rest of the HUD fades away meanwhile, unless a menu is open.
 func cinema_bars(on: bool) -> void:
 	_cutin.bars(on)
-	if _hide_tween:
-		_hide_tween.kill()
-	var a := 0.0 if on and not menu_open() else 1.0
-	_hide_tween = create_tween().set_ignore_time_scale(true)
-	_hide_tween.tween_property(_root, "modulate:a", a, 0.15)
+	_fade_hud(0.0 if on and not menu_open() else 1.0, 0.15)
+
+
+## An ultimate cutscene takes the whole screen: everything else fades away until it ends.
+func start_scene(scene: UltimateScene) -> void:
+	if _scene_overlay:
+		_scene_overlay.queue_free()
+	_cutin.stop()
+	_scene_overlay = SceneOverlay.open(_fx_layer, scene)
+	_fade_hud(0.0, 0.15)
+
+
+func end_scene() -> void:
+	if _scene_overlay:
+		_scene_overlay.close()
+		_scene_overlay = null
+	_fade_hud(1.0, 0.3)
+
+
+func _fade_hud(alpha: float, seconds: float) -> void:
+	if _hud_tween:
+		_hud_tween.kill()
+	_hud_tween = create_tween().set_ignore_time_scale(true)
+	_hud_tween.tween_property(_root, "modulate:a", alpha, seconds)
 
 
 func toast(text: String, color := Color.WHITE) -> void:

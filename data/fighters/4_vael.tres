@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="FighterData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_rsvrl"]
+[ext_resource type="PackedScene" path="res://art/models/weapons/vael.glb" id="2_weapon"]
+[ext_resource type="PackedScene" path="res://art/models/weapons/vael_shield.glb" id="3_shield"]
 
 [resource]
 script = ExtResource("1_rsvrl")
@@ -23,6 +25,7 @@ lifesteal = 0.1
 ultimate_name = "Last Light"
 ultimate_description = "Becomes the only thing on the battlefield worth looking at."
 ultimate_mult = 7.0
+ultimate_scene = 4
 summonable = false
 unlock_type = 2
 unlock_value = 3
@@ -30,4 +33,7 @@ unlock_tag = "Guardian"
 unlock_hint = "The wall answers only to those who have already stood as one."
 body_color = Color(0.92, 0.9, 0.82, 1)
 accent_color = Color(0.55, 0.85, 1, 1)
+moves = 7
 size = 1.35
+weapon_scene = ExtResource("2_weapon")
+offhand_scene = ExtResource("3_shield")

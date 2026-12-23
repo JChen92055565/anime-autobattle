@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="FighterData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/fighter_data.gd" id="1_3kqk7"]
+[ext_resource type="PackedScene" path="res://art/models/weapons/shirabi.glb" id="2_weapon"]
 
 [resource]
 script = ExtResource("1_3kqk7")
@@ -22,5 +23,8 @@ ability_hits = 9
 ultimate_name = "Foxfire Dominion"
 ultimate_description = "Nine tails, nine suns, no survivors."
 ultimate_mult = 9.0
+ultimate_scene = 2
 body_color = Color(0.98, 0.95, 0.92, 1)
 accent_color = Color(1, 0.5, 0.25, 1)
+moves = 8
+weapon_scene = ExtResource("2_weapon")

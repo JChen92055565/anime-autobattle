@@ -135,6 +135,13 @@ func play(f: Fighter) -> void:
 	_tween.tween_callback(func(): _band.visible = false)
 
 
+## Takes the band away at once, for when an ultimate cutscene starts.
+func stop() -> void:
+	if _tween:
+		_tween.kill()
+	_band.visible = false
+
+
 func _process(delta: float) -> void:
 	if not _band.visible:
 		return

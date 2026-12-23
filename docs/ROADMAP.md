@@ -55,6 +55,8 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Story mode (template): World 1 with 4 chapters of 5 stages (2 regular, 2 elite, 1 boss), in Normal, Hard, Nightmare and Abyss. 3 stars per stage, recommended power, fastest win, own gear per stage, auto-repeat and auto-next. Placeholders: all story text, chapter and stage names, rewards and balance
 - Battle view: four sets of fighter positions and camera angles (Classic, Showcase, Heroes first, Low angle), switched in Settings
 - Softer anime shading with coloured outlines
+- Own looks, weapons and ultimate cutscenes for four Secret heroes (Kuroha, Shirabi, Gravemaw, Vael), as a trial of the art style
+- Attack combos, weapon trails, and enemies that flinch, stagger, fly and kneel
 - Save backup: a second copy, renewed every 5 minutes, loads by itself if the save is damaged
 - Automatic tests for the main systems, run by the health check (`docs/TESTING.md`)
 - Codes: typed in Settings, once per save. Placeholders: `WELCOME`, `FIRSTSUMMONS`
@@ -63,11 +65,11 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - [ ] Fill in `docs/CREATIVE_BRIEF.md`
 - [ ] Rename the game, rarities, worlds and fighters to fit the brief
 - [ ] Final Kaito, designed by Zinus1234. A stand-in is in the game now (`art/models/kaito.vrm`, see `docs/VROID.md`)
-- [ ] Real weapons from Blender for VRoid heroes (`weapon_scene`; now simple shapes), a bow animation, and off-hand items (shield, banner, lantern)
+- [ ] Own looks and weapons for the other heroes (`weapon_scene`; now simple shapes), a bow animation, and off-hand items (shield, banner, lantern)
 - [ ] UI style pass (fonts, colours, panel shapes) to match the brief
 
 ## Next: feel and graphics
-- [ ] Per-fighter ultimate VFX (unique colours/shapes instead of the shared beam)
+- [ ] Ultimate cutscenes for the other heroes (four Secrets have one; the rest use the ultimate camera with an effect per style)
 - [ ] Summon reveal in 3D: the pulled fighter appears on a pedestal with lights
 - [ ] Character portraits on cards and in the Index
 - [ ] Music per world

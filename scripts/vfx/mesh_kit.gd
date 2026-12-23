@@ -41,6 +41,15 @@ static func cylinder(top_r: float, bottom_r: float, h: float, segments: int) -> 
 	return _made[key]
 
 
+static func quad(size: float) -> QuadMesh:
+	var key := ["quad", size]
+	if not _made.has(key):
+		var m := QuadMesh.new()
+		m.size = Vector2(size, size)
+		_made[key] = m
+	return _made[key]
+
+
 static func box(size: Vector3) -> BoxMesh:
 	var key := ["box", size]
 	if not _made.has(key):

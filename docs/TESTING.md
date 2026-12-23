@@ -34,6 +34,7 @@ The message names the file, the test, and what it expected:
 | `test_rewards.gd` | Achievements, daily rewards, quests, codes, gifts |
 | `test_saves.gd` | Save and load, saves from older versions, broken saves, offline gold |
 | `test_battle.gd` | Damage, shields, statuses, a fight in every mode, every hero and enemy in a fight |
+| `test_ultimate_scenes.gd` | Cutscenes: full damage, skipping, when they play, everything put back; attack moves and hit reactions |
 | `test_menus.gd` | Every menu opens without errors, for a new and a late player |
 
 Not tested: how things look, sound, balance, and anything that needs real clicks.

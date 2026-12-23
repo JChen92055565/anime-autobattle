@@ -60,6 +60,8 @@ extends Resource
 @export var ultimate_name: String = "Ultimate"
 @export_multiline var ultimate_description: String = ""
 @export var ultimate_mult: float = 5.0
+## A cutscene for the ultimate (scripts/battle/ultimates/). None = the short version.
+@export_enum("None", "Total Eclipse", "Foxfire Dominion", "Final Supper", "Last Light") var ultimate_scene: int = 0
 
 @export_group("Awakened form")
 ## Name after awakening (Legendary and up). Empty: "Awakened <name>".
@@ -90,10 +92,13 @@ extends Resource
 @export var model_height: float = 2.0
 ## Fighting style, for human-shaped models without animations of their own (all VRoid
 ## heroes). Auto picks from the role and tags: Melee = Sword (Beast = Fists), others = Magic.
-@export_enum("Auto", "Sword", "Fists", "Magic", "Gun") var moves: int = 0
+@export_enum("Auto", "Sword", "Fists", "Magic", "Gun", "Blade", "Crusher", "Guard", "Fan") var moves: int = 0
 ## The weapon as its own model, held in the right hand. Its handle is at 0,0,0 and it
 ## points up (Blender's Z).
 @export var weapon_scene: PackedScene
+## A shield or second weapon for the left hand. The grip is at 0,0,0, the top points up
+## (Blender's Z) and the front looks toward Blender's Front view (-Y).
+@export var offhand_scene: PackedScene
 ## VRoid heroes without a weapon_scene hold a simple placeholder weapon. Off = empty hands.
 @export var stand_in_weapon: bool = true
 ## Visual size on the battlefield. Titans ~1.3, bosses 1.6 to 2.0.

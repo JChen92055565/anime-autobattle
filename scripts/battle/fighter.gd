@@ -66,6 +66,7 @@ var _bars: Node3D
 var _name_label: Label3D
 ## Rarity glow around Legendary and better.
 var _aura: GPUParticles3D
+var _glow_light: OmniLight3D
 var awakened := false
 var _awake_fx: GPUParticles3D
 var _bar_fill: MeshInstance3D
@@ -79,12 +80,22 @@ var _anim: AnimationPlayer
 # Placeholder (stand-in) body parts.
 var _eyes: Array = []
 var _weapon_pivot: Node3D
+var _wrist: Node3D
+var _body_twist: Node3D
 var _blink_in := 3.0
 var _anim_names := {}
 ## How long the animation that played last takes, in seconds.
 var _move_time := 0.0
 ## What HeroModel.build() returned. Empty for placeholder bodies.
 var _model := {}
+## The ribbon behind the weapon. Null for bodies without a weapon.
+var _trail: WeaponTrail
+var _pose_tween: Tween
+var _hair_world: Node3D
+var _hair_spot := Transform3D.IDENTITY
+## Used by HitReaction while the body staggers or flies.
+var react_tween: Tween
+var react_kind := 0
 
 
 func setup(p_data: FighterData, p_level: int, p_enemy: bool, p_hp: float, p_atk: float, p_battle, p_scale := 1.0) -> void:
@@ -123,14 +134,15 @@ func _ready() -> void:
 	if data.rarity >= Rarity.LEGENDARY and not is_enemy:
 		_aura = VFX.aura(Rarity.color_of(data.rarity), 0.6 * body_scale)
 		add_child(_aura)
-		var glow_light := OmniLight3D.new()
-		glow_light.light_color = Rarity.color_of(data.rarity)
-		glow_light.light_energy = 1.2
-		glow_light.omni_range = 2.5
-		glow_light.position = Vector3(0, 1.0, 0)
-		add_child(glow_light)
+		_glow_light = OmniLight3D.new()
+		_glow_light.light_color = Rarity.color_of(data.rarity)
+		_glow_light.light_energy = 1.2 if _model.is_empty() else 0.4  # real models have details to see
+		_glow_light.omni_range = 2.5
+		_glow_light.position = Vector3(0, 1.0, 0)
+		add_child(_glow_light)
 	if awakened:
 		_show_awakened()
+	_add_trail()
 	if not is_enemy:
 		_build_ready_ring()
 	_build_bar()
@@ -158,8 +170,11 @@ func move_home(spot: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta
 	_face_bar_to_camera()
+	_carry_hair(HAIR_CALM)
+	if battle and battle.scene:
+		return  # the whole fight holds its breath during an ultimate scene
+	_time += delta
 	_update_blink(delta)
 	if taunt_left > 0.0:
 		taunt_left -= delta
@@ -188,7 +203,7 @@ func _process(delta: float) -> void:
 	if not alive or _busy or statuses.has("stun"):
 		return
 	if not is_enemy and ult_ready() and Game.settings.get("auto_ult", false):
-		battle.trigger_ultimate(self)
+		battle.trigger_ultimate(self, true)
 		return
 	_cooldown -= delta
 	if _cooldown <= 0.0:
@@ -213,10 +228,14 @@ func _apply_settings() -> void:
 # --- Look -------------------------------------------------------------------------
 
 func _build_placeholder() -> void:
-	var parts := StandIn.build(_visual, data, is_enemy, is_heavy())
+	_body_twist = Node3D.new()
+	_visual.add_child(_body_twist)
+	var parts := StandIn.build(_body_twist, data, is_enemy, is_heavy())
 	_flash_meshes.append_array(parts["meshes"])
 	_eyes = parts["eyes"]
 	_weapon_pivot = parts["weapon_pivot"]
+	if data.role == 0:  # bows and orbs leave no ribbon
+		_wrist = parts["wrist"]
 	_blink_in = randf_range(1.0, 4.0)
 
 
@@ -237,20 +256,51 @@ func _update_blink(delta: float) -> void:
 			t.tween_property(e, "scale:y", 1.0, 0.08)
 
 
-## Placeholder bodies: swing the weapon arm (models play their own animation instead).
-func _swing(big: bool) -> void:
+## The swings of a placeholder body, one after the other. raise / end: the weapon arm
+## before and after the blow (X lifts it, Z takes it out to the side), and twist: how far
+## the body turns away first. All in degrees.
+const SWINGS := [
+	{"raise": Vector3(150, 0, 25), "end": Vector3(0, 0, -25), "twist": 38.0},    # down across the body
+	{"raise": Vector3(-35, 0, -20), "end": Vector3(150, 0, 30), "twist": -30.0},  # up from below
+	{"raise": Vector3(85, 0, 95), "end": Vector3(75, 0, -60), "twist": 55.0},    # flat from the side
+]
+
+
+## Placeholder bodies: swing the weapon arm and turn the body along with it (models play
+## their own animation instead). lead: seconds until the blow lands.
+func _swing(big: bool, lead := 0.2) -> void:
 	if _weapon_pivot == null:
 		return
-	var rest := StandIn.ARM_REST
-	var t := create_tween()
+	if _pose_tween:
+		_pose_tween.kill()
+	_pose_tween = create_tween()
+	var t := _pose_tween
+	var rest := Vector3(StandIn.ARM_REST, 0, 0)
 	if data.role == 0:
-		t.tween_property(_weapon_pivot, "rotation_degrees:x", 175.0 if big else 145.0, 0.1).set_ease(Tween.EASE_OUT)
-		t.tween_property(_weapon_pivot, "rotation_degrees:x", 5.0, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		t.tween_property(_weapon_pivot, "rotation_degrees:x", rest, 0.25)
+		var move: Dictionary = SWINGS[0 if big else _attack_count % SWINGS.size()]
+		var windup := lead * 0.6
+		t.tween_property(_weapon_pivot, "rotation_degrees", move["raise"], windup).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		t.parallel().tween_property(_body_twist, "rotation_degrees:y", -float(move["twist"]), windup).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		t.tween_property(_weapon_pivot, "rotation_degrees", move["end"], lead - windup + 0.04).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(_body_twist, "rotation_degrees:y", float(move["twist"]) * 0.8, lead - windup + 0.04).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_interval(0.06)
 	else:
-		t.tween_property(_weapon_pivot, "rotation_degrees:x", 85.0, 0.08).set_ease(Tween.EASE_OUT)
+		t.tween_property(_weapon_pivot, "rotation_degrees", Vector3(100, 0, 20), 0.08).set_ease(Tween.EASE_OUT)
+		t.parallel().tween_property(_body_twist, "rotation_degrees:y", 22.0, 0.08).set_ease(Tween.EASE_OUT)
 		t.tween_interval(0.12)
-		t.tween_property(_weapon_pivot, "rotation_degrees:x", rest, 0.25)
+	t.tween_property(_weapon_pivot, "rotation_degrees", rest, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.parallel().tween_property(_body_twist, "rotation_degrees:y", 0.0, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Puts the ribbon on the weapon of the model or placeholder body.
+func _add_trail() -> void:
+	var weapon: Node3D = _model.get("weapon", _wrist)
+	if weapon == null or data.role == 2:
+		return
+	var top: float = _model.get("weapon_top", 1.05)
+	_trail = WeaponTrail.new()
+	_trail.setup(weapon, top * 0.6, top, data.accent_color)
+	add_child(_trail)
 
 
 ## Placeholder look of an awakened hero: a glowing ring on the ground and more sparks.
@@ -431,17 +481,92 @@ func _ultimate_strike() -> void:
 	else:
 		for foe in battle.enemies_of(self):
 			spots.append(foe.position)
+			HitReaction.play(foe, HitReaction.STAGGER, position)
 			foe.take_damage(amount * randf_range(0.95, 1.05), true, data.accent_color, true, false, uid)
 	UltFX.impact(parent, position, spots, data.accent_color, UltFX.style_of(data))
 	battle.on_ultimate_hit(self, spots)
 	battle.on_hit(true, is_enemy)
 	Sfx.play("ult_impact")
-	if data.role != 2:
-		match data.ability_style:
-			5: start_taunt()
-			6: _buff_team(1.5)
-			7: _shield_team(2.0)
-			8: _revive_allies(99)
+	ultimate_extra()
+
+
+## What a supporter's ultimate does on top of the damage.
+func ultimate_extra() -> void:
+	if data.role == 2:
+		return
+	match data.ability_style:
+		5: start_taunt()
+		6: _buff_team(1.5)
+		7: _shield_team(2.0)
+		8: _revive_allies(99)
+
+
+## An ultimate scene takes over this fighter (see UltimateScene).
+func begin_scene() -> void:
+	energy = 0.0
+	_ulting = true
+	_busy = true
+	_update_bar()
+	if _action_tween:
+		_action_tween.kill()
+	HitReaction.stop(self)
+
+
+func end_scene() -> void:
+	_ulting = false
+	position = home_position
+	_face_camera()
+	_carry_hair(1.0)
+	_end_action()
+	play_anim("idle")
+
+
+## Hides what doesn't belong in a scene: the health bar, the name and the rarity light.
+func show_extras(on: bool) -> void:
+	_bar_pivot.visible = on
+	if _glow_light:
+		_glow_light.visible = on
+
+
+## Plays a part of one of the moves made for the scenes. Placeholder bodies swing instead.
+func scene_move(clip: String, from := 0.0, to := -1.0, speed := 1.0) -> void:
+	if _anim == null or not _anim.has_animation("secret/" + clip):
+		_swing(true)
+		return
+	_anim.stop(true)
+	_anim.play_section("secret/" + clip, from, to, 0.1, speed)
+
+
+## Jumps to a spot and turns toward a direction. Only for scenes.
+func teleport(spot: Vector3, dir: Vector3) -> void:
+	position = spot
+	_body.rotation.y = atan2(-dir.x, -dir.z)
+	_carry_hair(1.0)
+
+
+## How much of a hero's movement their hair and cape ignore. 0 = a dash throws the cape
+## over the head, 1 = it only moves with the animation.
+const HAIR_CALM := 0.85
+
+
+## VRoid models only: hair and capes swing by where they were a moment ago, so a dash or a
+## jump would throw them around wildly. Here the world they live in moves along.
+func _carry_hair(share: float) -> void:
+	var model: Node = _model.get("model")
+	if model == null or not HeroModel.is_vrm(model):
+		return
+	var turn := _body.global_rotation.y + _visual.rotation.y
+	var now := Transform3D(Basis(Vector3.UP, turn), _visual.global_position)
+	if _hair_world == null:
+		_hair_world = Node3D.new()
+		_hair_world.top_level = true
+		add_child(_hair_world)
+		_hair_world.global_transform = Transform3D.IDENTITY
+		model.default_springbone_center = _hair_world
+	else:
+		var moved := now * _hair_spot.affine_inverse()
+		_hair_world.global_transform = Transform3D.IDENTITY.interpolate_with(moved, share) * _hair_world.global_transform
+	_hair_spot = now
 
 
 # --- Combat -----------------------------------------------------------------------
@@ -449,10 +574,15 @@ func _ultimate_strike() -> void:
 func _attack(target: Fighter) -> void:
 	_busy = true
 	_attack_count += 1
+	HitReaction.settle(self)
 	add_energy(ENERGY_PER_ATTACK)
 	var is_ability := data.ability_every > 0 and _attack_count % data.ability_every == 0
-	if not play_anim("ability" if is_ability else "attack", _strike_delay(is_ability)):
-		_swing(is_ability)
+	var lead := _strike_delay(is_ability)
+	if not play_anim("ability" if is_ability else "attack", lead):
+		_swing(is_ability, lead)
+	if _trail and data.role == 0:
+		_trail.swing(lead + 0.12)
+		Sfx.play("swing", -12.0, 0.75 if is_heavy() else 1.0, 0.12)
 	if is_ability:
 		battle.announce_ability(self)
 	if data.role == 2:
@@ -466,13 +596,22 @@ func _attack(target: Fighter) -> void:
 		_ranged(target, dmg, is_ability, is_crit)
 
 
+## A normal melee attack, in seconds: a small step back to gather speed, the dash, the
+## moment of impact, and the way back. Together 0.48: changing that changes how strong
+## fast attackers are.
+const STEP_BACK := 0.07
+const DASH := 0.13
+const IMPACT := 0.08
+const WALK_BACK := 0.2
+
+
 ## Seconds from the start of an attack until it lands (see _melee), so the
 ## animation can hit at the same moment. Shots leave right away.
 func _strike_delay(is_ability: bool) -> float:
 	if data.role != 0:
 		return 0.06
 	if not is_ability:
-		return 0.14
+		return STEP_BACK + DASH
 	return 0.58 if is_heavy() else 0.32
 
 
@@ -489,11 +628,29 @@ func _melee(target: Fighter, dmg: float, is_ability: bool, is_crit: bool) -> voi
 	elif is_ability:
 		# Wind up: hop back, then dash in.
 		_action_tween.tween_property(self, "position", home_position - dir.normalized() * 0.4 + Vector3(0, 0.3, 0), 0.18).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(self, "position", strike_pos, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	else:
+		_action_tween.tween_property(self, "position", home_position - dir.normalized() * 0.22, STEP_BACK).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "position", strike_pos, 0.14 if is_ability else DASH).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_action_tween.tween_callback(_land_hit.bind(target, dmg, is_ability, is_crit))
-	_action_tween.tween_interval(0.1)
-	_action_tween.tween_property(self, "position", home_position, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if is_ability or is_crit:
+		_action_tween.tween_callback(_hit_stop)
+	# Keeps sliding a little: a dead stop looks stiff.
+	_action_tween.tween_property(self, "position", strike_pos + dir.normalized() * 0.12, 0.1 if is_ability else IMPACT).set_ease(Tween.EASE_OUT)
+	var back := 0.24 if is_ability else WALK_BACK
+	_action_tween.tween_property(self, "position", home_position, back).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_action_tween.parallel().tween_property(_visual, "position:y", 0.22, back * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_action_tween.parallel().tween_property(_visual, "position:y", 0.0, back * 0.5).set_delay(back * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_action_tween.tween_callback(_end_action)
+
+
+## Strong blows bite: the attacker's animation sticks for a moment.
+func _hit_stop() -> void:
+	if _anim == null:
+		return
+	_anim.speed_scale = 0.05
+	var t := create_tween()
+	t.tween_interval(0.07)
+	t.tween_property(_anim, "speed_scale", 1.0, 0.03)
 
 
 func _shoot(target: Fighter, big: bool, on_arrive: Callable) -> float:
@@ -542,6 +699,8 @@ func _recoil(wait: float) -> void:
 
 func _end_action() -> void:
 	_busy = false
+	if not HitReaction.is_playing(self):
+		_visual.position = Vector3.ZERO
 	position = home_position  # the spot may have moved during the attack (Battle view)
 
 
@@ -918,14 +1077,18 @@ func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge 
 	var parent := get_parent()
 	VFX.hit_burst(parent, position + Vector3(0, 1.0 * body_scale, 0), color, big)
 	_show_damage(amount, big, is_crit, huge)
-	# Knockback wiggle on the body.
-	if _body:
-		var push := 0.18 if is_enemy else -0.18
-		var kt := create_tween()
-		kt.tween_property(_body, "position:x", push, 0.05)
-		kt.tween_property(_body, "position:x", 0.0, 0.12)
+	_recoil_from_hit(big or huge)
 	if hp <= 0.0:
 		_die()
+
+
+## A normal blow makes the body flinch, a big one makes it stagger back. Whoever is busy
+## attacking, or already flying, isn't interrupted.
+func _recoil_from_hit(big: bool) -> void:
+	if _busy or HitReaction.is_playing(self, HitReaction.LAUNCH) or (HitReaction.is_playing(self) and not big):
+		return
+	var from := position + Vector3(-1.0 if is_enemy else 1.0, 0, 0)
+	HitReaction.play(self, HitReaction.STAGGER if big else HitReaction.FLINCH, from)
 
 
 ## The number over a fighter that was hit. Settings: Off, Big hits or All.
@@ -971,13 +1134,17 @@ func heal_full() -> void:
 	_update_bar()
 
 
+## Real models only light up a little when hit, so the art stays visible.
+const MODEL_FLASH := 0.16
+
+
 func _flash() -> void:
 	if not Options.on("flashes"):
 		return
 	if _flash_tween:
 		_flash_tween.kill()
 	_flash_tween = create_tween()
-	_flash_tween.tween_method(_set_flash, 1.0, 0.0, 0.2)
+	_flash_tween.tween_method(_set_flash, 1.0 if _model.is_empty() else MODEL_FLASH, 0.0, 0.2)
 
 
 func _set_flash(v: float) -> void:
@@ -998,6 +1165,8 @@ func _die() -> void:
 		t.tween_interval(_move_time)
 		t.tween_property(self, "scale", Vector3.ONE * 0.01, 0.3)  # never 0: bouncy hair can't handle that
 	else:
+		if HitReaction.is_playing(self, HitReaction.LAUNCH):
+			t.tween_interval(0.42)  # fly first, then fall apart on the ground
 		t.tween_property(self, "scale", Vector3(1.4, 0.05, 1.4), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		t.tween_interval(0.8)
 	t.tween_callback(queue_free)
@@ -1054,7 +1223,7 @@ func play_anim(key: String, lead := 0.0) -> bool:
 	if _anim == null:
 		return false
 	if _has_shared_moves():
-		_move_time = HeroModel.play(_anim, _model["moves"], key, lead)
+		_move_time = HeroModel.play(_anim, _model["moves"], key, lead, _attack_count)
 		return _move_time > 0.0
 	var anim_name: String = _anim_names.get(key, "")
 	if anim_name == "":

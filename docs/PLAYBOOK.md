@@ -20,6 +20,7 @@ File name: `<rarity number>_<id>.tres` (0 Rare, 1 Epic, 2 Legendary, 3 Mythic, 4
   - `lifesteal`: passive, heals for that fraction of all damage dealt (0.1 = 10%).
 - **Ultimate:** player-triggered. `ultimate_mult` × attack to every enemy (Healer: heals all).
   - **Cinematic:** `Main._on_ultimate` runs it: cut-in banner and cinema bars (`UltCutIn`, shows `portrait` if set), hard cut to a low front shot of the hero in slow motion, burst of speed into the strike, hit-stop + flash, cut to the targets with a zoom kick, then ease back. Teammates blocking the shot are hidden meanwhile.
+  - Heroes with an `ultimate_scene` play their own cutscene instead (see "Ultimate cutscene" below). They use the cinematic when the player's settings skip the cutscene.
   - **Look per style** (`UltFX.style_of`): Blade (melee) = crescent sweep + X slashes, Magic (ranged) = sky pillars + magic circles, Heavy (Titan / tank / size 1.3+) = ground slam with rings and cracks, Support (healer) = rising pillars and halos on allies. All coloured by `accent_color`. A hero's own signature effect goes in `UltFX.impact`.
   - Test shots: `--ult-slot=N --ult-at=SECONDS` (0.4 = wind-up, ~1.0 = impact).
 - **Obtaining:** `summonable` false = only via `unlock_type`:
@@ -109,6 +110,13 @@ Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit
 ## Hero from VRoid Studio
 Save the export as `art/models/<id>.vrm` (e.g. `kaito.vrm`) and open the project in Godot once. Size, shading, animations and a placeholder weapon come by themselves. Settings and export options: **[VROID.md](VROID.md)**.
 
+## Ultimate cutscene
+Set `ultimate_scene` on the fighter. The fight waits, the hero gets a few seconds alone in the dark, and the damage is the same as without it. Players choose how often scenes play under Settings (Never, Sometimes, Always) and can tap to skip.
+
+A new one: copy a file in `scripts/battle/ultimates/`, add it to the end of `UltimateScene.LIST` and to the `ultimate_scene` list in `fighter_data.gd`. `_script()` lists what happens at which second. The helpers (camera, light, effects, `strike()`, `final_blow()`) are in `ultimate_scene.gd` and follow the player's settings. A new shader also goes in `warm_up()` there, or its first use stutters. `tests/test_ultimate_scenes.gd` checks every scene by itself.
+
+How a body reacts to a blow (flinch, stagger, launch, kneel): `scripts/battle/hit_reaction.gd`.
+
 ## 3D model from Blender
 1. Save the `.blend` in `art/source/` (Godot ignores this folder).
 2. File → Export → glTF 2.0, format **glTF Binary (.glb)**, into `art/models/`. Model faces Blender's Front view (numpad 1), feet at the origin, about 2 units tall.
@@ -126,7 +134,7 @@ Save the export as `art/models/<id>.vrm` (e.g. `kaito.vrm`) and open the project
 
 ## Testing tricks
 - `F9` wipes the save. `1`-`4` fire ultimates. `F11` fullscreen.
-- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|gear|summon|index|settings|craft|daily|achievements|modes|expeditions|pets|trinkets|bag|kitchen|sigils|awaken|shop|story`, `--mode=tower|daily|rush|story` (start that fight), `--set=damage_numbers:0,effects:1` (change settings; keys are in `scripts/data/options.gd`), `--panel=settings-text|settings-effects|settings-sound|settings-game` (a Settings tab), `--keep` (reuse the existing test save instead of wiping it).
+- Screenshot without touching your save: `godot --path . -- --test --shot=C:/tmp/x.png --shot-delay=4` plus any of `--fill-team`, `--wave=25`, `--ult`, `--summon`, `--team=garrock,taro,sable,aira` (put those fighter ids in the slots), `--shot-on-heavy` / `--shot-on-taunt` (screenshot right after one), `--log-heavy` (print heavy hits), `--panel=team|gear|summon|index|settings|craft|daily|achievements|modes|expeditions|pets|trinkets|bag|kitchen|sigils|awaken|shop|story`, `--mode=tower|daily|rush|story` (start that fight), `--set=damage_numbers:0,effects:1` (change settings; keys are in `scripts/data/options.gd`), `--panel=settings-text|settings-effects|settings-sound|settings-game` (a Settings tab), `--film=kuroha,vael` (play those ultimates one after another; add `--write-movie x.avi --fixed-fps 30` before the `--` to record), `--keep` (reuse the existing test save instead of wiping it).
 
 ## Keeping the game smooth
 - Stat changes go through `Game.team_changed`. `Battle` only restarts the wave when different heroes are on the team; otherwise the heroes take over their new stats where they stand (`Fighter.upgrade()`).

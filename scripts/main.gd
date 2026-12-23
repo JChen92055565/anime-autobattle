@@ -5,12 +5,18 @@ extends Node3D
 ## Optional: a finished arena from Blender (.glb). A world's own arena_model wins over this.
 @export var arena_model: PackedScene
 
+const SUN_ENERGY := 1.5
+const BACK_ENERGY := 0.35
+const AMBIENT_ENERGY := 0.35
+const FOG_DENSITY := 0.006
+
 var camera: Camera3D
 var battle: Battle
 var hud: HUD
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
 var sun: DirectionalLight3D
+var back: DirectionalLight3D
 var arena: Node3D
 var music: AudioStreamPlayer
 
@@ -28,6 +34,7 @@ var _close_fov := 44.0
 var _fov_kick := 0.0
 var _cine_hero: Fighter
 var _cine_id := 0
+var _cine_tween: Tween
 var _cine_hit := false
 ## Real time (ms) until which the fight is frozen for a hit-stop.
 var _hitstop_until := 0
@@ -37,6 +44,7 @@ var _world_tween: Tween
 
 
 func _ready() -> void:
+	process_priority = 10  # after the cutscene, so the camera jumps in the same frame
 	_build_environment()
 	_build_lights()
 	_build_camera()
@@ -52,6 +60,8 @@ func _ready() -> void:
 	battle.ability_used.connect(_on_ability_used)
 	battle.ultimate_started.connect(_on_ultimate)
 	battle.ultimate_hit.connect(_on_ultimate_hit)
+	battle.scene_started.connect(_on_scene_started)
+	battle.scene_ended.connect(_on_scene_ended)
 	battle.world_changed.connect(_on_world_changed)
 
 	hud = HUD.new()
@@ -67,7 +77,7 @@ func _ready() -> void:
 
 ## Dev helper: `godot --path . -- --test --shot=C:/out.png [--shot-delay=4] [--summon]`
 ## saves a screenshot and quits. Other flags: --fill-team, --team=id,id,.., --open-team, --wave=N,
-## --set=key:value,.. (settings), --ult (fires an ultimate just before the shot; --ult-at=SECONDS shoots that long after it starts, --ult-slot=N picks the hero), --shot-on-heavy / --shot-on-taunt (shoots right after one), --panel=summon|index|settings.
+## --set=key:value,.. (settings), --ult (fires an ultimate just before the shot; --ult-at=SECONDS shoots that long after it starts, --ult-slot=N picks the hero), --film=id,id,.. (fires these heroes' ultimates one after the other, for recording with --write-movie), --shot-on-heavy / --shot-on-taunt (shoots right after one), --panel=summon|index|settings.
 func _handle_dev_args() -> void:
 	var shot := ""
 	var delay := 4.0
@@ -90,6 +100,8 @@ func _handle_dev_args() -> void:
 			ult_at = float(a.trim_prefix("--ult-at="))
 		elif a.begins_with("--ult-slot="):
 			ult_slot = int(a.trim_prefix("--ult-slot=")) - 1
+		elif a.begins_with("--film="):
+			_film(a.trim_prefix("--film=").split(","))
 		elif a.begins_with("--wave="):
 			Game.wave = int(a.trim_prefix("--wave="))
 			Game.best_wave = Game.wave
@@ -151,6 +163,18 @@ func _handle_dev_args() -> void:
 	get_tree().quit()
 
 
+## Dev helper: the ultimates of these heroes, with a bit of normal fighting in between.
+func _film(ids: PackedStringArray) -> void:
+	for id in ids:
+		await get_tree().create_timer(1.5).timeout
+		for f in battle.team:
+			if is_instance_valid(f) and f.data.id == id:
+				f.energy = Fighter.ENERGY_MAX
+				battle.trigger_ultimate(f)
+		if battle.scene:
+			await battle.scene_ended
+
+
 ## Set by the Pause button. Freezes the fight, but the menus keep working.
 var paused := false
 ## True during the ultimate slow-mo.
@@ -177,7 +201,10 @@ func _process(delta: float) -> void:
 	if _should_pause() and not hud.summon_screen.visible:
 		Engine.time_scale = 0.0
 		return
-	if Time.get_ticks_msec() < _hitstop_until:
+	battle.scenes_visible = not hud.menu_open() and not hud.summon_screen.visible
+	if battle.scene:
+		Engine.time_scale = 1.0  # a cutscene always plays at its own speed
+	elif Time.get_ticks_msec() < _hitstop_until:
 		Engine.time_scale = 0.03
 	elif _slowmo:
 		Engine.time_scale = 0.25
@@ -194,7 +221,11 @@ func _process(delta: float) -> void:
 	camera.position = (_cam_base + drift).lerp(close_pos, _focus_amount)
 	camera.look_at(_cam_target.lerp(_focus, _focus_amount), Vector3.UP)
 	camera.fov = lerpf(_cam_fov, _close_fov + _fov_kick, _focus_amount)  # the close-up looks the same in every view
-	if _cinematic_busy:
+	if battle.scene:
+		camera.look_at_from_position(battle.scene.cam_position, battle.scene.cam_target, Vector3.UP)
+		camera.fov = battle.scene.cam_fov
+		_set_darkness(battle.scene.darkness)
+	elif _cinematic_busy:
 		_clear_shot()
 	if _shake > 0.0:
 		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.25
@@ -329,12 +360,51 @@ func _end_cinematic(id: int) -> void:
 	hud.cinema_bars(false)
 	_show_all_fighters()
 	var back := create_tween().set_ignore_time_scale(true)
+	_cine_tween = back
 	back.tween_property(self, "_focus_amount", 0.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await back.finished
 	if id == _cine_id:
 		_cinematic_busy = false
 		_cine_hero = null
 		_show_all_fighters()
+
+
+# --- Ultimate cutscenes -------------------------------------------------------------
+
+func _on_scene_started(scene: UltimateScene) -> void:
+	_drop_cinematic()
+	hud.start_scene(scene)
+
+
+func _on_scene_ended() -> void:
+	_set_darkness(0.0)
+	hud.end_scene()
+
+
+## Ends the shorter ultimate camera at once, because a cutscene takes over.
+func _drop_cinematic() -> void:
+	if _cinematic_busy:
+		hud.cinema_bars(false)
+		_show_all_fighters()
+	_cine_id += 1  # whatever is still waiting for its turn gives up
+	_cinematic_busy = false
+	_cine_hero = null
+	_slowmo = false
+	_hitstop_until = 0
+	_focus_amount = 0.0
+	if _cine_tween:
+		_cine_tween.kill()
+
+
+## 0 = the light of the world, 1 = as dark as a cutscene gets.
+func _set_darkness(amount: float) -> void:
+	var share := lerpf(1.0, UltimateScene.DARKEST, amount)
+	sun.light_energy = SUN_ENERGY * share
+	back.light_energy = BACK_ENERGY * share
+	env.ambient_light_energy = AMBIENT_ENERGY * lerpf(1.0, 0.45, amount)
+	env.background_energy_multiplier = share
+	env.fog_light_energy = share
+	env.volumetric_fog_density = FOG_DENSITY * share
 
 
 # --- Worlds -----------------------------------------------------------------------
@@ -456,7 +526,7 @@ func _build_environment() -> void:
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.45, 0.42, 0.7)
-	env.ambient_light_energy = 0.35
+	env.ambient_light_energy = AMBIENT_ENERGY
 
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.0
@@ -481,7 +551,7 @@ func _build_environment() -> void:
 	env.fog_density = 0.004
 	env.fog_sky_affect = 0.25
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.006
+	env.volumetric_fog_density = FOG_DENSITY
 	env.volumetric_fog_albedo = Color(0.9, 0.8, 1.0)
 	env.volumetric_fog_emission = Color(0.05, 0.03, 0.1)
 
@@ -497,7 +567,7 @@ func _build_environment() -> void:
 func _build_lights() -> void:
 	sun = DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.86, 0.72)
-	sun.light_energy = 1.5
+	sun.light_energy = SUN_ENERGY
 	sun.rotation_degrees = Vector3(-52, -35, 0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 40.0
@@ -507,9 +577,9 @@ func _build_lights() -> void:
 	RenderingServer.global_shader_parameter_set("sun_direction", -sun.transform.basis.z)
 
 	# Cool back light for anime-style rim highlights.
-	var back := DirectionalLight3D.new()
+	back = DirectionalLight3D.new()
 	back.light_color = Color(0.55, 0.7, 1.0)
-	back.light_energy = 0.35
+	back.light_energy = BACK_ENERGY
 	back.rotation_degrees = Vector3(-25, 150, 0)
 	add_child(back)
 

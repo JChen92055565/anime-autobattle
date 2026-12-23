@@ -10,6 +10,11 @@ signal world_changed(world: WorldData)
 signal ability_used(fighter: Fighter)
 signal ultimate_started(fighter: Fighter)
 signal ultimate_hit(fighter: Fighter, spots: Array)
+## An ultimate cutscene (UltimateScene) began or ended.
+signal scene_started(scene: UltimateScene)
+signal scene_ended
+## A scene wants to light up the whole screen.
+signal screen_flash(color: Color, strength: float, seconds: float)
 signal hit_landed(big: bool, by_enemy: bool)
 ## The battle switched between waves, tower and daily boss.
 signal mode_changed
@@ -23,6 +28,10 @@ signal daily_boss_ended(damage: int, result: Dictionary)
 ## A story stage ended. result: see Story.stage_won(), empty after a loss.
 ## goes_on: auto-repeat or auto-next starts another stage.
 signal story_ended(won: bool, label: String, result: Dictionary, goes_on: bool)
+
+## With "Sometimes", an ultimate fired by Auto only gets its cutscene this many seconds
+## after the last one. Ultimates the player fires always do.
+const SCENE_REST := 45.0
 
 enum State { IDLE, FIGHTING, BETWEEN }
 enum Mode { WAVES, TOWER, DAILY_BOSS, BOSS_RUSH, STORY }
@@ -52,6 +61,12 @@ var current_world: WorldData
 var team_by_slot: Array = [null, null, null, null]
 var team: Array[Fighter] = []
 var enemies: Array[Fighter] = []
+## The ultimate cutscene that is playing, or null. The fight waits for it.
+var scene: UltimateScene
+## Main turns this off while a menu covers the fight.
+var scenes_visible := true
+## Seconds of fighting until Auto may start another cutscene.
+var _scene_rest := 0.0
 var _units: Node3D
 var _current_boss := false
 var _wave_gold := 0
@@ -90,6 +105,9 @@ func _spot(f: Fighter) -> Vector3:
 
 
 func _process(delta: float) -> void:
+	if scene:
+		return
+	_scene_rest -= delta
 	if state == State.FIGHTING:
 		_update_gear_abilities(delta)
 	if mode == Mode.DAILY_BOSS and state == State.FIGHTING:
@@ -180,6 +198,7 @@ func is_fighting() -> bool:
 
 ## Clears the field and starts the current wave with a fresh team.
 func restart() -> void:
+	_drop_scene()
 	_run += 1
 	rush_index = 0
 	rush_cores = 0
@@ -463,14 +482,64 @@ func on_ultimate_hit(f: Fighter, spots: Array) -> void:
 	ultimate_hit.emit(f, spots)
 
 
-## Fires a team fighter's ultimate if it is charged. Returns true if it fired.
-func trigger_ultimate(f: Fighter) -> bool:
-	if f == null or not is_instance_valid(f) or not f.alive or not f.ult_ready() or state != State.FIGHTING:
+## Fires a team fighter's ultimate if it is charged. auto: not fired by the player.
+## Returns true if it fired.
+func trigger_ultimate(f: Fighter, auto := false) -> bool:
+	if f == null or not is_instance_valid(f) or not f.alive or not f.ult_ready() or state != State.FIGHTING or scene:
 		return false
-	ultimate_started.emit(f)
-	f.ultimate()
+	if _wants_scene(f, auto):
+		_play_scene(f)
+	else:
+		ultimate_started.emit(f)
+		f.ultimate()
 	Rewards.count("ultimates_used")
 	return true
+
+
+# --- Ultimate cutscenes -------------------------------------------------------------
+
+func _wants_scene(f: Fighter, auto: bool) -> bool:
+	if f.data.ultimate_scene == 0 or not scenes_visible or not Options.on("ult_camera"):
+		return false
+	match Options.num("ult_scenes"):
+		0: return false
+		1: return not auto or _scene_rest <= 0.0
+	return true
+
+
+func _play_scene(f: Fighter) -> void:
+	scene = UltimateScene.create(f)
+	_units.add_child(scene)
+	_scene_rest = SCENE_REST
+	scene_started.emit(scene)
+
+
+func show_pet(on: bool) -> void:
+	if is_instance_valid(_pet):
+		_pet.visible = on
+
+
+## Called by the scene when it is over.
+func end_scene(which: UltimateScene) -> void:
+	if which == scene:
+		_drop_scene()
+
+
+func _drop_scene() -> void:
+	if scene == null:
+		return
+	scene = null
+	scene_ended.emit()
+
+
+## Waits, and then also for a cutscene that is still playing. Returns false if the
+## fight was restarted in the meantime.
+func _pause(seconds: float) -> bool:
+	var run := _run
+	await get_tree().create_timer(seconds).timeout
+	while scene and run == _run:
+		await scene_ended
+	return run == _run
 
 
 func trigger_slot(slot: int) -> bool:
@@ -516,9 +585,7 @@ func _wave_won() -> void:
 		_wave_gold = int(_wave_gold * (1.0 + Bag.food_bonus()["gold"]))
 		wave_cleared.emit(Game.wave, _wave_gold)
 		Game.on_wave_cleared(_wave_gold, _current_boss)
-	var run := _run
-	await get_tree().create_timer(1.1).timeout
-	if run != _run:
+	if not await _pause(1.1):
 		return
 	_revive_team()
 	_start_wave()
@@ -543,9 +610,7 @@ func _wave_lost() -> void:
 		return
 	team_wiped.emit(Game.wave)
 	Game.on_team_wiped()
-	var run := _run
-	await get_tree().create_timer(1.8).timeout
-	if run == _run:
+	if await _pause(1.8):
 		restart()
 
 
@@ -573,9 +638,7 @@ func _rush_boss_won() -> void:
 
 ## The next enemies against the same team: survivors heal a bit, the fallen stay down.
 func _next_group(delay: float, heal_share: float) -> void:
-	var run := _run
-	await get_tree().create_timer(delay).timeout
-	if run != _run:
+	if not await _pause(delay):
 		return
 	team = _alive(team)
 	for f in team:
@@ -605,14 +668,10 @@ func _story_round_won() -> void:
 	if not goes_on:
 		_back_to_waves(2.2)
 		return
-	var run := _run
-	await get_tree().create_timer(1.8).timeout
-	if run == _run:
+	if await _pause(1.8):
 		restart()
 
 
 func _back_to_waves(delay: float) -> void:
-	var run := _run
-	await get_tree().create_timer(delay).timeout
-	if run == _run:
+	if await _pause(delay):
 		start_mode(Mode.WAVES)

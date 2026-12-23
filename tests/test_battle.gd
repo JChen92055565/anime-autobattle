@@ -226,7 +226,10 @@ func test_every_hero_can_fight() -> void:
 			f._attack_count = f.data.ability_every - 1  # the next attack is the ability
 			for it in f.gear_items:
 				battle.gear_wait[it["uid"]] = 0.0
-		await wait(5.0)
+		await wait(1.0)
+		# An ultimate cutscene stops the fight, so everyone's 5 seconds start after it.
+		await wait_until(func(): return battle.scene == null, 10.0)
+		await wait(4.0)
 		for f in battle.team:
 			check(f.alive and f._attack_count >= f.data.ability_every, "%s attacks" % f.data.id)
 		battle.queue_free()

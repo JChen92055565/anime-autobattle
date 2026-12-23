@@ -34,19 +34,24 @@ You can tune the hero in their file in `data/fighters/`, under Look:
 | Weapon Scene | The hero's own weapon (`.glb` from Blender): handle at 0,0,0, pointing up (Z) |
 | Stand In Weapon | Off = empty hands |
 | Model Scale | 1 = as made in VRoid |
+| Offhand Scene | Something for the left hand, like Vael's shield |
+| Ultimate Scene | The cutscene of the ultimate (`docs/PLAYBOOK.md`) |
 | Toon Shading | Off = VRoid's own shading instead of the game's |
 
 ## Models in the game
 | File | Made from | License |
 |---|---|---|
 | `kaito.vrm` (stand-in) | HairSample_Male by VRoid Project (pixiv), changed by Claude: bigger head, new colours, coat tails, scarf, belt, boots, shoulder guard | CC0: free to use, sell and share, no credit needed ([pixiv's list](https://vroid.pixiv.help/hc/en-us/articles/4402614652569-Do-VRoid-Studio-s-sample-models-come-with-conditions-of-use)) |
+| `kuroha.vrm`, `gravemaw.vrm`, `vael.vrm` | `kaito.vrm`, then built by `tools/hero_builder/`: new clothes, armour, hair, faces, colours | CC0: free to use, sell and share, no credit needed |
+| `shirabi.vrm` | HairSample_Female by VRoid Project (pixiv), from [OpenGameArt](https://opengameart.org/content/vroid-studio-cc0-models), then built the same way | CC0: free to use, sell and share, no credit needed |
+| `weapons/*.glb` | Made from scratch by `tools/hero_builder/` | Ours |
 
 The stand-in was changed as a `.vrm`, so there is no `.vroid` project for it. To replace it, export your own hero over `kaito.vrm`.
 
 ## Still placeholder
-- **Weapons:** simple shapes. Shields, banners and lanterns of support heroes are not shown on VRoid heroes yet.
+- **Weapons:** simple shapes, except for the four Secret heroes with their own look. Shields, banners and lanterns of support heroes are not shown on VRoid heroes yet.
 - **Bows:** archers use the magic animation; the free library has no bow animation.
-- **Abilities and ultimates** reuse the attack animations, a little slower.
+- **Abilities and ultimates** reuse the attack animations, a little slower. Only heroes with an Ultimate Scene have their own.
 - **Awakened look:** the glowing ring, like everyone else.
 
 ## How it works (for code)
@@ -54,6 +59,15 @@ The stand-in was changed as a `.vrm`, so there is no `.vroid` project for it. To
 - `scripts/vfx/hero_model.gd` (`HeroModel`) sets up every `model_scene`: size, shading, animations, weapon. The table `MOVES` says which clip plays when, and when the blow lands.
 - `ModelKit` swaps VRoid's materials for the game's toon shading. The anime look (Genshin-style) is tuned by the constants at the top of `scripts/vfx/model_kit.gd`: hard light/shadow edge (`VROID_BAND`), shadow tints for skin and clothes, outline width in pixels (`VROID_LINE`), plus a sun-side rim light, softer self-shadows, a little fill light and no fog on heroes.
 - `art/animations/hero_moves.tres` holds the animations: Quaternius' Universal Animation Library, Standard version (CC0): https://quaternius.com/packs/universalanimationlibrary.html
+
+### Heroes built by script
+`tools/hero_builder/` puts clothes, armour, hair and tails on a CC0 VRoid body and makes the weapon. `kit.py` has the shapes, `clothes.py` and `armor.py` the parts several heroes share, and each hero has their own file. It needs Python with numpy and Pillow:
+
+`python tools/hero_builder/kuroha.py art/models/kaito.vrm art/models`
+
+Shirabi starts from the female sample (link in the table above) instead of `kaito.vrm`.
+
+`art/animations/secret_moves.tres` holds the moves made for this game (styles Blade, Crusher, Guard and Fan). They are written as poses in `tools/build_secret_moves.gd`.
 
 ### Adding animations
 Any humanoid animation file works, also for Blender models with Godot's humanoid bone names.

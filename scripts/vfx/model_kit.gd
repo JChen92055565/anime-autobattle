@@ -28,6 +28,8 @@ const CLOTH_SHADOW := Color(0.76, 0.7, 0.9)
 const VROID_BAND := 0.025
 ## Outline width of VRoid heroes, in pixels at 1080p.
 const VROID_LINE := 1.5
+## Brightness of materials with "glow" in their name.
+const VROID_GLOW := 2.6
 
 
 ## Replaces the materials on every mesh under `root`. Returns the meshes
@@ -114,6 +116,11 @@ static func _convert_mtoon(src: ShaderMaterial, outline: bool) -> ShaderMaterial
 		m.set_shader_parameter("shadow_color", SKIN_SHADOW)
 	else:
 		m.set_shader_parameter("shadow_color", CLOTH_SHADOW)
+	if part.contains("GLOW"):  # lights and magic on the outfit: evenly lit, and bright enough to bloom
+		m.set_shader_parameter("shadow_color", Color.WHITE)
+		m.set_shader_parameter("rim_strength", 0.0)
+		m.set_shader_parameter("emission_strength", VROID_GLOW)
+		return m
 	var line := src.next_pass as ShaderMaterial
 	if outline and line:  # VRoid only gives an outline to the parts that need one
 		var o := ShaderMaterial.new()

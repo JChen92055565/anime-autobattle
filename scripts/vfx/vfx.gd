@@ -62,6 +62,13 @@ static func glow(color: Color, energy := 3.0, alpha := 1.0, vertex_color := fals
 	return m
 
 
+## The material of every weapon ribbon (WeaponTrail). The colour comes from the ribbon.
+static func shared_trail() -> ShaderMaterial:
+	if not _shared.has("trail"):
+		_shared["trail"] = glow(Color.WHITE, 2.2, 0.5, true)
+	return _shared["trail"]
+
+
 ## Flat unlit material for UI-in-world bits (health bars). Drawn on top of everything.
 static func flat(color: Color, priority := 0) -> StandardMaterial3D:
 	# Godot throws a built-in material's shader away with the last one using it and
@@ -289,6 +296,7 @@ static func warm_up(parent: Node) -> void:
 	var pos := Vector3(0, -3.0, 0)
 	hit_burst(parent, pos, Color.WHITE, true)
 	hit_burst(parent, pos, Color.WHITE)
+	UltimateScene.warm_up(parent, pos)
 	var motes := aura(Color.WHITE)
 	parent.add_child(motes)
 	motes.position = pos

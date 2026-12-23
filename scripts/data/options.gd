@@ -36,6 +36,7 @@ const LIST := [
 	{"key": "screen_shake", "tab": "Effects", "name": "Screen shake", "default": 2, "choices": ["Off", "Low", "Full"]},
 	{"key": "flashes", "tab": "Effects", "name": "Flashes", "default": true, "hint": "Turn off if bright flashes bother you."},
 	{"key": "ult_camera", "tab": "Effects", "name": "Ultimate slow motion and zoom", "default": true},
+	{"key": "ult_scenes", "tab": "Effects", "name": "Ultimate cutscenes", "default": 1, "choices": ["Never", "Sometimes", "Always"], "hint": "Sometimes: always when you fire it, now and then on Auto. Needs slow motion and zoom."},
 	{"key": "camera_sway", "tab": "Effects", "name": "Camera sway", "default": true},
 
 	{"key": "volume", "tab": "Sound", "name": "Main volume", "default": 0.8, "slider": true},
