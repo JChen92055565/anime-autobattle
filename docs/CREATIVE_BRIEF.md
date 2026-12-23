@@ -63,3 +63,5 @@ Write down big decisions here with a date so both of you (and both Claudes) stay
 - 2026-12-21: Godot 4.8, original characters only, push straight to main.
 - 2026-12-22: Adding expeditions, a somewhat high pity for rare boss drops, a daily boss score, and a challenge tower that unlocks later with growing prizes. Pets are wanted, as their own system. Boss Rush gets a different reward (to be decided). World boss and Steam rankings come later.
 - 2026-12-22: Boss Rush is very challenging but rewarding: a late-game mode that provides endgame upgrades for gear.
+- 2026-12-23: Main screen: wave, speed and pause top middle, currency top right, menus on the left. Heroes menu with big portraits, drag and drop, and 4 teams that each keep their own gear.
+- 2026-12-23: Gear rarities go up to Mythic for now. Gear can be crafted from world drops, as a pity for bad luck. Reforging with ores is planned.

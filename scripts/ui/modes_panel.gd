@@ -83,7 +83,7 @@ func refresh() -> void:
 	_refresh_boss()
 	_refresh_rush()
 	_records.text = "Your records:   Wave %d    Tower floor %d    Daily boss %s damage    Boss Rush rank %d" % [Game.best_wave, Modes.tower_floor - 1, UIKit.fmt(Modes.boss_record), Modes.rush_rank - 1]
-	_drops.text = "Bosses can drop Secret gear (%s%% chance). Guaranteed within %d more boss wins." % [str(Game.SECRET_DROP_CHANCE * 100.0), Game.SECRET_DROP_PITY - Modes.boss_wins_without_secret]
+	_drops.text = "Bosses can drop %s gear. Guaranteed within %d more boss wins." % [Rarity.name_of(Game.GEAR_TOP_RARITY), Game.TOP_DROP_PITY - Modes.boss_wins_without_top]
 
 
 func _refresh_tower() -> void:

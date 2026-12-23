@@ -61,8 +61,8 @@ const PET_SPARE_GEMS := 20
 var tower_floor := 1
 ## The Boss Rush rank being tried. Beating all bosses moves up one.
 var rush_rank := 1
-## Boss wins since the last Secret gear drop (see Game.roll_boss_gear).
-var boss_wins_without_secret := 0
+## Boss wins since the last gear drop of the top rarity (see Game.roll_boss_gear).
+var boss_wins_without_top := 0
 ## Best daily boss damage ever.
 var boss_record := 0
 ## Date of the numbers below.
@@ -242,9 +242,9 @@ func away_count() -> int:
 	return trips.size()
 
 
-## Fighters free to go: not on the team and not already away. Rarest first.
+## Fighters free to go: not on any saved team and not already away. Rarest first.
 func idle_fighters() -> Array:
-	var out := Game.roster.filter(func(e): return not Game.team.has(e["uid"]) and not is_away(e["uid"]))
+	var out := Game.roster.filter(func(e): return not Game.on_any_team(e["uid"]) and not is_away(e["uid"]))
 	out.sort_custom(func(a, b): return Game.get_data(a["id"]).rarity > Game.get_data(b["id"]).rarity)
 	return out
 
@@ -260,7 +260,7 @@ func expedition_gift(x: ExpeditionData, uid: int) -> GiftData:
 
 func send(slot: int, id: String, uid: int) -> bool:
 	var x := expedition(id)
-	if x == null or trips.has(slot) or is_away(uid) or Game.team.has(uid) or Game.entry(uid).is_empty():
+	if x == null or trips.has(slot) or is_away(uid) or Game.on_any_team(uid) or Game.entry(uid).is_empty():
 		return false
 	trips[slot] = {"id": id, "uid": uid, "ends": Time.get_unix_time_from_system() + x.hours * 3600.0}
 	_trips_changed()
@@ -377,7 +377,7 @@ func _pets_changed() -> void:
 
 func to_save() -> Dictionary:
 	return {
-		"tower_floor": tower_floor, "rush_rank": rush_rank, "boss_wins_without_secret": boss_wins_without_secret,
+		"tower_floor": tower_floor, "rush_rank": rush_rank, "boss_wins_without_top": boss_wins_without_top,
 		"boss_record": boss_record, "boss_date": boss_date, "boss_today": boss_today,
 		"boss_level": boss_level, "boss_goals_paid": boss_goals_paid,
 		"trips": trips, "eggs": eggs, "pets": pets, "active_pet": active_pet,
@@ -390,7 +390,7 @@ func load_save(saved) -> void:
 	var data: Dictionary = saved if typeof(saved) == TYPE_DICTIONARY else {}
 	tower_floor = maxi(1, int(data.get("tower_floor", 1)))
 	rush_rank = maxi(1, int(data.get("rush_rank", 1)))
-	boss_wins_without_secret = int(data.get("boss_wins_without_secret", 0))
+	boss_wins_without_top = int(data.get("boss_wins_without_top", data.get("boss_wins_without_secret", 0)))
 	boss_record = int(data.get("boss_record", 0))
 	boss_date = str(data.get("boss_date", ""))
 	boss_today = int(data.get("boss_today", 0))

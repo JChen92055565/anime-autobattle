@@ -10,6 +10,8 @@ extends Resource
 @export var start_wave: int = 1
 @export var enemies: Array[EnemyData] = []
 @export var boss: EnemyData
+## Best gear rarity that this world's fragments can craft.
+@export_enum("Rare:0", "Epic:1", "Legendary:2", "Mythic:3") var craft_rarity: int = 1
 
 @export_group("Look")
 @export var sky_top: Color = Color(0.04, 0.03, 0.12)

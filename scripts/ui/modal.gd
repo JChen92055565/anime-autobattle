@@ -17,7 +17,7 @@ func _ready() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 
-	var panel := UIKit.panel(UIKit.BG, Color(1, 1, 1, 0.18), 24)
+	var panel := UIKit.panel(Color(UIKit.BG, 0.97), Color(1, 1, 1, 0.18), 24)
 	add_child(panel)
 	UIKit.place(panel, 0.5, 0.5)
 

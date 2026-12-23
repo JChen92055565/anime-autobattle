@@ -1,13 +1,14 @@
 class_name HUD
 extends CanvasLayer
-## On-screen UI during battle: currencies, wave and world, team cards with
-## ultimate charge, traits, menu buttons, banners and callouts.
+## On-screen UI during battle. Top middle: wave, pause, speed, auto. Top right:
+## currencies and battle stats. Left: menus. Bottom: team cards and Summon.
+## Also banners and callouts.
 ## Owns the pop-up panels and the summon reveal screen.
 
 var main
 var battle: Battle
 var summon_screen: SummonScreen
-var team_panel: TeamPanel
+var heroes_panel: HeroesPanel
 var summon_menu: SummonMenu
 var index_panel: IndexPanel
 var settings_panel: SettingsPanel
@@ -30,7 +31,7 @@ var _gold_label: Label
 var _gems_label: Label
 var _wave_label: Label
 var _world_label: Label
-var _traits_box: HBoxContainer
+var _traits_box: VBoxContainer
 var _banner: Label
 var _ability_label: Label
 var _ult_label: Label
@@ -40,10 +41,11 @@ var _team_strip: HBoxContainer
 var _team_cards: Array = []
 var _auto_btn: Button
 var _speed_btn: Button
-var _daily_btn: Button
-var _achievements_btn: Button
-var _expeditions_btn: Button
-var _pets_btn: Button
+var _pause_btn: Button
+var _daily_tile: MenuTile
+var _goals_tile: MenuTile
+var _trips_tile: MenuTile
+var _pets_tile: MenuTile
 var _mode_box: PanelContainer
 var _mode_label: Label
 var _badge_wait := 0.0
@@ -52,6 +54,10 @@ var _ability_tween: Tween
 var _ult_tween: Tween
 var _toast_tween: Tween
 var _time := 0.0
+
+
+## Where ability names slide in, right of the left menu.
+const ABILITY_X := 150.0
 
 
 func setup(p_main, p_battle: Battle) -> void:
@@ -93,41 +99,22 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 
-	# Top-left: currencies, wave, world, traits.
-	var info := UIKit.panel()
-	var info_box := VBoxContainer.new()
-	info.add_child(info_box)
-	var cur_row := HBoxContainer.new()
-	cur_row.add_theme_constant_override("separation", 24)
-	_gold_label = UIKit.label("", 36, UIKit.GOLD, 8)
-	_gems_label = UIKit.label("", 36, Color(0.55, 0.85, 1.0), 8)
-	cur_row.add_child(_gold_label)
-	cur_row.add_child(_gems_label)
-	info_box.add_child(cur_row)
-	_wave_label = UIKit.label("", 26)
-	_world_label = UIKit.label("", 20, Color(1, 1, 1, 0.65), 4)
-	info_box.add_child(_wave_label)
-	info_box.add_child(_world_label)
-	_root.add_child(info)
-	UIKit.place(info, 0, 0, 24, 24)
-
-	_traits_box = HBoxContainer.new()
-	_traits_box.add_theme_constant_override("separation", 8)
-	_root.add_child(_traits_box)
-	UIKit.place(_traits_box, 0, 0, 24, 200)
+	_build_top_middle()
+	_build_top_right()
+	_build_left_menu()
 
 	# Top-centre banner.
 	_banner = UIKit.label("", 64, Color.WHITE, 12)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.modulate.a = 0.0
 	_root.add_child(_banner)
-	UIKit.place(_banner, 0.5, 0.0, 0, 120)
+	UIKit.place(_banner, 0.5, 0.0, 0, 270)
 
 	# Ability callout, left-middle.
 	_ability_label = UIKit.label("", 44, Color.WHITE, 10)
 	_ability_label.modulate.a = 0.0
 	_root.add_child(_ability_label)
-	UIKit.place(_ability_label, 0.0, 0.42, 40, 0)
+	UIKit.place(_ability_label, 0.0, 0.42, ABILITY_X, 0)
 
 	# Ultimate title, centre.
 	_ult_label = UIKit.label("", 88, Color.WHITE, 16)
@@ -136,62 +123,16 @@ func _ready() -> void:
 	_root.add_child(_ult_label)
 	UIKit.place(_ult_label, 0.5, 0.3)
 
-	# Bottom-left: team cards (click a charged card to fire its ultimate).
+	# Bottom-middle: team cards (click a charged card to fire its ultimate).
 	_team_strip = HBoxContainer.new()
 	_team_strip.add_theme_constant_override("separation", 12)
 	_root.add_child(_team_strip)
-	UIKit.place(_team_strip, 0, 1, 24, -24)
+	UIKit.place(_team_strip, 0.5, 1, 0, -20)
 
-	# Bottom-right: menu buttons.
-	var buttons := VBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 10)
-	var summon_btn := UIKit.button("Summon", Color(0.95, 0.55, 0.2), 30)
-	var team_btn := UIKit.button("Team & Gear", UIKit.ACCENT, 26)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	var index_btn := UIKit.button("Index", Color(0.3, 0.55, 0.75), 22)
-	var settings_btn := UIKit.button("Settings", Color(0.4, 0.4, 0.5), 22)
-	row.add_child(index_btn)
-	row.add_child(settings_btn)
-	_auto_btn = UIKit.button("", Color(0.3, 0.5, 0.4), 20)
-	summon_btn.pressed.connect(func(): summon_menu.open_panel())
-	team_btn.pressed.connect(func(): team_panel.open(0))
-	index_btn.pressed.connect(func(): index_panel.open_panel())
-	settings_btn.pressed.connect(func(): settings_panel.open_panel())
-	_auto_btn.pressed.connect(func(): Game.set_setting("auto_ult", not Game.settings.get("auto_ult", false)))
-	_speed_btn = UIKit.button("", Color(0.55, 0.35, 0.7), 20)
-	_speed_btn.pressed.connect(_cycle_speed)
-	var toggles := HBoxContainer.new()
-	toggles.add_theme_constant_override("separation", 10)
-	var goals := HBoxContainer.new()
-	goals.add_theme_constant_override("separation", 10)
-	_daily_btn = UIKit.button("", Color(0.75, 0.55, 0.2), 20)
-	_achievements_btn = UIKit.button("", Color(0.75, 0.55, 0.2), 20)
-	_daily_btn.pressed.connect(func(): daily_panel.open_panel())
-	_achievements_btn.pressed.connect(func(): achievements_panel.open_panel())
-	goals.add_child(_daily_btn)
-	goals.add_child(_achievements_btn)
-	var modes_btn := UIKit.button("Modes", Color(0.75, 0.25, 0.4), 26)
-	modes_btn.pressed.connect(func(): modes_panel.open_panel())
-	var extras := HBoxContainer.new()
-	extras.add_theme_constant_override("separation", 10)
-	_expeditions_btn = UIKit.button("", Color(0.25, 0.6, 0.5), 20)
-	_pets_btn = UIKit.button("", Color(0.25, 0.6, 0.5), 20)
-	_expeditions_btn.pressed.connect(func(): expeditions_panel.open_panel())
-	_pets_btn.pressed.connect(func(): pets_panel.open_panel())
-	extras.add_child(_expeditions_btn)
-	extras.add_child(_pets_btn)
-	buttons.add_child(extras)
-	buttons.add_child(goals)
-	buttons.add_child(modes_btn)
-	buttons.add_child(summon_btn)
-	buttons.add_child(team_btn)
-	buttons.add_child(row)
-	toggles.add_child(_speed_btn)
-	toggles.add_child(_auto_btn)
-	buttons.add_child(toggles)
-	_root.add_child(buttons)
-	UIKit.place(buttons, 1, 1, -24, -24)
+	var summon := MenuTile.create("summon", "Summon", Color(0.95, 0.6, 0.15), Vector2(190, 150))
+	summon.pressed.connect(func(): summon_menu.open_panel())
+	_root.add_child(summon)
+	UIKit.place(summon, 1, 1, -24, -20)
 
 	# Toast, bottom-centre.
 	_toast_label = UIKit.label("", 26, Color.WHITE, 6)
@@ -202,13 +143,13 @@ func _ready() -> void:
 
 	_build_mode_box()
 
-	# Top-right: battle stats.
 	stats_panel = StatsPanel.new()
 	_root.add_child(stats_panel)
-	UIKit.place(stats_panel, 1, 0, -24, 24)
+	UIKit.place(stats_panel, 1, 0, -24, 116)
 
-	team_panel = TeamPanel.new()
-	_root.add_child(team_panel)
+	_root.add_child(Portraits.new())
+	heroes_panel = HeroesPanel.new()
+	_root.add_child(heroes_panel)
 	summon_menu = SummonMenu.new()
 	summon_menu.hud = self
 	_root.add_child(summon_menu)
@@ -245,6 +186,96 @@ func _ready() -> void:
 	_root.add_child(_flash_rect)
 
 
+## Top middle: the wave box with Goals and Daily beside it, then pause, speed and auto.
+func _build_top_middle() -> void:
+	var top := VBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(top)
+	UIKit.place(top, 0.5, 0, 0, 16)
+
+	var first := HBoxContainer.new()
+	first.add_theme_constant_override("separation", 10)
+	top.add_child(first)
+	_goals_tile = _tile(first, "goals", "Goals", Color(0.75, 0.55, 0.2), func(): achievements_panel.open_panel())
+	var info := UIKit.panel(UIKit.BG, UIKit.GOLD, 8)
+	info.custom_minimum_size = Vector2(430, 0)
+	first.add_child(info)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.add_child(box)
+	_wave_label = UIKit.label("", 34, UIKit.GOLD, 8)
+	_world_label = UIKit.label("", 18, Color(1, 1, 1, 0.75), 4)
+	for l in [_wave_label, _world_label]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(l)
+	_daily_tile = _tile(first, "daily", "Daily", Color(0.75, 0.55, 0.2), func(): daily_panel.open_panel())
+
+	var second := HBoxContainer.new()
+	second.alignment = BoxContainer.ALIGNMENT_CENTER
+	second.add_theme_constant_override("separation", 10)
+	top.add_child(second)
+	_pause_btn = UIKit.button("Pause", Color(0.5, 0.35, 0.8), 20)
+	_pause_btn.tooltip_text = "Pause the fight (P)"
+	_pause_btn.pressed.connect(toggle_pause)
+	_speed_btn = UIKit.button("", Color(0.25, 0.5, 0.8), 20)
+	_speed_btn.pressed.connect(_cycle_speed)
+	_auto_btn = UIKit.button("", Color(0.3, 0.65, 0.4), 20)
+	_auto_btn.tooltip_text = "Auto: ultimates fire by themselves.\nManual: click a charged hero below to fire theirs."
+	_auto_btn.pressed.connect(func(): Game.set_setting("auto_ult", not Game.settings.get("auto_ult", false)))
+	for b in [_pause_btn, _speed_btn, _auto_btn]:
+		b.custom_minimum_size = Vector2(150, 0)
+		second.add_child(b)
+
+
+## Top right: gold, gems and settings. Battle stats go below.
+func _build_top_right() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_root.add_child(row)
+	UIKit.place(row, 1, 0, -24, 16)
+	var money := UIKit.panel(UIKit.BG, UIKit.BORDER, 14)
+	row.add_child(money)
+	var labels := HBoxContainer.new()
+	labels.add_theme_constant_override("separation", 24)
+	money.add_child(labels)
+	_gold_label = UIKit.label("", 28, UIKit.GOLD, 8)
+	_gems_label = UIKit.label("", 28, Color(0.55, 0.85, 1.0), 8)
+	labels.add_child(_gold_label)
+	labels.add_child(_gems_label)
+	_tile(row, "settings", "", Color(0.4, 0.4, 0.5), func(): settings_panel.open_panel()).custom_minimum_size = Vector2(72, 72)
+
+
+## Left: the menus, with the team's traits below them.
+func _build_left_menu() -> void:
+	var menu := VBoxContainer.new()
+	menu.add_theme_constant_override("separation", 10)
+	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(menu)
+	UIKit.place(menu, 0, 0, 20, 16)
+	_tile(menu, "play", "Play", Color(0.85, 0.25, 0.35), func(): modes_panel.open_panel())
+	_tile(menu, "heroes", "Heroes", UIKit.ACCENT, func(): heroes_panel.open())
+	_tile(menu, "bag", "Bag", Color(0.8, 0.6, 0.2), func(): heroes_panel.open_gear())
+	_pets_tile = _tile(menu, "pets", "Pets", Color(0.9, 0.45, 0.25), func(): pets_panel.open_panel())
+	_trips_tile = _tile(menu, "trips", "Trips", Color(0.25, 0.65, 0.5), func(): expeditions_panel.open_panel())
+	_tile(menu, "index", "Index", Color(0.3, 0.55, 0.8), func(): index_panel.open_panel())
+	for tile in menu.get_children():
+		tile.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+
+	_traits_box = VBoxContainer.new()
+	_traits_box.add_theme_constant_override("separation", 6)
+	_traits_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_traits_box)
+	UIKit.place(_traits_box, 0, 1, 20, -20)
+
+
+func _tile(parent: Control, kind: String, text: String, color: Color, action: Callable) -> MenuTile:
+	var t := MenuTile.create(kind, text, color)
+	t.pressed.connect(action)
+	parent.add_child(t)
+	return t
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	_update_team_cards()
@@ -259,7 +290,8 @@ func _process(delta: float) -> void:
 ## Opens a panel by name (used by dev flags).
 func open_panel(panel_name: String) -> void:
 	match panel_name:
-		"team": team_panel.open(0)
+		"team": heroes_panel.open()
+		"gear": heroes_panel.open_gear()
 		"summon": summon_menu.open_panel()
 		"index": index_panel.open_panel()
 		"settings": settings_panel.open_panel()
@@ -277,9 +309,10 @@ func _refresh_top() -> void:
 	_gold_label.text = "%s gold" % UIKit.fmt(Game.gold)
 	_gems_label.text = "%s gems" % UIKit.fmt(Game.gems)
 	var boss_in := Battle.BOSS_EVERY - (Game.wave % Battle.BOSS_EVERY)
-	_wave_label.text = "Wave %d    Best %d" % [Game.wave, Game.best_wave]
+	_wave_label.text = "WAVE %d" % Game.wave
 	var world_name := battle.current_world.display_name if battle and battle.current_world else ""
-	_world_label.text = "%s    %s" % [world_name, "BOSS WAVE" if boss_in == Battle.BOSS_EVERY else "Boss in %d" % boss_in]
+	_world_label.text = "%s    Best %d    %s\nTeam power %s" % [
+		world_name, Game.best_wave, "BOSS WAVE" if boss_in == Battle.BOSS_EVERY else "Boss in %d" % boss_in, UIKit.fmt(Game.team_power())]
 	_refresh_traits()
 
 
@@ -292,26 +325,28 @@ func _refresh_traits() -> void:
 		var chip := UIKit.panel(Color(t.color.darkened(0.7), 0.9) if on else Color(0.05, 0.04, 0.08, 0.7), t.color if on else Color(t.color, 0.3), 8)
 		chip.add_child(UIKit.label("%s %d" % [t.display_name, a["count"]], 18, t.color.lightened(0.3) if on else Color(1, 1, 1, 0.45), 4))
 		chip.tooltip_text = t.description
+		chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_traits_box.add_child(chip)
 
 
 func _refresh_auto() -> void:
 	var on: bool = Game.settings.get("auto_ult", false)
-	_auto_btn.text = "Auto Ult: %s" % ("ON" if on else "OFF")
+	_auto_btn.text = "Auto" if on else "Manual"
+	_auto_btn.modulate = Color.WHITE if on else Color(0.75, 0.75, 0.8)
 	_speed_btn.text = "Speed %dx" % int(Game.settings.get("speed", 1))
 
 
-## Shows how many rewards are waiting, and dims the buttons when there are none.
+## Red dots on the menus where something is waiting.
 func _refresh_badges() -> void:
-	_set_badge(_daily_btn, "Daily", Rewards.dailies_ready())
-	_set_badge(_achievements_btn, "Achievements", Rewards.achievements_ready())
-	_set_badge(_expeditions_btn, "Expeditions", Modes.trips_ready())
-	_set_badge(_pets_btn, "Pets", Modes.eggs)
+	_daily_tile.waiting = Rewards.dailies_ready()
+	_goals_tile.waiting = Rewards.achievements_ready()
+	_trips_tile.waiting = Modes.trips_ready()
+	_pets_tile.waiting = Modes.eggs
 
 
-func _set_badge(b: Button, text: String, waiting: int) -> void:
-	b.text = "%s (%d)" % [text, waiting] if waiting > 0 else text
-	b.modulate = Color.WHITE if waiting > 0 else Color(0.75, 0.75, 0.8)
+func toggle_pause() -> void:
+	main.paused = not main.paused
+	_pause_btn.text = "Resume" if main.paused else "Pause"
 
 
 func _cycle_speed() -> void:
@@ -321,41 +356,55 @@ func _cycle_speed() -> void:
 
 # --- Team cards -------------------------------------------------------------------
 
+const TEAM_CARD_SIZE := Vector2(270, 104)
+
 func _refresh_team() -> void:
 	for c in _team_strip.get_children():
 		c.queue_free()
 	_team_cards.clear()
 	var entries := Game.team_entries()
 	for slot in Game.TEAM_SIZE:
-		var e = entries[slot]
-		var color := Color(1, 1, 1, 0.25)
-		var text := "%s\n(empty)" % Game.SLOT_NAMES[slot]
-		if e != null:
-			var data := Game.get_data(e["id"])
-			color = Rarity.color_of(data.rarity)
-			text = "[%d]  %s  Lv%d" % [slot + 1, data.display_name, int(e["level"])]
-		var card := VBoxContainer.new()
-		card.add_theme_constant_override("separation", 4)
-		var b := UIKit.button(text, color, 20)
-		b.custom_minimum_size = Vector2(210, 62)
-		b.pressed.connect(_on_card_pressed.bind(slot))
-		card.add_child(b)
-		var bar := ProgressBar.new()
-		bar.max_value = Fighter.ENERGY_MAX
-		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(210, 10)
-		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color(0, 0, 0, 0.6)
-		bg.set_corner_radius_all(4)
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = Color(0.4, 0.8, 1.0)
-		fill.set_corner_radius_all(4)
-		bar.add_theme_stylebox_override("background", bg)
-		bar.add_theme_stylebox_override("fill", fill)
-		bar.visible = e != null
-		card.add_child(bar)
-		_team_strip.add_child(card)
-		_team_cards.append({"button": b, "bar": bar, "fill": fill, "base_text": text})
+		_team_cards.append(_build_team_card(slot, entries[slot]))
+	_refresh_top()
+
+
+## Picture on the left; name, HP and ultimate charge on the right.
+func _build_team_card(slot: int, e) -> Dictionary:
+	var b := Button.new()
+	b.custom_minimum_size = TEAM_CARD_SIZE
+	b.pressed.connect(_on_card_pressed.bind(slot))
+	_team_strip.add_child(b)
+	if e == null:
+		UIKit.style_button(b, Color(0.3, 0.28, 0.42), 20)
+		b.text = "%s\n(empty)" % Game.SLOT_NAMES[slot]
+		return {}
+	var data := Game.get_data(e["id"])
+	UIKit.style_button(b, Rarity.color_of(data.rarity).darkened(0.35), 20)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(row)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	var picture := TextureRect.new()
+	picture.texture = Portraits.of(data)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.custom_minimum_size = Vector2(88, 88)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(picture)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(box)
+	var text := "%s  Lv%d" % [data.display_name, int(e["level"])]
+	var name_label := UIKit.label(text, 19, Color.WHITE, 5)
+	name_label.clip_text = true
+	var hp := UIKit.bar(Color(0.35, 0.85, 0.45), 14)
+	var energy := UIKit.bar(Color(0.4, 0.8, 1.0), 10)
+	energy.max_value = Fighter.ENERGY_MAX
+	for part in [name_label, hp, energy]:
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(part)
+	return {"name": name_label, "hp": hp, "energy": energy, "picture": picture, "text": text}
 
 
 func _update_team_cards() -> void:
@@ -364,26 +413,24 @@ func _update_team_cards() -> void:
 	for slot in _team_cards.size():
 		var c: Dictionary = _team_cards[slot]
 		var f = battle.team_by_slot[slot] if slot < battle.team_by_slot.size() else null
-		var bar: ProgressBar = c["bar"]
-		var b: Button = c["button"]
-		if f == null or not is_instance_valid(f):
+		if c.is_empty() or f == null or not is_instance_valid(f):
 			continue
-		bar.value = f.energy
+		var hp: ProgressBar = c["hp"]
+		hp.max_value = f.max_hp
+		hp.value = f.hp if f.alive else 0.0
+		(c["picture"] as TextureRect).modulate = Color.WHITE if f.alive else Color(0.35, 0.35, 0.4)
+		var energy: ProgressBar = c["energy"]
+		energy.value = f.energy
 		var charged: bool = f.alive and f.ult_ready()
-		var fill: StyleBoxFlat = c["fill"]
-		if charged:
-			var pulse := 0.5 + 0.5 * sin(_time * 8.0)
-			fill.bg_color = Color(1.0, 0.85, 0.3).lerp(Color.WHITE, pulse * 0.5)
-			b.text = "ULT READY! click / %d\n%s" % [slot + 1, f.data.ultimate_name]
-		else:
-			fill.bg_color = Color(0.4, 0.8, 1.0)
-			b.text = c["base_text"] if f.alive else "%s\n(down)" % f.data.display_name
+		var pulse := 0.5 + 0.5 * sin(_time * 8.0)
+		(energy.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(1.0, 0.85, 0.3).lerp(Color.WHITE, pulse * 0.5) if charged else Color(0.4, 0.8, 1.0)
+		(c["name"] as Label).text = "ULT READY!  [%d]" % (slot + 1) if charged else c["text"]
 
 
 func _on_card_pressed(slot: int) -> void:
 	if battle and battle.trigger_slot(slot):
 		return
-	team_panel.open(slot)
+	heroes_panel.open(slot)
 
 
 # --- Effects ----------------------------------------------------------------------
@@ -416,11 +463,11 @@ func show_ability(f: Fighter) -> void:
 	if _ability_tween:
 		_ability_tween.kill()
 	_ability_label.modulate.a = 0.0
-	_ability_label.position.x = -60.0
+	_ability_label.position.x = ABILITY_X - 100.0
 	_ability_tween = create_tween()
 	_ability_tween.set_parallel(true)
 	_ability_tween.tween_property(_ability_label, "modulate:a", 1.0, 0.12)
-	_ability_tween.tween_property(_ability_label, "position:x", 40.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_ability_tween.tween_property(_ability_label, "position:x", ABILITY_X, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_ability_tween.chain().tween_interval(0.9)
 	_ability_tween.chain().tween_property(_ability_label, "modulate:a", 0.0, 0.3)
 
@@ -485,8 +532,8 @@ func _on_wave_started(w: int, boss: bool) -> void:
 		banner("Wave %d" % w, Color.WHITE, 0.6)
 
 
-func _on_wave_cleared(_w: int, reward: int) -> void:
-	toast("Wave cleared  +%s gold" % UIKit.fmt(reward))
+func _on_wave_cleared(w: int, reward: int) -> void:
+	toast("Wave cleared  +%s gold  +%d %s Fragments" % [UIKit.fmt(reward), Game.wave_fragments(w % Battle.BOSS_EVERY == 0), Content.world_for_wave(w).display_name])
 
 
 func _on_team_wiped(w: int) -> void:
@@ -508,7 +555,7 @@ func _build_mode_box() -> void:
 	leave.pressed.connect(func(): battle.start_mode(Battle.Mode.WAVES))
 	row.add_child(leave)
 	_root.add_child(_mode_box)
-	UIKit.place(_mode_box, 0.5, 0.0, 0, 24)
+	UIKit.place(_mode_box, 0.5, 0.0, 0, 186)
 	_mode_box.hide()
 
 
@@ -546,7 +593,7 @@ func _on_rush_boss_beaten(index: int, cores: int) -> void:
 func _on_rush_ended(beaten: int, cores: int) -> void:
 	var won := beaten >= Modes.RUSH_BOSSES
 	banner("BOSS RUSH CLEARED!\nRank %d unlocked" % Modes.rush_rank if won else "Beaten at boss %d" % (beaten + 1), UIKit.GOLD if won else Color(1.0, 0.3, 0.35), 2.0)
-	toast("You earned %d Forge Cores. Spend them on gear in Team & Gear." % cores, UIKit.GOLD)
+	toast("You earned %d Forge Cores. Spend them on gear in your Bag." % cores, UIKit.GOLD)
 
 
 func _on_daily_boss_ended(damage: int, result: Dictionary) -> void:
@@ -604,7 +651,7 @@ func _build_auto_box() -> void:
 	stop.pressed.connect(stop_auto_summon)
 	box.add_child(stop)
 	_root.add_child(_auto_box)
-	UIKit.place(_auto_box, 0.5, 0.0, 0, 200)
+	UIKit.place(_auto_box, 0.5, 0.0, 0, 260)
 	_auto_box.hide()
 
 

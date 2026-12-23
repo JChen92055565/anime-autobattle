@@ -13,7 +13,7 @@ var _wait := 0.0
 func _build() -> void:
 	title = "Expeditions"
 	_title_label.text = title
-	body.add_child(UIKit.label("Send fighters who aren't on your team. They keep going while the game is closed.\nRarer fighters bring back more gold.", 20, Color(1, 1, 1, 0.75), 2))
+	body.add_child(UIKit.label("Send fighters who aren't on any of your saved teams. They keep going while the game is closed.\nRarer fighters bring back more gold.", 20, Color(1, 1, 1, 0.75), 2))
 	for slot in Modes.EXPEDITION_SLOTS:
 		_slots.append(_build_slot(slot))
 	Modes.changed.connect(refresh)

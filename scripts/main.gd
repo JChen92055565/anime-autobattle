@@ -15,7 +15,7 @@ var arena: Node3D
 var music: AudioStreamPlayer
 
 var _shake := 0.0
-var _cam_base := Vector3(0, 3.9, 8.6)
+var _cam_base := Vector3(0, 4.0, 9.2)
 var _cam_target := Vector3(0, 1.1, 0)
 var _focus := Vector3.ZERO
 var _focus_amount := 0.0
@@ -72,7 +72,7 @@ func _handle_dev_args() -> void:
 			Game.best_wave = Game.wave
 			battle.restart.call_deferred()
 		elif a == "--open-team":
-			hud.team_panel.open.call_deferred(0)
+			hud.heroes_panel.open.call_deferred(0)
 		elif a.begins_with("--panel="):
 			hud.open_panel.call_deferred(a.trim_prefix("--panel="))
 		elif a.begins_with("--team="):
@@ -121,12 +121,17 @@ func _handle_dev_args() -> void:
 	get_tree().quit()
 
 
+## Set by the Pause button. Freezes the fight, but the menus keep working.
+var paused := false
 ## True during the ultimate slow-mo.
 var _slowmo := false
 
 
 func _process(delta: float) -> void:
-	# Battle speed: slow-mo during ultimates, normal speed while a summon plays, else the chosen speed.
+	# Battle speed: stopped while paused, slow-mo during ultimates, normal speed while a summon plays, else the chosen speed.
+	if paused and not hud.summon_screen.visible:
+		Engine.time_scale = 0.0
+		return
 	if _slowmo:
 		Engine.time_scale = 0.3
 	elif hud and hud.summon_screen.visible:
@@ -155,6 +160,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F9:
 				Game.reset_save()
 				hud.toast("Save wiped. Fresh start.")
+			KEY_P:
+				hud.toggle_pause()
 			KEY_F11:
 				Game.set_setting("fullscreen", not Game.settings.get("fullscreen", false))
 			KEY_1, KEY_2, KEY_3, KEY_4:

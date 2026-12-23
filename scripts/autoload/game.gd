@@ -22,6 +22,8 @@ const START_GEMS := 30
 const PITY_LIMIT := 50
 const TEAM_SIZE := 4
 const SLOT_NAMES := ["Front Left", "Front Right", "Back Left", "Back Right"]
+## How many teams can be saved. Each one remembers its fighters and their gear.
+const SAVED_TEAMS := 4
 const GEAR_SLOTS := ["Weapon", "Armor", "Charm"]
 
 ## Awakening: merge a duplicate to gain a star. Each star past 1 adds STAR_BONUS stats.
@@ -46,10 +48,17 @@ const STAR_BONUS := 0.2
 
 ## Gear drop chance per normal wave. Bosses always drop Epic or better.
 const WAVE_DROP_CHANCE := 0.15
-## Bosses can also drop a Secret piece of gear. After this many boss wins in a
-## row without one, the next is guaranteed.
-const SECRET_DROP_CHANCE := 0.005
-const SECRET_DROP_PITY := 200
+## The best rarity new gear can have. Raise it to Rarity.SECRET to bring that tier back.
+const GEAR_TOP_RARITY := Rarity.MYTHIC
+## Extra chance for a boss to drop gear of the top rarity. After this many boss
+## wins in a row without one, the next is guaranteed.
+const TOP_DROP_CHANCE := 0.005
+const TOP_DROP_PITY := 200
+## Crafting: every won wave gives fragments of its world, and those pay for gear.
+const FRAGMENTS_PER_WAVE := 1
+const FRAGMENTS_PER_BOSS := 5
+## Fragments to craft one piece, by rarity (Rare..Secret).
+const CRAFT_COST := [15, 50, 150, 500, 1500]
 ## Gear upgrades, paid with Forge Cores from Boss Rush. Only for this rarity and up.
 const UPGRADE_MIN_RARITY := Rarity.LEGENDARY
 const UPGRADE_MAX := 10
@@ -76,6 +85,13 @@ var pity: Dictionary = {}
 var roster: Array = []
 ## Team slots hold roster uids, -1 for empty.
 var team: Array = [-1, -1, -1, -1]
+## Which saved team is in use (0 = team 1).
+var team_index: int = 0
+## The teams not in use: null until first opened, else
+## {"slots": [roster uids], "gear": {roster uid: [item uids]}}.
+var saved_teams: Array = [null, null, null, null]
+## Crafting fragments per world id.
+var fragments: Dictionary = {}
 ## Owned gear: {"uid": int, "id": String, "rarity": int, "plus": upgrades (missing = 0)}
 var inventory: Array = []
 ## auto_sell: rarities that get sold the moment you pull them (never new fighters, never Secrets).
@@ -506,10 +522,110 @@ func set_slot(slot: int, uid: int) -> void:
 	save_game()
 
 
+## Empties a slot. The last fighter has to stay, or nobody would fight.
 func clear_slot(slot: int) -> void:
+	if team.count(-1) >= TEAM_SIZE - 1:
+		return
 	team[slot] = -1
 	team_changed.emit()
 	save_game()
+
+
+## Fills the team with the strongest fighters, one of each.
+func equip_best_team() -> void:
+	team = [-1, -1, -1, -1]
+	_auto_fill_team()
+	save_game()
+
+
+func team_power() -> int:
+	var total := 0
+	for e in team_entries():
+		if e != null:
+			total += power_of(e)
+	return total
+
+
+# --- Saved teams ---
+
+## Puts another saved team in use: all gear comes off, then the new team's gear goes
+## back on. A team that was never used starts as a copy of the current one.
+func switch_team(index: int) -> void:
+	if index == team_index or index < 0 or index >= SAVED_TEAMS:
+		return
+	saved_teams[team_index] = _team_snapshot()
+	team_index = index
+	if saved_teams[index] != null:
+		_apply_snapshot(saved_teams[index])
+	inventory_changed.emit()
+	roster_changed.emit()
+	team_changed.emit()
+	save_game()
+
+
+func _team_snapshot() -> Dictionary:
+	var worn := {}
+	for e in roster:
+		if e["gear"].count(-1) < GEAR_SLOTS.size():
+			worn[e["uid"]] = e["gear"].duplicate()
+	return {"slots": team.duplicate(), "gear": worn}
+
+
+## Skips fighters and items that were sold or used up in the meantime.
+func _apply_snapshot(saved: Dictionary) -> void:
+	for e in roster:
+		e["gear"] = [-1, -1, -1]
+	for uid in saved["gear"]:
+		var e := entry(uid)
+		if not e.is_empty():
+			e["gear"] = saved["gear"][uid].map(func(i): return -1 if item(i).is_empty() else i)
+	team = saved["slots"].map(func(uid): return -1 if entry(uid).is_empty() else uid)
+	if team.count(-1) == TEAM_SIZE:
+		_auto_fill_team()
+
+
+## True if the fighter is on the current team or any saved one.
+func on_any_team(uid: int) -> bool:
+	if team.has(uid):
+		return true
+	for i in SAVED_TEAMS:
+		if i != team_index and saved_teams[i] != null and saved_teams[i]["slots"].has(uid):
+			return true
+	return false
+
+
+## Numbers of the other saved teams that use this item (1 = team 1).
+func teams_using_item(item_uid: int) -> Array:
+	var out: Array = []
+	for i in SAVED_TEAMS:
+		if i == team_index or saved_teams[i] == null:
+			continue
+		for worn in saved_teams[i]["gear"].values():
+			if worn.has(item_uid):
+				out.append(i + 1)
+	return out
+
+
+## JSON turns numbers into decimals and keys into text, so turn them back.
+func _load_saved_teams(data) -> void:
+	saved_teams = [null, null, null, null]
+	if typeof(data) != TYPE_ARRAY:
+		return
+	for i in mini(data.size(), SAVED_TEAMS):
+		if typeof(data[i]) != TYPE_DICTIONARY:
+			continue
+		var worn := {}
+		var raw: Dictionary = data[i].get("gear", {})
+		for uid in raw:
+			worn[int(uid)] = _int_list(raw[uid], GEAR_SLOTS.size())
+		saved_teams[i] = {"slots": _int_list(data[i].get("slots", []), TEAM_SIZE), "gear": worn}
+
+
+func _int_list(from: Array, size: int) -> Array:
+	var out: Array = []
+	for i in size:
+		out.append(int(from[i]) if i < from.size() else -1)
+	return out
 
 
 func level_up(uid: int) -> bool:
@@ -529,7 +645,7 @@ func level_up(uid: int) -> bool:
 func awaken_fodder(e: Dictionary) -> Dictionary:
 	var best: Dictionary = {}
 	for other in roster:
-		if other["uid"] == e["uid"] or other["id"] != e["id"] or team.has(other["uid"]) or is_fav(other) or Modes.is_away(other["uid"]):
+		if other["uid"] == e["uid"] or other["id"] != e["id"] or on_any_team(other["uid"]) or is_fav(other) or Modes.is_away(other["uid"]):
 			continue
 		if best.is_empty() or int(other["level"]) < int(best["level"]):
 			best = other
@@ -607,7 +723,7 @@ func spare_copies() -> Array:
 	var out: Array = []
 	for e in roster:
 		var data := get_data(e["id"])
-		if data == null or data.rarity > Rarity.EPIC or team.has(e["uid"]) or int(e["level"]) > 1 or int(e.get("stars", 1)) > 1 or is_fav(e) or Modes.is_away(e["uid"]):
+		if data == null or data.rarity > Rarity.EPIC or on_any_team(e["uid"]) or int(e["level"]) > 1 or int(e.get("stars", 1)) > 1 or is_fav(e) or Modes.is_away(e["uid"]):
 			continue
 		if not keep.has(e["id"]):
 			keep[e["id"]] = true  # keep one copy of each fighter
@@ -651,7 +767,7 @@ func roll_gear(min_rarity := 0) -> Dictionary:
 	if Content.gear.is_empty():
 		return {}
 	var g: GearData = Content.gear.values().pick_random()
-	var it := {"uid": _uid(), "id": g.id, "rarity": maxi(min_rarity, Rarity.roll())}
+	var it := {"uid": _uid(), "id": g.id, "rarity": mini(GEAR_TOP_RARITY, maxi(min_rarity, Rarity.roll()))}
 	inventory.append(it)
 	Rewards.count("gear_found")
 	inventory_changed.emit()
@@ -659,13 +775,13 @@ func roll_gear(min_rarity := 0) -> Dictionary:
 	return it
 
 
-## Every boss win calls this: Epic or better, with a small chance of a Secret
-## piece that is guaranteed after SECRET_DROP_PITY wins without one.
+## Every boss win calls this: Epic or better, with a small extra chance of the top
+## rarity, which is guaranteed after TOP_DROP_PITY wins without one.
 func roll_boss_gear() -> Dictionary:
-	var lucky := randf() < SECRET_DROP_CHANCE or Modes.boss_wins_without_secret + 1 >= SECRET_DROP_PITY
-	var it := roll_gear(Rarity.SECRET if lucky else Rarity.EPIC)
+	var lucky := randf() < TOP_DROP_CHANCE or Modes.boss_wins_without_top + 1 >= TOP_DROP_PITY
+	var it := roll_gear(GEAR_TOP_RARITY if lucky else Rarity.EPIC)
 	if not it.is_empty():
-		Modes.boss_wins_without_secret = 0 if int(it["rarity"]) == Rarity.SECRET else Modes.boss_wins_without_secret + 1
+		Modes.boss_wins_without_top = 0 if int(it["rarity"]) >= GEAR_TOP_RARITY else Modes.boss_wins_without_top + 1
 	return it
 
 
@@ -743,15 +859,46 @@ func upgrade_gear(item_uid: int) -> bool:
 	return true
 
 
+# --- Gear crafting (world fragments) ---
+
+func fragments_of(world: WorldData) -> int:
+	return int(fragments.get(world.id, 0))
+
+
+func add_fragments(world: WorldData, amount: int) -> void:
+	fragments[world.id] = fragments_of(world) + amount
+
+
+## Fragments a won wave gives.
+func wave_fragments(boss: bool) -> int:
+	return FRAGMENTS_PER_BOSS if boss else FRAGMENTS_PER_WAVE
+
+
+func can_craft(world: WorldData, rarity: int) -> bool:
+	return rarity <= mini(world.craft_rarity, GEAR_TOP_RARITY) and fragments_of(world) >= CRAFT_COST[rarity]
+
+
+## Pays with the world's fragments. Returns the new item, or {} if it can't be made.
+func craft_gear(world: WorldData, gear_id: String, rarity: int) -> Dictionary:
+	if not Content.gear.has(gear_id) or not can_craft(world, rarity):
+		return {}
+	add_fragments(world, -CRAFT_COST[rarity])
+	var it := {"uid": _uid(), "id": gear_id, "rarity": rarity}
+	inventory.append(it)
+	inventory_changed.emit()
+	save_game()
+	return it
+
+
 func salvage_value(it: Dictionary) -> int:
 	return 20 * (int(it["rarity"]) + 1) * (int(it["rarity"]) + 1)
 
 
-## Salvages every unequipped item at or below `max_rarity`. Returns gold gained.
+## Salvages every item at or below `max_rarity` that no team uses. Returns gold gained.
 func salvage_below(max_rarity: int) -> int:
 	var total := 0
 	for it in inventory.duplicate():
-		if int(it["rarity"]) <= max_rarity and equipped_by(it["uid"]) == -1:
+		if int(it["rarity"]) <= max_rarity and equipped_by(it["uid"]) == -1 and teams_using_item(it["uid"]).is_empty():
 			total += salvage_value(it)
 			inventory.erase(it)
 	if total > 0:
@@ -768,6 +915,7 @@ func wave_gold(w: int, enemy_count: int, boss: bool) -> int:
 
 
 func on_wave_cleared(reward: int, boss: bool) -> void:
+	add_fragments(Content.world_for_wave(wave), wave_fragments(boss))
 	add_gold(reward)
 	if boss:
 		Rewards.count("bosses_beaten")
@@ -832,7 +980,7 @@ func save_game() -> void:
 		"gold": gold, "gems": gems, "wave": wave, "best_wave": best_wave,
 		"total_summons": total_summons, "pity": pity, "next_uid": next_uid,
 		"mythic_tokens": mythic_tokens, "secret_tokens": secret_tokens, "forge_cores": forge_cores, "mythic_points": mythic_points,
-		"roster": roster, "team": team, "inventory": inventory, "settings": settings,
+		"roster": roster, "team": team, "team_index": team_index, "saved_teams": saved_teams, "fragments": fragments, "inventory": inventory, "settings": settings,
 		"rewards": Rewards.to_save(),
 		"modes": Modes.to_save(),
 		"last_seen": Time.get_unix_time_from_system(),
@@ -911,6 +1059,13 @@ func load_game() -> void:
 			team[i] = index_to_uid.get(v, -1)
 		else:
 			team[i] = v if not entry(v).is_empty() else -1
+	team_index = clampi(int(parsed.get("team_index", 0)), 0, SAVED_TEAMS - 1)
+	_load_saved_teams(parsed.get("saved_teams", null))
+	fragments = {}
+	var saved_fragments = parsed.get("fragments", {})
+	if typeof(saved_fragments) == TYPE_DICTIONARY:
+		for k in saved_fragments:
+			fragments[str(k)] = int(saved_fragments[k])
 	if roster.is_empty():
 		_new_game()
 		return
@@ -934,6 +1089,9 @@ func _new_game() -> void:
 	inventory = []
 	next_uid = 1
 	team = [-1, -1, -1, -1]
+	team_index = 0
+	saved_teams = [null, null, null, null]
+	fragments = {}
 	var starter_id := STARTER_ID if Content.fighters.has(STARTER_ID) else str(Content.fighters.keys()[0])
 	Modes.load_save(null)
 	team[0] = _add_to_roster(starter_id)["uid"]

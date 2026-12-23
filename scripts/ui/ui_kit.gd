@@ -38,6 +38,12 @@ static func label(text: String, size := 24, color := Color.WHITE, outline := 6) 
 static func button(text: String, color := ACCENT, size := 26) -> Button:
 	var b := Button.new()
 	b.text = text
+	style_button(b, color, size)
+	return b
+
+
+## Gives any button this game's look.
+static func style_button(b: Button, color: Color, size := 26) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", size)
 	b.add_theme_color_override("font_color", Color.WHITE)
@@ -58,7 +64,6 @@ static func button(text: String, color := ACCENT, size := 26) -> Button:
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("disabled", disabled)
-	return b
 
 
 ## A thin rounded progress bar without a number on it.
