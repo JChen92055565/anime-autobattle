@@ -1,13 +1,15 @@
-// Anime-style cel shader: hard light/shadow bands, tinted shadows, a crisp
-// specular dot and a rim light. Pair with outline.gdshader as next_pass.
+// Anime-style cel shader: light and shadow with a soft edge that has a warm glow,
+// tinted shadows, a crisp specular dot and a rim light. Pair with outline.gdshader as next_pass.
 shader_type spatial;
 render_mode cull_back;
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, hint_default_white;
-uniform vec4 shadow_color : source_color = vec4(0.45, 0.4, 0.65, 1.0);
+uniform vec4 shadow_color : source_color = vec4(0.56, 0.5, 0.72, 1.0);
 uniform float band_offset : hint_range(-1.0, 1.0) = 0.0;
-uniform float band_smooth : hint_range(0.001, 0.3) = 0.03;
+uniform float band_smooth : hint_range(0.001, 0.5) = 0.2;
+// How much warm colour sits on the edge between light and shadow. 0 turns it off.
+uniform float edge_warmth : hint_range(0.0, 1.0) = 0.3;
 uniform float specular_size : hint_range(0.0, 0.5) = 0.06;
 uniform float specular_strength = 0.4;
 uniform vec4 rim_color : source_color = vec4(1.0, 0.95, 0.9, 1.0);
@@ -34,6 +36,7 @@ void light() {
 		float shadow = smoothstep(0.4, 0.6, ATTENUATION);
 		float lit = smoothstep(band_offset, band_offset + band_smooth, ndl) * shadow;
 		vec3 tone = mix(shadow_color.rgb, vec3(1.0), lit);
+		tone += vec3(1.0, 0.4, 0.25) * edge_warmth * lit * (1.0 - lit);
 		DIFFUSE_LIGHT += tone * LIGHT_COLOR / PI;
 		vec3 h = normalize(VIEW + LIGHT);
 		float spec = smoothstep(1.0 - specular_size, 1.0 - specular_size + 0.01, dot(NORMAL, h)) * lit;

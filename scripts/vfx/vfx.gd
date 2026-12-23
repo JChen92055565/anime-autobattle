@@ -8,7 +8,7 @@ const GLOW_SHADER := preload("res://shaders/glow.gdshader")
 
 
 ## Cel-shaded material with an outline pass.
-static func toon(color: Color, emission := 0.0, outline := true, outline_thickness := 0.022) -> ShaderMaterial:
+static func toon(color: Color, emission := 0.0, outline := true, outline_thickness := 0.011) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = TOON_SHADER
 	m.set_shader_parameter("albedo", color)
@@ -17,8 +17,14 @@ static func toon(color: Color, emission := 0.0, outline := true, outline_thickne
 		var o := ShaderMaterial.new()
 		o.shader = OUTLINE_SHADER
 		o.set_shader_parameter("thickness", outline_thickness)
+		o.set_shader_parameter("outline_color", line_color(color))
 		m.next_pass = o
 	return m
+
+
+## The outline is a dark, rich version of the part's own colour, softer than black ink.
+static func line_color(c: Color) -> Color:
+	return Color.from_hsv(c.h, clampf(c.s * 1.25, 0.25, 0.85), c.v * 0.3)
 
 
 static var _shared := {}   # what a shared material or mesh looks like -> the resource
@@ -27,7 +33,7 @@ static var _shared := {}   # what a shared material or mesh looks like -> the re
 ## Like toon(), but everyone asking for the same look gets the same material.
 ## Use it for things that are built often, and never change the material afterwards.
 ## specular: strength of the shiny dot, -1 for the shader's own.
-static func shared_toon(color: Color, emission := 0.0, outline := true, outline_thickness := 0.022, specular := -1.0) -> ShaderMaterial:
+static func shared_toon(color: Color, emission := 0.0, outline := true, outline_thickness := 0.011, specular := -1.0) -> ShaderMaterial:
 	var key := ["toon", color, emission, outline, outline_thickness, specular]
 	if not _shared.has(key):
 		var m := toon(color, emission, outline, outline_thickness)

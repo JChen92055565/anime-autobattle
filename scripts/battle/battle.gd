@@ -26,10 +26,6 @@ signal story_ended(won: bool, label: String, result: Dictionary, goes_on: bool)
 enum State { IDLE, FIGHTING, BETWEEN }
 enum Mode { WAVES, TOWER, DAILY_BOSS, BOSS_RUSH, STORY }
 
-## Slot positions. Index matches Game.SLOT_NAMES: Front Left, Front Right, Back Left, Back Right.
-## Facing +X, left is -Z.
-const TEAM_SLOTS := [Vector3(-2.2, 0, -1.5), Vector3(-2.2, 0, 1.5), Vector3(-4.3, 0, -1.5), Vector3(-4.3, 0, 1.5)]
-const ENEMY_SLOTS := [Vector3(2.2, 0, -1.5), Vector3(2.2, 0, 1.5), Vector3(4.3, 0, -1.5), Vector3(4.3, 0, 1.5)]
 const BOSS_EVERY := 10
 
 var state := State.IDLE
@@ -73,6 +69,23 @@ func _ready() -> void:
 	add_child(_units)
 	Game.team_changed.connect(_on_team_changed)
 	Game.save_wiped.connect(restart, CONNECT_DEFERRED)
+	Game.settings_changed.connect(_apply_view)
+
+
+
+## Walks everyone to their spots after the player picks another Battle view.
+func _apply_view() -> void:
+	for f in team + enemies:
+		if is_instance_valid(f) and f.alive:
+			f.move_home(_spot(f))
+
+
+## Where a fighter stands. Slot -1 is a boss.
+func _spot(f: Fighter) -> Vector3:
+	var view := StageView.current()
+	if f.slot < 0:
+		return view["boss"]
+	return view["enemy" if f.is_enemy else "team"][f.slot]
 
 
 func _process(delta: float) -> void:
@@ -242,7 +255,7 @@ func _spawn_member(slot: int, e: Dictionary) -> Fighter:
 	f.take_entry(e, s)
 	f.slot = slot
 	f.uid = int(e["uid"])
-	f.position = TEAM_SLOTS[slot]
+	f.position = _spot(f)
 	f.died.connect(_on_fighter_died)
 	_units.add_child(f)
 	team.append(f)
@@ -305,10 +318,10 @@ func _start_wave() -> void:
 	stats.start_wave()
 	enemies.clear()
 	if _current_boss and world and world.boss:
-		_spawn_enemy(world.boss, Vector3(3.3, 0, 0), w)
+		_spawn_enemy(world.boss, -1, w)
 	else:
 		for i in enemy_count(w):
-			_spawn_enemy(_pick_enemy(world), ENEMY_SLOTS[i], w, i == 0 and _is_elite_round())
+			_spawn_enemy(_pick_enemy(world), i, w, i == 0 and _is_elite_round())
 	state = State.FIGHTING
 	for f in _alive(team) + _alive(enemies):
 		f.on_wave_start()
@@ -376,8 +389,8 @@ static func enemy_count(w: int) -> int:
 	return clampi(1 + int(w / 3.0), 1, 4)
 
 
-## elite: a bigger, tougher version of the enemy.
-func _spawn_enemy(data: EnemyData, pos: Vector3, w: int, elite := false) -> void:
+## slot: 0 to 3, or -1 for a boss. elite: a bigger, tougher version of the enemy.
+func _spawn_enemy(data: EnemyData, slot: int, w: int, elite := false) -> void:
 	var f := Fighter.new()
 	var hp := enemy_hp(w) * data.hp_mult
 	if mode == Mode.DAILY_BOSS:
@@ -389,7 +402,8 @@ func _spawn_enemy(data: EnemyData, pos: Vector3, w: int, elite := false) -> void
 	f.setup(data, w, true, hp, strength, self, data.size * (Story.ELITE_SIZE if elite else 1.0))
 	# The tower and daily boss pay prizes instead of gold per enemy.
 	f.gold_value = int((8 + 3 * w) * data.gold_mult) if mode == Mode.WAVES or mode == Mode.STORY else 0
-	f.position = pos
+	f.slot = slot
+	f.position = _spot(f)
 	f.died.connect(_on_fighter_died)
 	_units.add_child(f)
 	enemies.append(f)
@@ -428,7 +442,7 @@ func pick_target(attacker: Fighter) -> Fighter:
 	var best: Fighter = null
 	var best_score := INF
 	for f in enemies_of(attacker):
-		var score := absf(f.position.x) * 10.0 + absf(f.position.z - attacker.position.z)
+		var score := absf(f.home_position.x) * 10.0 + absf(f.home_position.z - attacker.position.z)
 		if score < best_score:
 			best_score = score
 			best = f

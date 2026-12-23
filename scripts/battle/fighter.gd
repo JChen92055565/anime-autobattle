@@ -76,7 +76,7 @@ var _action_tween: Tween
 var _flash_tween: Tween
 ## Animations from an imported model (empty names = the model doesn't have that one).
 var _anim: AnimationPlayer
-# Placeholder (chibi) body parts.
+# Placeholder (stand-in) body parts.
 var _eyes: Array = []
 var _weapon_pivot: Node3D
 var _blink_in := 3.0
@@ -106,8 +106,7 @@ func _ready() -> void:
 	add_child(_body)
 	# Face the other side (team toward +X, enemies toward -X), turned partly
 	# toward the camera so faces show: a three-quarter view.
-	var turn := deg_to_rad(40.0)
-	_body.rotation.y = (PI / 2.0 + turn) if is_enemy else -(PI / 2.0 + turn)
+	_face_camera()
 	_visual = Node3D.new()
 	_visual.scale = Vector3.ONE * body_scale
 	_body.add_child(_visual)
@@ -143,6 +142,21 @@ func _ready() -> void:
 	scale = Vector3.ONE * 0.01
 	var t := create_tween()
 	t.tween_property(self, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _face_camera() -> void:
+	var turn := PI / 2.0 + deg_to_rad(StageView.current()["turn"])
+	_body.rotation.y = turn if is_enemy else -turn
+
+
+## Moves this fighter's spot (another Battle view was picked).
+func move_home(spot: Vector3) -> void:
+	if spot == home_position:
+		return
+	home_position = spot
+	_face_camera()
+	if not _busy:  # otherwise _end_action() moves it
+		position = spot
 
 
 func _process(delta: float) -> void:
@@ -201,7 +215,7 @@ func _apply_settings() -> void:
 # --- Look -------------------------------------------------------------------------
 
 func _build_placeholder() -> void:
-	var parts := Chibi.build(_visual, data, is_enemy, is_heavy())
+	var parts := StandIn.build(_visual, data, is_enemy, is_heavy())
 	_flash_meshes.append_array(parts["meshes"])
 	_eyes = parts["eyes"]
 	_weapon_pivot = parts["weapon_pivot"]
@@ -225,14 +239,14 @@ func _update_blink(delta: float) -> void:
 func _swing(big: bool) -> void:
 	if _weapon_pivot == null:
 		return
-	var rest := -30.0
+	var rest := StandIn.ARM_REST
 	var t := create_tween()
 	if data.role == 0:
-		t.tween_property(_weapon_pivot, "rotation_degrees:x", -150.0 if big else -120.0, 0.1).set_ease(Tween.EASE_OUT)
-		t.tween_property(_weapon_pivot, "rotation_degrees:x", 40.0, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_property(_weapon_pivot, "rotation_degrees:x", 175.0 if big else 145.0, 0.1).set_ease(Tween.EASE_OUT)
+		t.tween_property(_weapon_pivot, "rotation_degrees:x", 5.0, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		t.tween_property(_weapon_pivot, "rotation_degrees:x", rest, 0.25)
 	else:
-		t.tween_property(_weapon_pivot, "rotation_degrees:x", -85.0, 0.08).set_ease(Tween.EASE_OUT)
+		t.tween_property(_weapon_pivot, "rotation_degrees:x", 85.0, 0.08).set_ease(Tween.EASE_OUT)
 		t.tween_interval(0.12)
 		t.tween_property(_weapon_pivot, "rotation_degrees:x", rest, 0.25)
 
@@ -398,7 +412,7 @@ func ultimate() -> void:
 	_action_tween.tween_property(_body, "position:y", 0.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_action_tween.tween_callback(func():
 		_ulting = false
-		_busy = false)
+		_end_action())
 
 
 func _ultimate_strike() -> void:
@@ -512,6 +526,7 @@ func _recoil(wait: float) -> void:
 
 func _end_action() -> void:
 	_busy = false
+	position = home_position  # the spot may have moved during the attack (Battle view)
 
 
 func _land_hit(target, dmg: float, is_ability: bool, is_crit := false) -> void:

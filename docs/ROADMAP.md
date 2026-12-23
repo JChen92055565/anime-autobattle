@@ -22,7 +22,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Secret Tokens: extra copies of a maxed Secret become tokens; 2 craft any Secret, unlock-only ones included (so they can be awakened)
 - Premium Summon: 500 gems for x10, 20% Legendary / 1% Mythic odds, a Legendary guaranteed in every x10 (banner options `ten_only`, `guarantee_in_ten`)
 - Gear stats are percentages, so gear stays useful at any level
-- Chibi placeholder fighters: big-headed bodies with anime eyes, 5 hair styles, role/tag weapons, capes and halos by rarity, blinking and weapon swings; three-quarter view toward the camera
+- Stand-in fighters: bodies about 6 heads tall with anime eyes, 5 hair styles, role/tag weapons, capes and halos by rarity, blinking and weapon swings; three-quarter view toward the camera
 - Blender pipeline: imported .glb models get anime shading automatically (material name tricks), and play idle/attack/ability/ultimate/hit/death animations by name
 - Original-style summoning: Mythic pity points (5,000), Mythic Tokens from maxed Mythics, Mythic Crafting (10 tokens = any Mythic), Auto Summon, Auto-sell duplicates by rarity
 - Battle Stats panel: damage dealt, taken, healed and shielded per team member, for this wave or since the team changed
@@ -36,7 +36,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Boss Rush: opens at wave 60. 8 bosses in a row with little healing, and slow fights make bosses angrier. Clearing it unlocks a harder rank. Pays Forge Cores (placeholder name)
 - Gear upgrades for Legendary and better, +10% stats each: Forge Cores up to +5, then a spare copy per level up to +10
 - New main screen: wave, pause, speed and auto top middle; gold, gems and settings top right; menus on the left; Summon bottom right. Icons are placeholders drawn in code
-- Heroes menu: portraits taken from the 3D chibis, drag and drop, 4 saved teams that remember their heroes and gear
+- Heroes menu: portraits taken from the 3D fighters, drag and drop, 4 saved teams that remember their heroes and gear
 - Bag, and gear crafting: each world's waves give its fragments, and those craft gear. Later worlds make better gear
 - Gear passives (Epic and up) and abilities (Mythic). Tap the square above a hero in Manual, or let Auto use them. All 9 pieces have placeholder effects and names
 - Status effects: Burn, Stun, Armor Break, Regen, Guard, Might, Haste. Enemies don't use them yet
@@ -52,6 +52,8 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Summon page: big banner, x1 / x10 / x50, Gold and Diamond luck (dearer, better odds), hide summons, limited banners. The Index lives here and pays gems for collecting heroes
 - Shop with Steam and Skins pages, both "coming later" placeholders
 - Story mode (template): World 1 with 4 chapters of 5 stages (2 regular, 2 elite, 1 boss), in Normal, Hard, Nightmare and Abyss. 3 stars per stage, recommended power, fastest win, own gear per stage, auto-repeat and auto-next. Placeholders: all story text, chapter and stage names, rewards and balance
+- Battle view: four sets of fighter positions and camera angles (Classic, Showcase, Heroes first, Low angle), switched in Settings
+- Softer anime shading with coloured outlines
 - Codes: typed in Settings, once per save. Placeholders: `WELCOME`, `FIRSTSUMMONS`
 
 ## Next: identity (creative director)

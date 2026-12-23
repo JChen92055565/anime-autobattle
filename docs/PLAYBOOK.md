@@ -25,7 +25,7 @@ File name: `<rarity number>_<id>.tres` (0 Rare, 1 Epic, 2 Legendary, 3 Mythic, 4
   - Own N different fighters
   - Summon N times
   - `unlock_hint` shows in the Index while it's still locked.
-- **Look:** `size` (1.0 normal, ~1.3 to 1.5 for titans), `body_color`, `accent_color` (placeholder body), or `model_scene` (.glb) + `model_scale` + `model_height`. Without a model, the fighter gets a chibi placeholder built from its data: colours from `body_color` / `accent_color`, hair style from its id, weapon from role, tags and ability style (Titan/heavy = hammer, Blade = sword, Archer = bow, Beast = ears and claws, Guardian/Iron = shoulder pads, Taunt = tower shield, Buff = banner, Revive = lantern), cape for Legendary+, halo for Mythic+. Code: `scripts/vfx/chibi.gd`. `portrait` for UI later.
+- **Look:** `size` (1.0 normal, ~1.3 to 1.5 for titans), `body_color`, `accent_color` (placeholder body), or `model_scene` (.glb) + `model_scale` + `model_height`. Without a model, the fighter gets a stand-in (about 6 heads tall) built from its data: colours from `body_color` / `accent_color`, hair style from its id, weapon from role, tags and ability style (Titan/heavy = hammer, Blade = sword, Archer = bow, Beast = ears and claws, Guardian/Iron = shoulder pads, Taunt = tower shield, Buff = banner, Revive = lantern), cape for Legendary+, halo for Mythic+. Code: `scripts/vfx/stand_in.gd`. `portrait` for UI later.
 
 ## Enemy (`data/enemies/`)
 Same look and ability fields as a fighter, plus `hp_mult`, `atk_mult`, `gold_mult`, `size`. Strength scales with the wave automatically (`battle.gd: enemy_hp / enemy_atk`). Bosses: big `hp_mult` (7+), `size` 1.6 to 2.0, `gold_mult` 8. An enemy only appears once a world lists it.
@@ -114,6 +114,7 @@ Drop a `.wav` / `.ogg` with the right name and it replaces the placeholder: `hit
 ## Code-level changes (ask Claude)
 - **Rename rarity tiers / change odds / add a tier:** `scripts/data/rarity.gd` (NAMES, COLORS, WEIGHTS, STAT_MULT, COST_MULT must stay the same length), plus the `@export_enum` lists in `fighter_data.gd`. Adding a tier: also add a value to every banner's custom `rarity_weights`.
 - **Balance knobs:** top of `scripts/autoload/game.gd` (costs, pity, Mythic pity points, Mythic Tokens per craft, Secret Tokens per craft, drops, gems, stars, offline, speeds, sell prices) and `scripts/battle/battle.gd` (enemy scaling, boss frequency, slots).
+- **Where fighters stand and the battle camera:** `scripts/battle/stage_view.gd`. Each entry is a choice under Settings > Game > Battle view.
 - **Look of the whole scene:** `scripts/main.gd` (lighting, bloom, fog, camera), `shaders/`.
 - **New unlock condition type:** add to the `unlock_type` enum in `fighter_data.gd`, then `Game.check_unlocks()` and `Game.unlock_text()`.
 

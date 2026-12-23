@@ -7,9 +7,9 @@ extends Node
 ## Picture size in pixels.
 const SIZE := 256
 ## Head and shoulders. Move the camera back for more of the body.
-const CAMERA_POS := Vector3(0.5, 1.4, -2.25)
-const CAMERA_LOOK := Vector3(0, 1.26, 0)
-const CAMERA_FOV := 36.0
+const CAMERA_POS := Vector3(-0.45, 1.82, -2.25)
+const CAMERA_LOOK := Vector3(0, 1.74, 0)
+const CAMERA_FOV := 19.0
 
 static var _textures := {}   # fighter id -> ImageTexture
 static var _waiting: Array[FighterData] = []
@@ -84,7 +84,7 @@ func _put_on_stage(data: FighterData) -> void:
 	_stage = Node3D.new()
 	_view.add_child(_stage)
 	if data.model_scene == null:
-		Chibi.build(_stage, data, false, data.role != 2 and data.ability_mult >= Fighter.HEAVY_MULT)
+		StandIn.build(_stage, data, false, data.role != 2 and data.ability_mult >= Fighter.HEAVY_MULT)
 		return
 	var model := data.model_scene.instantiate()
 	_stage.add_child(model)

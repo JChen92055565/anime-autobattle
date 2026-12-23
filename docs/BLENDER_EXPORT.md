@@ -15,7 +15,7 @@ All of these go through Git LFS automatically. Keep textures at 2K or less where
 ## Before exporting
 - [ ] **Facing:** the character looks toward Blender's **Front view** (numpad 1), i.e. toward -Y.
 - [ ] **Feet at the origin** (the little orange dot at 0,0,0), standing on the ground plane.
-- [ ] **About 2 units tall** for a normal character (1 unit = 1 metre). Fine-tune later with `model_scale` in the fighter file.
+- [ ] **About 2 units tall** for a normal character (1 unit = 1 metre), and about 6 heads tall (sizes in `docs/CREATIVE_BRIEF.md`). Fine-tune later with `model_scale` in the fighter file.
 - [ ] **Apply scale and rotation:** select all, Ctrl+A → All Transforms.
 - [ ] **Materials:** simple Principled BSDF materials. Only **Base Color** (colour or texture) and **Emission** carry over; the game replaces the rest with its anime shading.
 
@@ -24,7 +24,7 @@ Name a material in Blender to change how the game treats it:
 
 | Material name | Result |
 |---|---|
-| anything normal (`Skin`, `Cloth`) | Anime cel shading + black outline (default) |
+| anything normal (`Skin`, `Cloth`) | Anime cel shading + thin coloured outline (default) |
 | contains `glow` (`Blade_glow`, `Eyes_glow`) | Bright glowing material that blooms (swords, eyes, magic) |
 | contains `nooutline` (`Hair_nooutline`) | Cel shaded, no outline (good for small details, faces) |
 | ends with `_keep` (`Crystal_keep`) | Left exactly as exported |

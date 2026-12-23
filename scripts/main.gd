@@ -15,8 +15,10 @@ var arena: Node3D
 var music: AudioStreamPlayer
 
 var _shake := 0.0
-var _cam_base := Vector3(0, 4.0, 9.2)
-var _cam_target := Vector3(0, 1.1, 0)
+## Set from the Battle view setting (stage_view.gd).
+var _cam_base := Vector3.ZERO
+var _cam_target := Vector3.ZERO
+var _cam_fov := 44.0
 var _focus := Vector3.ZERO
 var _focus_amount := 0.0
 var _cinematic_busy := false
@@ -167,6 +169,7 @@ func _process(delta: float) -> void:
 		drift = Vector3.ZERO
 	camera.position = (_cam_base + drift).lerp(close_pos, _focus_amount * 0.75)
 	camera.look_at(_cam_target.lerp(_focus, _focus_amount), Vector3.UP)
+	camera.fov = lerpf(_cam_fov, 44.0, _focus_amount)  # the close-up looks the same in every view
 	if _shake > 0.0:
 		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.25
 		camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.25
@@ -215,7 +218,7 @@ func _on_ultimate(f: Fighter) -> void:
 	if _cinematic_busy or not Options.on("ult_camera"):
 		return
 	_cinematic_busy = true
-	_focus = f.position + Vector3(0, 1.2, 0)
+	_focus = f.position + Vector3(0, 1.35, 0)
 	var t := create_tween().set_ignore_time_scale(true)
 	t.tween_property(self, "_focus_amount", 1.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_slowmo = true
@@ -272,9 +275,20 @@ func _set_arena(scene: PackedScene) -> void:
 # --- Settings ---------------------------------------------------------------------
 
 func _apply_settings() -> void:
+	_apply_view()
 	_apply_graphics()
 	_apply_performance()
 	_apply_sound()
+
+
+## The camera part of the Battle view.
+func _apply_view() -> void:
+	var view := StageView.current()
+	_cam_base = view["camera"]
+	_cam_target = view["look_at"]
+	_cam_fov = view["fov"]
+	camera.fov = _cam_fov
+	camera.look_at_from_position(_cam_base, _cam_target)
 
 
 ## quality: 0 Low, 1 Medium, 2 High, 3 Ultra
@@ -394,8 +408,6 @@ func _build_lights() -> void:
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
-	camera.fov = 44.0
-	camera.position = _cam_base
 	add_child(camera)
-	camera.look_at(_cam_target, Vector3.UP)
+	_apply_view()
 	camera.make_current()

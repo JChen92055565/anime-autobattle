@@ -9,12 +9,12 @@ extends RefCounted
 ## Material name tricks (set the name in Blender):
 ##   ends with "_keep"  -> left exactly as exported (glass, special effects)
 ##   contains "glow"    -> becomes a bright glowing material (blooms)
-##   contains "nooutline" -> cel shaded but no black outline
+##   contains "nooutline" -> cel shaded but no outline
 
 
 ## Replaces the materials on every mesh under `root`. Returns the meshes
 ## (so the caller can drive the hit-flash on them).
-static func toonify(root: Node, outline := true, outline_thickness := 0.02) -> Array[GeometryInstance3D]:
+static func toonify(root: Node, outline := true, outline_thickness := 0.011) -> Array[GeometryInstance3D]:
 	var meshes: Array[GeometryInstance3D] = []
 	var cache := {}
 	for node in _all_nodes(root):
@@ -49,6 +49,8 @@ static func _convert(src: Material, outline: bool, thickness: float) -> Material
 	var toon := VFX.toon(color, emission, outline and not mat_name.contains("nooutline"), thickness)
 	if base.albedo_texture:
 		toon.set_shader_parameter("albedo_texture", base.albedo_texture)
+		if toon.next_pass:  # the colour is in the texture, so use a brown that suits skin and cloth
+			(toon.next_pass as ShaderMaterial).set_shader_parameter("outline_color", Color(0.24, 0.13, 0.14))
 	return toon
 
 

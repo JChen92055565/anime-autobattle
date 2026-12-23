@@ -43,6 +43,7 @@ const LIST := [
 	{"key": "music_volume", "tab": "Sound", "name": "Music", "default": 1.0, "slider": true},
 	{"key": "mute_unfocused", "tab": "Sound", "name": "Mute in the background", "default": false, "hint": "Silent while you use another window."},
 
+	{"key": "battle_view", "tab": "Game", "name": "Battle view", "default": 1, "choices": ["Classic", "Showcase", "Heroes first", "Low angle"], "hint": "Where everyone stands, and the camera angle."},
 	{"key": "auto_ult", "tab": "Game", "name": "Auto abilities", "default": false, "hint": "Ultimates and gear abilities fire as soon as they are ready."},
 	{"key": "show_stats", "tab": "Game", "name": "Battle Stats panel", "default": true},
 	{"key": "quick_summons", "tab": "Game", "name": "Skip summon animations", "default": false},

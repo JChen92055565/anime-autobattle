@@ -18,8 +18,8 @@ Everything in the game right now (names, fighters, worlds, colours) is **placeho
 - **Is there a main villain?**
 
 ## 3. Look
-- **Art style** (cel-shaded 3D like now? chibi? realistic anime? pixel?):
-- **Character proportions** (chibi 2-3 heads tall, or normal anime 6-7):
+- **Art style** (cel-shaded 3D like now? chibi? realistic anime? pixel?): 3D anime in the direction of Genshin Impact: soft two-tone shading with warm shadow edges and thin coloured outlines instead of black ones. Character cards are full anime art. No 2D gameplay. Only the style is a reference; every character and design is our own.
+- **Character proportions** (chibi 2-3 heads tall, or normal anime 6-7): about 6 heads. For a hero 2 units tall: head 0.33 high and 0.26 wide, shoulders 0.51 wide, legs 0.91 up to the crotch. Sizes for other proportions: https://claude.ai/artifact/DMNKbhTzUMq7V4LTjaxraV (Zinus1234's private page until shared).
 - **Colour palette:**
 - **UI style** (sleek sci-fi, fantasy parchment, neon, minimal):
 
@@ -70,4 +70,5 @@ Write down big decisions here with a date so both of you (and both Claudes) stay
 - 2026-12-23: Crests are wanted under another name ("Sigil" is a placeholder), with visible odds, very rare Secrets and a 10,000-roll guarantee. Legendary and better heroes can awaken.
 - 2026-12-23: Items dropping during runs: XP scrolls, sigil tokens, ingredients and, rarely, pet eggs. No elemental keys. No extra pet storage.
 - 2026-12-23: Story mode is wanted and should be vast: worlds, chapters and stages, gems, auto-repeat and auto-next (until you fail), four difficulties, and own drops per stage.
+- 2026-12-23: Heroes get Genshin-like proportions, about 6 heads tall, with softer shading. Fighter positions and camera angles should give every model room to be seen (trying several under Settings > Game > Battle view).
 - 2026-12-23: No game passes and not pay to win. Skins would only change looks. Whether anything is sold for real money is still open.
