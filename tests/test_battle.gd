@@ -136,10 +136,11 @@ func test_losing_a_wave() -> void:
 	Game.best_wave = 45
 	var gold := Game.gold
 	var battle := start_battle()
-	check(await wait_until(func(): return Game.wave == 44), "one new hero loses wave 45 and drops a wave")
+	check(await wait_until(func(): return Game.wave == 1), "one new hero loses wave 45 and starts over from wave 1")
 	equal(Game.best_wave, 45, "best wave stays")
 	equal(Game.gold, gold, "gold")
 	check(await wait_until(func(): return battle.is_fighting() and not battle.team.is_empty() and battle.team[0].alive, 5.0), "the team tries again")
+	equal(battle._strength(), 1, "against wave 1 enemies")
 
 
 func test_boss_wave_has_a_boss_and_pays_gear() -> void:

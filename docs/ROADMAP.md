@@ -3,7 +3,7 @@
 What exists, and a menu of next steps. The creative director picks the order; Claude: suggest from here when asked "what next?", and move items to Done when finished.
 
 ## Done (systems, all with placeholder content)
-- Auto-battle: 4 slots, waves, boss every 10, team wipe drops back a wave
+- Auto-battle: 4 slots, waves, boss every 10, team wipe starts over from wave 1 (best wave is kept)
 - Roles: Melee, Ranged, Healer. Auto abilities, crits, attack speed
 - Charged ultimates with slow-mo camera (click card or press 1-4; Auto Ult option)
 - 4 worlds with their own enemies, bosses, sky and arena colours

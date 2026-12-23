@@ -697,7 +697,7 @@ func _on_wave_cleared(w: int, reward: int) -> void:
 
 func _on_team_wiped(w: int) -> void:
 	banner("Defeated", Color(1.0, 0.3, 0.35), 1.0)
-	toast("Retreating to wave %d. Summon, level up or gear up to push further." % maxi(1, w - 1))
+	toast("You reached wave %d. Starting over from wave 1. Summon, level up or gear up to get further." % w)
 
 
 # --- Tower and daily boss -----------------------------------------------------------

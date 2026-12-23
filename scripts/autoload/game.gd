@@ -1216,8 +1216,10 @@ func on_wave_cleared(reward: int, boss: bool) -> void:
 	check_unlocks(boss)
 
 
+## The endless waves start over from wave 1. best_wave stays, so unlocks, records
+## and offline gold are never lost.
 func on_team_wiped() -> void:
-	wave = maxi(1, wave - 1)
+	wave = 1
 	wave_changed.emit(wave)
 
 

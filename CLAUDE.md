@@ -31,7 +31,7 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 - `scripts/autoload/sigils.gd` (`Sigils`): rolled hero bonuses, tokens, Secret guarantee. `scripts/autoload/bag.gd` (`Bag`): ore, XP scrolls, ingredients, cooking, drops from waves. Both saved by `Game`. "Star up" (`Game.star_up`) merges duplicates; "Awaken" (`Game.awaken`) is the separate Legendary+ upgrade.
 - `scripts/autoload/sfx.gd` (`Sfx`): `Sfx.play("name")` plays `art/audio/sfx/name.wav|ogg`, silent if missing.
 - `scripts/data/options.gd` (`Options`): list of every player setting; `SettingsPanel` builds itself from it. Read with `Options.on("key")` / `Options.num("key")`. Fight pop-ups must go through `VFX.effect_word()`, `support_number()` or `damage_number()` so players can turn them off.
-- `scripts/battle/battle.gd` (`Battle`): spawns team + world enemies, targeting, ultimates (`trigger_ultimate`), boss every 10, wipe drops a wave.
+- `scripts/battle/battle.gd` (`Battle`): spawns team + world enemies, targeting, ultimates (`trigger_ultimate`), boss every 10, a wipe in the endless waves restarts at wave 1 (`best_wave` stays).
 - `scripts/battle/battle_stats.gd` (`BattleStats`, at `battle.stats`): per-uid dealt / taken / healed / shielded. New damage or healing must pass the source's `uid` to `take_damage()` / `heal()` so it is counted.
 - `scripts/battle/fighter.gd` (`Fighter`): placeholder body or `model_scene`, roles, crits, energy, ultimate, heal, HP/energy bars.
 - Performance: read "Keeping the game smooth" in `docs/PLAYBOOK.md` before adding effects, tile lists, saves or team stat changes (`MeshKit`, `VFX.shared_*`, `TileList`, `Game.save_soon()`, `Fighter.upgrade()`).
