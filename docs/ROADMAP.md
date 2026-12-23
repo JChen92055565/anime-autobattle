@@ -60,7 +60,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 ## Next: identity (creative director)
 - [ ] Fill in `docs/CREATIVE_BRIEF.md`
 - [ ] Rename the game, rarities, worlds and fighters to fit the brief
-- [ ] First real character: Kaito from VRoid Studio (the game is ready for him, see `docs/VROID.md`)
+- [ ] Final Kaito, designed by Zinus1234. A stand-in is in the game now (`art/models/kaito.vrm`, see `docs/VROID.md`)
 - [ ] Real weapons from Blender for VRoid heroes (`weapon_scene`; now simple shapes), a bow animation, and off-hand items (shield, banner, lantern)
 - [ ] UI style pass (fonts, colours, panel shapes) to match the brief
 

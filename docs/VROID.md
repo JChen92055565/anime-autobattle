@@ -36,6 +36,13 @@ You can tune the hero in their file in `data/fighters/`, under Look:
 | Model Scale | 1 = as made in VRoid |
 | Toon Shading | Off = VRoid's own shading instead of the game's |
 
+## Models in the game
+| File | Made from | License |
+|---|---|---|
+| `kaito.vrm` (stand-in) | HairSample_Male by VRoid Project (pixiv), changed by Claude: bigger head, new colours, coat tails, scarf, belt, boots, shoulder guard | CC0: free to use, sell and share, no credit needed ([pixiv's list](https://vroid.pixiv.help/hc/en-us/articles/4402614652569-Do-VRoid-Studio-s-sample-models-come-with-conditions-of-use)) |
+
+The stand-in was changed as a `.vrm`, so there is no `.vroid` project for it. To replace it, export your own hero over `kaito.vrm`.
+
 ## Still placeholder
 - **Weapons:** simple shapes. Shields, banners and lanterns of support heroes are not shown on VRoid heroes yet.
 - **Bows:** archers use the magic animation; the free library has no bow animation.
