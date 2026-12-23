@@ -42,6 +42,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Status effects: Burn, Stun, Armor Break, Regen, Guard, Might, Haste. Enemies don't use them yet
 - Expeditions: 3 slots, trips of 2, 6 or 12 hours for fighters who aren't on the team
 - Pets: a separate system from Boss Rush. 7 placeholder pets, eggs, levels 1 to 5, a bonus for the whole team
+- Settings in tabs (Graphics, Battle text, Effects, Sound, Game): damage numbers, effect words, health bars, effects, shake, flashes, slow motion, frame rate, separate volumes, pausing and more. The music volume has nothing to play until worlds have music
 - Codes: typed in Settings, once per save. Placeholders: `WELCOME`, `FIRSTSUMMONS`
 
 ## Next: identity (creative director)

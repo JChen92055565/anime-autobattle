@@ -80,7 +80,7 @@ func play(results: Array, hud, headline := "") -> void:
 		return
 	_hud = hud
 	_playing = true
-	_skip = false
+	_skip = Options.on("quick_summons")
 	_rainbow_styles.clear()
 	for c in _card_holder.get_children():
 		c.queue_free()

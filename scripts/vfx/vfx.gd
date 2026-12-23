@@ -55,10 +55,14 @@ static func _fade_curve() -> CurveTexture:
 
 ## Burst of glowing sparks. Bigger and brighter when `big` is true.
 static func hit_burst(parent: Node, pos: Vector3, color: Color, big := false) -> void:
+	if Options.num("effects") == 0:
+		return
 	var p := GPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.amount = 48 if big else 20
+	if Options.num("effects") == 1:
+		p.amount /= 2
 	p.lifetime = 0.6 if big else 0.4
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
@@ -92,6 +96,8 @@ static func hit_burst(parent: Node, pos: Vector3, color: Color, big := false) ->
 
 ## Short-lived point light, for big impacts.
 static func flash_light(parent: Node, pos: Vector3, color: Color, energy := 4.0, duration := 0.3) -> void:
+	if Options.num("effects") < 2 or not Options.on("flashes"):
+		return
 	var l := OmniLight3D.new()
 	l.light_color = color
 	l.light_energy = energy
@@ -105,6 +111,8 @@ static func flash_light(parent: Node, pos: Vector3, color: Color, energy := 4.0,
 
 ## Expanding glowing ring on the ground.
 static func shockwave(parent: Node, pos: Vector3, color: Color, size := 3.0) -> void:
+	if Options.num("effects") == 0:
+		return
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.42
@@ -147,15 +155,33 @@ static func beam(parent: Node, pos: Vector3, color: Color) -> void:
 	hit_burst(parent, pos + Vector3(0, 1.0, 0), color, true)
 
 
+## A number as shown in the fight: shortened if the player wants that.
+static func number(amount: float) -> String:
+	var n := roundi(amount)
+	return UIKit.short(n) if Options.on("short_numbers") else str(n)
+
+
+## Pop-up words (Burn, TAUNT!, ...). Players can turn these off.
+static func effect_word(parent: Node, pos: Vector3, text: String, color: Color, size := 76) -> void:
+	if Options.on("effect_words"):
+		float_text(parent, pos, text, color, size)
+
+
+## Healing and shield numbers. Players can turn these off.
+static func support_number(parent: Node, pos: Vector3, text: String, color: Color, size := 76) -> void:
+	if Options.on("support_numbers"):
+		float_text(parent, pos, text, color, size)
+
+
 ## Floating number above a unit.
 static func damage_number(parent: Node, pos: Vector3, amount: float, big := false) -> void:
-	float_text(parent, pos, str(int(round(amount))), Color(1.0, 0.86, 0.25) if big else Color(1, 1, 1), 120 if big else 76)
+	float_text(parent, pos, number(amount), Color(1.0, 0.86, 0.25) if big else Color(1, 1, 1), 120 if big else 76)
 
 
 static func float_text(parent: Node, pos: Vector3, text: String, color: Color, size := 76) -> void:
 	var l := Label3D.new()
 	l.text = text
-	l.font_size = size
+	l.font_size = int(size * [0.7, 1.0, 1.35][Options.num("text_size")])
 	l.outline_size = 22
 	l.pixel_size = 0.004
 	l.modulate = color

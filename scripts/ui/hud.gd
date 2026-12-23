@@ -295,12 +295,21 @@ func open_panel(panel_name: String) -> void:
 		"summon": summon_menu.open_panel()
 		"index": index_panel.open_panel()
 		"settings": settings_panel.open_panel()
+		"settings-text": _open_settings_tab("Battle text")
+		"settings-effects": _open_settings_tab("Effects")
+		"settings-sound": _open_settings_tab("Sound")
+		"settings-game": _open_settings_tab("Game")
 		"craft": craft_panel.open_panel()
 		"daily": daily_panel.open_panel()
 		"achievements": achievements_panel.open_panel()
 		"modes": modes_panel.open_panel()
 		"expeditions": expeditions_panel.open_panel()
 		"pets": pets_panel.open_panel()
+
+
+func _open_settings_tab(tab: String) -> void:
+	settings_panel.open_panel()
+	settings_panel.show_tab(tab)
 
 
 # --- Top info ---------------------------------------------------------------------
@@ -342,6 +351,14 @@ func _refresh_badges() -> void:
 	_goals_tile.waiting = Rewards.achievements_ready()
 	_trips_tile.waiting = Modes.trips_ready()
 	_pets_tile.waiting = Modes.eggs
+
+
+## True while a pop-up menu covers the fight.
+func menu_open() -> bool:
+	for c in _root.get_children():
+		if c is Modal and c.visible:
+			return true
+	return false
 
 
 func toggle_pause() -> void:
@@ -453,6 +470,8 @@ func _on_card_pressed(slot: int) -> void:
 # --- Effects ----------------------------------------------------------------------
 
 func flash(color: Color, strength := 0.8, duration := 0.35) -> void:
+	if not Options.on("flashes"):
+		return
 	_flash_rect.color = Color(color.r, color.g, color.b, strength)
 	var t := create_tween()
 	t.tween_property(_flash_rect, "color:a", 0.0, duration)
@@ -475,6 +494,8 @@ func banner(text: String, color := Color.WHITE, hold := 1.2) -> void:
 
 
 func show_ability(f: Fighter) -> void:
+	if not Options.on("ability_names"):
+		return
 	_ability_label.text = "%s\n%s!" % [f.data.display_name, f.data.ability_name]
 	_ability_label.add_theme_color_override("font_color", f.data.accent_color.lightened(0.3))
 	if _ability_tween:
@@ -490,6 +511,9 @@ func show_ability(f: Fighter) -> void:
 
 
 func show_ultimate(f: Fighter) -> void:
+	flash(f.data.accent_color, 0.35, 0.4)
+	if not Options.on("ability_names"):
+		return
 	_ult_label.text = f.data.ultimate_name.to_upper()
 	_ult_label.add_theme_color_override("font_color", f.data.accent_color.lightened(0.4))
 	_ult_label.pivot_offset = _ult_label.size * 0.5
@@ -503,7 +527,6 @@ func show_ultimate(f: Fighter) -> void:
 	_ult_tween.tween_property(_ult_label, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	_ult_tween.chain().tween_interval(0.9)
 	_ult_tween.chain().tween_property(_ult_label, "modulate:a", 0.0, 0.3)
-	flash(f.data.accent_color, 0.35, 0.4)
 
 
 func toast(text: String, color := Color.WHITE) -> void:
@@ -512,7 +535,8 @@ func toast(text: String, color := Color.WHITE) -> void:
 	if _toast_tween:
 		_toast_tween.kill()
 	_toast_label.modulate.a = 1.0
-	_toast_tween = create_tween()
+	# Ignores the time scale, so it also fades while the fight is paused.
+	_toast_tween = create_tween().set_ignore_time_scale(true)
 	_toast_tween.tween_interval(1.8)
 	_toast_tween.tween_property(_toast_label, "modulate:a", 0.0, 0.5)
 
@@ -540,12 +564,12 @@ func _on_wave_started(w: int, boss: bool) -> void:
 	elif battle.mode == Battle.Mode.BOSS_RUSH:
 		banner("BOSS %d / %d" % [battle.rush_index + 1, Modes.RUSH_BOSSES], Color(1.0, 0.35, 0.3), 1.4)
 		shake(0.5)
-	elif battle.mode == Battle.Mode.TOWER:
+	elif battle.mode == Battle.Mode.TOWER and (boss or Options.on("wave_banners")):
 		banner("Floor %d%s" % [Modes.tower_floor, "  BOSS" if boss else ""], Color(0.75, 0.7, 1.0), 1.0)
-	elif boss:
+	elif boss and battle.mode == Battle.Mode.WAVES:
 		banner("BOSS WAVE %d" % w, Color(1.0, 0.45, 0.2), 1.4)
 		shake(0.5)
-	else:
+	elif battle.mode == Battle.Mode.WAVES and Options.on("wave_banners"):
 		banner("Wave %d" % w, Color.WHITE, 0.6)
 
 

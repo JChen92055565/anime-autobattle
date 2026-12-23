@@ -81,7 +81,7 @@ func _enrage() -> void:
 	enrage_in = Modes.RUSH_ENRAGE_EVERY
 	for f in _alive(enemies):
 		f.atk *= 1.0 + Modes.RUSH_ENRAGE_BONUS
-		VFX.float_text(_units, f.position + Vector3(0, 1.3 + 0.4 * f.body_scale, 0.6), "ENRAGED!", Color(1.0, 0.3, 0.2), 140)
+		VFX.effect_word(_units, f.position + Vector3(0, 1.3 + 0.4 * f.body_scale, 0.6), "ENRAGED!", Color(1.0, 0.3, 0.2), 140)
 
 
 # --- Gear abilities -----------------------------------------------------------------
@@ -406,8 +406,8 @@ func _on_fighter_died(f: Fighter) -> void:
 	if f.is_enemy:
 		_wave_gold += f.gold_value
 		Rewards.count("enemies_defeated")
-		if f.gold_value > 0:
-			VFX.float_text(_units, f.position + Vector3(0, 2.6 * f.body_scale, 0), "+%d gold" % f.gold_value, Color(1.0, 0.85, 0.3), 64)
+		if f.gold_value > 0 and Options.on("gold_popups"):
+			VFX.float_text(_units, f.position + Vector3(0, 2.6 * f.body_scale, 0), "+%s gold" % VFX.number(f.gold_value), Color(1.0, 0.85, 0.3), 64)
 		Sfx.play("coin", -6.0)
 		if _alive(enemies).is_empty():
 			_wave_won()

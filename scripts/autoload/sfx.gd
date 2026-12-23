@@ -13,11 +13,19 @@ var _headless := DisplayServer.get_name() == "headless"
 
 
 func _ready() -> void:
+	_add_bus("Sfx")
+	_add_bus("Music")
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
-		p.bus = "Master"
+		p.bus = "Sfx"
 		add_child(p)
 		_players.append(p)
+
+
+## Sound effects and music each get a channel, so they have their own volume.
+func _add_bus(bus_name: String) -> void:
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
 
 
 func play(sound: String, volume_db := 0.0, pitch := 1.0, pitch_jitter := 0.06) -> void:

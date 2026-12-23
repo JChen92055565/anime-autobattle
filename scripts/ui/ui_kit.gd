@@ -99,6 +99,22 @@ static func _grow(a: float) -> Control.GrowDirection:
 	return Control.GROW_DIRECTION_BOTH
 
 
+## 12345 -> "12.3K", 1234567 -> "1.23M"
+static func short(n: int) -> String:
+	var units := ["", "K", "M", "B", "T", "Qa", "Qi"]
+	var value := float(absi(n))
+	var unit := 0
+	while value >= 1000.0 and unit < units.size() - 1:
+		value /= 1000.0
+		unit += 1
+	if unit == 0:
+		return str(n)
+	# Cut, not rounded, so 999,999 shows as 999K and never as 1000K.
+	var decimals := 2 if value < 10.0 else (1 if value < 100.0 else 0)
+	var step := pow(10.0, decimals)
+	return ("-" if n < 0 else "") + String.num(floorf(value * step) / step, decimals) + units[unit]
+
+
 ## 1234567 -> "1,234,567"
 static func fmt(n: int) -> String:
 	var s := str(absi(n))

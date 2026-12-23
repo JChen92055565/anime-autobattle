@@ -61,6 +61,11 @@ var _body: Node3D
 var _visual: Node3D
 var _flash_meshes: Array[GeometryInstance3D] = []
 var _bar_pivot: Node3D
+## The bars without the name, so each can be hidden in Settings.
+var _bars: Node3D
+var _name_label: Label3D
+## Rarity glow around Legendary and better.
+var _aura: GPUParticles3D
 var _bar_fill: MeshInstance3D
 var _bar_mat: StandardMaterial3D
 var _energy_fill: MeshInstance3D
@@ -117,7 +122,8 @@ func _ready() -> void:
 	else:
 		_build_placeholder()
 	if data.rarity >= Rarity.LEGENDARY and not is_enemy:
-		add_child(VFX.aura(Rarity.color_of(data.rarity), 0.6 * body_scale))
+		_aura = VFX.aura(Rarity.color_of(data.rarity), 0.6 * body_scale)
+		add_child(_aura)
 		var glow_light := OmniLight3D.new()
 		glow_light.light_color = Rarity.color_of(data.rarity)
 		glow_light.light_energy = 1.2
@@ -127,6 +133,8 @@ func _ready() -> void:
 	if not is_enemy:
 		_build_ready_ring()
 	_build_bar()
+	Game.settings_changed.connect(_apply_settings)
+	_apply_settings()
 	# Pop in.
 	scale = Vector3.ONE * 0.01
 	var t := create_tween()
@@ -172,6 +180,18 @@ func _process(delta: float) -> void:
 		if target:
 			_cooldown = attack_interval()
 			_attack(target)
+
+
+## Shows or hides the parts the player can turn off in Settings.
+func _apply_settings() -> void:
+	_bars.visible = Options.num("fighter_bars") >= 1
+	_name_label.visible = Options.num("fighter_bars") >= 2
+	if _status_labels:
+		_status_labels.visible = Options.on("status_labels")
+	for fx in [_aura, _buff_fx]:
+		if fx and is_instance_valid(fx):
+			fx.visible = Options.num("effects") > 0
+			fx.amount_ratio = 1.0 if Options.num("effects") == 2 else 0.4
 
 
 # --- Look -------------------------------------------------------------------------
@@ -234,6 +254,8 @@ func _build_bar() -> void:
 	_bar_pivot = Node3D.new()
 	_bar_pivot.position = Vector3(0, height + 0.15, 0)
 	add_child(_bar_pivot)
+	_bars = Node3D.new()
+	_bar_pivot.add_child(_bars)
 
 	var bg := MeshInstance3D.new()
 	var bg_quad := QuadMesh.new()
@@ -242,7 +264,7 @@ func _build_bar() -> void:
 	bg.position.y = 0.0 if is_enemy else -0.03
 	bg.material_override = VFX.flat(Color(0.03, 0.02, 0.06, 0.75), 1)
 	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bar_pivot.add_child(bg)
+	_bars.add_child(bg)
 
 	_bar_fill = MeshInstance3D.new()
 	var fill_quad := QuadMesh.new()
@@ -251,7 +273,7 @@ func _build_bar() -> void:
 	_bar_mat = VFX.flat(Color(1, 0.25, 0.3) if is_enemy else Color(0.3, 1.0, 0.45), 2)
 	_bar_fill.material_override = _bar_mat
 	_bar_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bar_pivot.add_child(_bar_fill)
+	_bars.add_child(_bar_fill)
 
 	if not is_enemy:
 		_energy_fill = MeshInstance3D.new()
@@ -261,7 +283,7 @@ func _build_bar() -> void:
 		_energy_fill.material_override = VFX.flat(Color(0.4, 0.8, 1.0), 2)
 		_energy_fill.position.y = -0.08
 		_energy_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_bar_pivot.add_child(_energy_fill)
+		_bars.add_child(_energy_fill)
 
 	var label := Label3D.new()
 	var star_text := "" if stars <= 1 else "  " + "*".repeat(stars)
@@ -275,6 +297,7 @@ func _build_bar() -> void:
 	label.outline_render_priority = 2
 	label.position = Vector3(0, 0.17, 0)
 	_bar_pivot.add_child(label)
+	_name_label = label
 	_update_bar()
 
 
@@ -529,7 +552,7 @@ func start_taunt() -> void:
 		print("TAUNT %s healed %d (%d%% -> %d%%) at %.2fs" % [data.id, int(hp - hp_before), int(100 * hp_before / max_hp), int(100 * hp / max_hp), Engine.get_process_frames() / 60.0])
 	var parent := get_parent()
 	VFX.shockwave(parent, Vector3(position.x, 0.05, position.z), data.accent_color, 6.0)
-	VFX.float_text(parent, position + Vector3(0, 2.6 * body_scale, 0), "TAUNT!", data.accent_color.lightened(0.4), 140)
+	VFX.effect_word(parent, position + Vector3(0, 2.6 * body_scale, 0), "TAUNT!", data.accent_color.lightened(0.4), 140)
 	if battle:
 		battle.on_hit(true, is_enemy)
 	Sfx.play("boss", -8.0, 1.6)
@@ -580,7 +603,7 @@ func apply_status(id: String, power: float, seconds: float, from: Fighter) -> vo
 		"damage": maxf(old["damage"], from.attack_power() * power / 100.0), "from": from.uid,
 	}
 	if old["left"] <= 0.0:
-		VFX.float_text(get_parent(), position + Vector3(randf_range(-0.4, 0.4), 2.5 * body_scale, 0), Status.NAMES[id], Status.COLORS[id], 56)
+		VFX.effect_word(get_parent(), position + Vector3(randf_range(-0.4, 0.4), 2.5 * body_scale, 0), Status.NAMES[id], Status.COLORS[id], 56)
 		_show_statuses()
 
 
@@ -614,6 +637,7 @@ func _show_statuses() -> void:
 		_status_labels.queue_free()
 	_status_labels = Node3D.new()
 	_status_labels.position.y = 0.42
+	_status_labels.visible = Options.on("status_labels")
 	_bar_pivot.add_child(_status_labels)
 	var row := 0
 	for id in statuses:
@@ -646,7 +670,7 @@ func _gear_passives(when: int, target) -> void:
 ## Called by Battle when a gear ability is tapped or fires on Auto.
 func use_gear_ability(g: GearData) -> void:
 	var parent := get_parent()
-	VFX.float_text(parent, position + Vector3(0, 2.8 * body_scale, 0), g.ability.display_name + "!", g.color.lightened(0.3), 110)
+	VFX.effect_word(parent, position + Vector3(0, 2.8 * body_scale, 0), g.ability.display_name + "!", g.color.lightened(0.3), 110)
 	VFX.shockwave(parent, Vector3(position.x, 0.05, position.z), g.color, 4.0)
 	_swing(true)
 	_gear_effect(g.ability, battle.first_enemy(self))
@@ -693,7 +717,7 @@ func _buff_team(strength: float) -> void:
 	if battle == null:
 		return
 	_log("BUFF x%.1f" % strength)
-	VFX.float_text(get_parent(), position + Vector3(0, 2.6 * body_scale, 0), "RALLY!", data.accent_color.lightened(0.4), 120)
+	VFX.effect_word(get_parent(), position + Vector3(0, 2.6 * body_scale, 0), "RALLY!", data.accent_color.lightened(0.4), 120)
 	VFX.shockwave(get_parent(), Vector3(position.x, 0.05, position.z), data.accent_color, 5.0)
 	for ally in battle.allies_of(self):
 		ally.receive_buff(data.buff_atk * strength, data.buff_speed * strength, data.buff_seconds * strength, data.accent_color)
@@ -707,6 +731,7 @@ func receive_buff(p_atk: float, p_speed: float, seconds: float, color: Color) ->
 	if _buff_fx == null:
 		_buff_fx = VFX.aura(color, 0.7 * body_scale)
 		add_child(_buff_fx)
+		_apply_settings()
 
 
 func _clear_buff() -> void:
@@ -722,7 +747,7 @@ func _shield_team(strength: float) -> void:
 	if battle == null:
 		return
 	_log("SHIELD x%.1f" % strength)
-	VFX.float_text(get_parent(), position + Vector3(0, 2.6 * body_scale, 0), "SHIELDS UP!", data.accent_color.lightened(0.4), 110)
+	VFX.effect_word(get_parent(), position + Vector3(0, 2.6 * body_scale, 0), "SHIELDS UP!", data.accent_color.lightened(0.4), 110)
 	for ally in battle.allies_of(self):
 		ally.receive_shield(ally.max_hp * data.shield_pct * strength, data.accent_color, uid)
 	Sfx.play("ui_open", -2.0, 0.7)
@@ -765,7 +790,7 @@ func _revive_allies(count: int) -> int:
 		n += 1
 		battle.stats.add(uid, "healed", f.hp)
 		VFX.beam(get_parent(), f.position, data.accent_color)
-		VFX.float_text(get_parent(), f.position + Vector3(0, 2.4 * f.body_scale, 0), "REVIVED!", data.accent_color.lightened(0.4), 120)
+		VFX.effect_word(get_parent(), f.position + Vector3(0, 2.4 * f.body_scale, 0), "REVIVED!", data.accent_color.lightened(0.4), 120)
 	if n > 0:
 		_log("REVIVED %d" % n)
 		if count == 1:
@@ -811,7 +836,7 @@ func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge 
 		_count_damage(absorbed, from_uid)
 		if battle:
 			battle.stats.add(_shield_from, "shielded", absorbed)
-		VFX.float_text(get_parent(), position + Vector3(randf_range(-0.3, 0.3), 1.7 * body_scale, 0), str(int(round(absorbed))), Color(0.6, 0.85, 1.0), 64)
+		VFX.support_number(get_parent(), position + Vector3(randf_range(-0.3, 0.3), 1.7 * body_scale, 0), VFX.number(absorbed), Color(0.6, 0.85, 1.0), 64)
 		if shield_hp <= 0.5:
 			_break_shield()
 		if amount <= 0.0:
@@ -826,14 +851,7 @@ func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge 
 		play_anim("hit")
 	var parent := get_parent()
 	VFX.hit_burst(parent, position + Vector3(0, 1.0 * body_scale, 0), color, big)
-	var num_pos := position + Vector3(randf_range(-0.3, 0.3), 2.0 * body_scale, 0)
-	if huge:
-		# Mid-body height so it stays on screen even on giant bosses.
-		VFX.float_text(parent, position + Vector3(randf_range(-0.2, 0.2), 1.3 + 0.4 * body_scale, 0.6), "%s!!" % UIKit.fmt(int(round(amount))), Color(1.0, 0.3, 0.2), 230)
-	elif is_crit:
-		VFX.float_text(parent, num_pos, "%d!" % int(round(amount)), Color(1.0, 0.45, 0.2), 130)
-	else:
-		VFX.damage_number(parent, num_pos, amount, big)
+	_show_damage(amount, big, is_crit, huge)
 	# Knockback wiggle on the body.
 	if _body:
 		var push := 0.18 if is_enemy else -0.18
@@ -842,6 +860,23 @@ func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge 
 		kt.tween_property(_body, "position:x", 0.0, 0.12)
 	if hp <= 0.0:
 		_die()
+
+
+## The number over a fighter that was hit. Settings: Off, Big hits or All.
+func _show_damage(amount: float, big: bool, is_crit: bool, huge: bool) -> void:
+	var wanted := Options.num("damage_numbers")
+	if wanted == 0 or (wanted == 1 and not (big or is_crit or huge)):
+		return
+	var parent := get_parent()
+	var num_pos := position + Vector3(randf_range(-0.3, 0.3), 2.0 * body_scale, 0)
+	if huge:
+		# Mid-body height so it stays on screen even on giant bosses.
+		var text := VFX.number(amount) if Options.on("short_numbers") else UIKit.fmt(roundi(amount))
+		VFX.float_text(parent, position + Vector3(randf_range(-0.2, 0.2), 1.3 + 0.4 * body_scale, 0.6), text + "!!", Color(1.0, 0.3, 0.2), 230)
+	elif is_crit:
+		VFX.float_text(parent, num_pos, VFX.number(amount) + "!", Color(1.0, 0.45, 0.2), 130)
+	else:
+		VFX.damage_number(parent, num_pos, amount, big)
 
 
 func _count_damage(amount: float, from_uid: int) -> void:
@@ -861,7 +896,7 @@ func heal(amount: float, from_uid: int) -> void:
 	if battle:
 		battle.stats.add(from_uid, "healed", healed)
 	if healed >= 1.0:
-		VFX.float_text(get_parent(), position + Vector3(randf_range(-0.3, 0.3), 2.0 * body_scale, 0), "+%d" % int(healed), Color(0.45, 1.0, 0.55), 70)
+		VFX.support_number(get_parent(), position + Vector3(randf_range(-0.3, 0.3), 2.0 * body_scale, 0), "+" + VFX.number(floorf(healed)), Color(0.45, 1.0, 0.55), 70)
 		VFX.hit_burst(get_parent(), position + Vector3(0, 1.0, 0), Color(0.45, 1.0, 0.55), false)
 
 
@@ -871,6 +906,8 @@ func heal_full() -> void:
 
 
 func _flash() -> void:
+	if not Options.on("flashes"):
+		return
 	if _flash_tween:
 		_flash_tween.kill()
 	_flash_tween = create_tween()

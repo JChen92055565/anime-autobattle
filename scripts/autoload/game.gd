@@ -98,7 +98,7 @@ var fragments: Dictionary = {}
 ## Owned gear: {"uid": int, "id": String, "rarity": int, "plus": upgrades (missing = 0)}
 var inventory: Array = []
 ## auto_sell: rarities that get sold the moment you pull them (never new fighters, never Secrets).
-var settings: Dictionary = {"auto_ult": false, "quality": 2, "volume": 0.8, "fullscreen": false, "speed": 1, "show_stats": true, "auto_sell": []}
+var settings: Dictionary = _default_settings()
 var mythic_tokens: int = 0
 var secret_tokens: int = 0
 ## Material for gear upgrades.
@@ -998,6 +998,13 @@ func unlock_text(f: FighterData) -> String:
 
 # --- Settings ---------------------------------------------------------------------------
 
+## Everything in the Settings menu (see Options), plus battle speed and auto-sell.
+func _default_settings() -> Dictionary:
+	var out := Options.defaults()
+	out.merge({"speed": 1, "auto_sell": []})
+	return out
+
+
 func set_setting(key: String, value) -> void:
 	settings[key] = value
 	settings_changed.emit()
@@ -1049,6 +1056,7 @@ func load_game() -> void:
 	var saved_settings = parsed.get("settings", {})
 	if typeof(saved_settings) == TYPE_DICTIONARY:
 		settings.merge(saved_settings, true)
+		Options.repair(settings)
 	pity = {}
 	var saved_pity = parsed.get("pity", {})
 	if typeof(saved_pity) == TYPE_DICTIONARY:

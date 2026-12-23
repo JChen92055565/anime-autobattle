@@ -31,6 +31,7 @@ func _ready() -> void:
 	_set_arena(arena_model)
 	music = AudioStreamPlayer.new()
 	music.volume_db = -8.0
+	music.bus = "Music"
 	add_child(music)
 
 	battle = Battle.new()
@@ -52,7 +53,7 @@ func _ready() -> void:
 
 ## Dev helper: `godot --path . -- --test --shot=C:/out.png [--shot-delay=4] [--summon]`
 ## saves a screenshot and quits. Other flags: --fill-team, --team=id,id,.., --open-team, --wave=N,
-## --ult (fires an ultimate just before the shot), --shot-on-heavy / --shot-on-taunt (shoots right after one), --panel=summon|index|settings.
+## --set=key:value,.. (settings), --ult (fires an ultimate just before the shot), --shot-on-heavy / --shot-on-taunt (shoots right after one), --panel=summon|index|settings.
 func _handle_dev_args() -> void:
 	var shot := ""
 	var delay := 4.0
@@ -87,6 +88,10 @@ func _handle_dev_args() -> void:
 			Modes.check_boss_day()
 			var modes := {"tower": Battle.Mode.TOWER, "daily": Battle.Mode.DAILY_BOSS, "rush": Battle.Mode.BOSS_RUSH}
 			battle.start_mode.call_deferred(modes.get(a.trim_prefix("--mode="), Battle.Mode.WAVES))
+		elif a.begins_with("--set="):
+			# --set=damage_numbers:0,effects:1 : change settings (keys are in options.gd).
+			for pair in a.trim_prefix("--set=").split(","):
+				Game.set_setting(pair.get_slice(":", 0), float(pair.get_slice(":", 1)))
 		elif a == "--fill-team":
 			Game.add_gold(300)
 			Game.summon(Content.banners[0], 3)
@@ -125,11 +130,26 @@ func _handle_dev_args() -> void:
 var paused := false
 ## True during the ultimate slow-mo.
 var _slowmo := false
+## False while the player is in another window.
+var _focused := true
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_focused = what == NOTIFICATION_APPLICATION_FOCUS_IN
+		if is_node_ready():
+			_apply_performance()
+			_apply_sound()
+
+
+## Paused by the button, or by one of the pause settings.
+func _should_pause() -> bool:
+	return paused or (Options.on("pause_in_menus") and hud.menu_open()) or (Options.on("pause_unfocused") and not _focused)
 
 
 func _process(delta: float) -> void:
 	# Battle speed: stopped while paused, slow-mo during ultimates, normal speed while a summon plays, else the chosen speed.
-	if paused and not hud.summon_screen.visible:
+	if _should_pause() and not hud.summon_screen.visible:
 		Engine.time_scale = 0.0
 		return
 	if _slowmo:
@@ -142,6 +162,8 @@ func _process(delta: float) -> void:
 	# Slow idle drift so the scene never looks frozen; pull in toward a fighter during ultimates.
 	var drift := Vector3(sin(_time * 0.15) * 0.4, sin(_time * 0.21) * 0.1, 0)
 	var close_pos := _focus + Vector3(0.0, 1.4, 4.6)
+	if not Options.on("camera_sway"):
+		drift = Vector3.ZERO
 	camera.position = (_cam_base + drift).lerp(close_pos, _focus_amount * 0.75)
 	camera.look_at(_cam_target.lerp(_focus, _focus_amount), Vector3.UP)
 	if _shake > 0.0:
@@ -169,7 +191,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount)
+	_shake = maxf(_shake, amount * [0.0, 0.4, 1.0][Options.num("screen_shake")])
 
 
 func _on_hit_landed(big: bool, by_enemy: bool) -> void:
@@ -189,7 +211,7 @@ func _on_ability_used(f: Fighter) -> void:
 func _on_ultimate(f: Fighter) -> void:
 	hud.show_ultimate(f)
 	Sfx.play("ult_charge")
-	if _cinematic_busy:
+	if _cinematic_busy or not Options.on("ult_camera"):
 		return
 	_cinematic_busy = true
 	_focus = f.position + Vector3(0, 1.2, 0)
@@ -248,23 +270,51 @@ func _set_arena(scene: PackedScene) -> void:
 
 # --- Settings ---------------------------------------------------------------------
 
-## quality: 0 Low, 1 Medium, 2 High, 3 Ultra
 func _apply_settings() -> void:
-	var q := clampi(int(Game.settings.get("quality", 2)), 0, 3)
-	env.glow_enabled = q >= 1
+	_apply_graphics()
+	_apply_performance()
+	_apply_sound()
+
+
+## quality: 0 Low, 1 Medium, 2 High, 3 Ultra
+func _apply_graphics() -> void:
+	var q := Options.num("quality")
+	env.glow_enabled = q >= 1 and Options.on("bloom")
 	env.ssao_enabled = q >= 2
 	env.ssil_enabled = q >= 3
-	env.volumetric_fog_enabled = q >= 2
-	sun.shadow_enabled = q >= 1
+	env.volumetric_fog_enabled = q >= 2 and Options.on("fog")
+	sun.shadow_enabled = q >= 1 and Options.on("shadows")
 	var vp := get_viewport()
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
-	vp.scaling_3d_scale = 0.75 if q == 0 else 1.0
-	var vol := clampf(float(Game.settings.get("volume", 0.8)), 0.0, 1.0)
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol, 0.0001)))
-	var want_full: bool = Game.settings.get("fullscreen", false)
+	var sharpness: float = [0.5, 0.75, 1.0][Options.num("render_scale")]
+	vp.scaling_3d_scale = minf(sharpness, 0.75) if q == 0 else sharpness
+
+
+## Window mode, VSync and frame rate.
+func _apply_performance() -> void:
+	var limit: int = [30, 60, 120, 0][Options.num("fps_limit")]  # 0 = no limit
+	if Options.on("save_power") and not _focused:
+		limit = 30
+	Engine.max_fps = limit
+	if DisplayServer.get_name() == "headless":
+		return
+	var vsync := DisplayServer.VSYNC_ENABLED if Options.on("vsync") else DisplayServer.VSYNC_DISABLED
+	if DisplayServer.window_get_vsync_mode() != vsync:
+		DisplayServer.window_set_vsync_mode(vsync)
 	var is_full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	if want_full != is_full and DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if want_full else DisplayServer.WINDOW_MODE_WINDOWED)
+	if Options.on("fullscreen") != is_full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if Options.on("fullscreen") else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func _apply_sound() -> void:
+	_set_volume("Master", Options.amount("volume"))
+	_set_volume("Sfx", Options.amount("sfx_volume"))
+	_set_volume("Music", Options.amount("music_volume"))
+	AudioServer.set_bus_mute(0, Options.on("mute_unfocused") and not _focused)
+
+
+func _set_volume(bus_name: String, volume: float) -> void:
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus_name), linear_to_db(maxf(volume, 0.0001)))
 
 
 # --- Scene setup ------------------------------------------------------------------

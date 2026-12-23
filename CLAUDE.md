@@ -25,6 +25,7 @@ Collaborators: JChen92055565 (owner, technical) and Zinus1234 (art, learning). R
 - `scripts/autoload/rewards.gd` (`Rewards`): lifetime counters (`Rewards.count("name")`), achievements, daily rewards, daily quests, codes. Saved by `Game` under `"rewards"`. Loads before `Game`, so its data arrives through `load_save()`.
 - `scripts/autoload/modes.gd` (`Modes`): challenge tower, daily boss, Boss Rush, expeditions, pets, rare gear guarantee counter. Saved by `Game` under `"modes"`. The fights run in `Battle` (`start_mode()`).
 - `scripts/autoload/sfx.gd` (`Sfx`): `Sfx.play("name")` plays `art/audio/sfx/name.wav|ogg`, silent if missing.
+- `scripts/data/options.gd` (`Options`): list of every player setting; `SettingsPanel` builds itself from it. Read with `Options.on("key")` / `Options.num("key")`. Fight pop-ups must go through `VFX.effect_word()`, `support_number()` or `damage_number()` so players can turn them off.
 - `scripts/battle/battle.gd` (`Battle`): spawns team + world enemies, targeting, ultimates (`trigger_ultimate`), boss every 10, wipe drops a wave.
 - `scripts/battle/battle_stats.gd` (`BattleStats`, at `battle.stats`): per-uid dealt / taken / healed / shielded. New damage or healing must pass the source's `uid` to `take_damage()` / `heal()` so it is counted.
 - `scripts/battle/fighter.gd` (`Fighter`): placeholder body or `model_scene`, roles, crits, energy, ultimate, heal, HP/energy bars.
