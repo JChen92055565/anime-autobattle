@@ -1,6 +1,23 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/gear_data.gd" id="1_ohrda"]
+[ext_resource type="Script" path="res://scripts/data/gear_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="passive"]
+script = ExtResource("2_effect")
+display_name = "First Strike"
+target = 2
+status = "might"
+power = 15.0
+seconds = 8.0
+
+[sub_resource type="Resource" id="ability"]
+script = ExtResource("2_effect")
+display_name = "Expose"
+target = 1
+status = "break"
+power = 25.0
+seconds = 6.0
 
 [resource]
 script = ExtResource("1_ohrda")
@@ -11,3 +28,6 @@ atk = 3.0
 hp = 8.0
 speed = 5.0
 color = Color(0.35, 0.25, 0.5, 1)
+passive = SubResource("passive")
+passive_when = 1
+ability = SubResource("ability")

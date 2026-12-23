@@ -41,6 +41,12 @@ var buff_atk := 0.0
 var buff_speed := 0.0
 var _buff_fx: GPUParticles3D
 var _revives_left := 0
+## Status effects right now: Status id -> {"left": seconds, "power": percent, "damage": per second, "from": uid}
+var statuses: Dictionary = {}
+var _status_tick := 1.0
+var _status_labels: Node3D
+## Gear worn by a team member (inventory items). Empty for enemies.
+var gear_items: Array = []
 ## The Battle node. Untyped to avoid a circular class reference.
 var battle
 var home_position := Vector3.ZERO
@@ -82,7 +88,7 @@ func setup(p_data: FighterData, p_level: int, p_enemy: bool, p_hp: float, p_atk:
 
 
 func attack_interval() -> float:
-	return data.attack_interval / maxf(1.0 + speed + buff_speed, 0.2)
+	return data.attack_interval / maxf(1.0 + speed + buff_speed + status_power("haste"), 0.2)
 
 
 func _ready() -> void:
@@ -152,7 +158,10 @@ func _process(delta: float) -> void:
 		return
 	if _body and not _ulting:
 		_body.position.y = sin(_time * 3.0 + _phase) * 0.04
-	if _busy or battle == null or not battle.is_fighting():
+	if battle == null or not battle.is_fighting():
+		return
+	_update_statuses(delta)
+	if not alive or _busy or statuses.has("stun"):
 		return
 	if not is_enemy and ult_ready() and Game.settings.get("auto_ult", false):
 		battle.trigger_ultimate(self)
@@ -332,7 +341,7 @@ func _ultimate_strike() -> void:
 	if battle == null:
 		return
 	var parent := get_parent()
-	var amount := atk * (1.0 + buff_atk) * data.ultimate_mult
+	var amount := attack_power() * data.ultimate_mult
 	if data.role == 2:
 		for ally in battle.allies_of(self):
 			VFX.beam(parent, ally.position, data.accent_color)
@@ -366,7 +375,7 @@ func _attack(target: Fighter) -> void:
 		_heal_cast(target, is_ability)
 		return
 	var is_crit := randf() < crit
-	var dmg := atk * (1.0 + buff_atk) * (data.ability_mult if is_ability else 1.0) * randf_range(0.9, 1.1) * (2.0 if is_crit else 1.0)
+	var dmg := attack_power() * (data.ability_mult if is_ability else 1.0) * randf_range(0.9, 1.1) * (2.0 if is_crit else 1.0)
 	if data.role == 0:
 		_melee(target, dmg, is_ability, is_crit)
 	else:
@@ -451,6 +460,7 @@ func _land_hit(target, dmg: float, is_ability: bool, is_crit := false) -> void:
 		_ability_payload(target, dmg, is_crit)
 	else:
 		_deal(target, dmg, false, is_crit)
+	_gear_passives(0, target)
 	if battle:
 		battle.on_hit(is_ability, is_enemy)
 	Sfx.play("crit" if is_crit else "hit", -4.0 if not is_ability else 0.0)
@@ -546,6 +556,124 @@ func _end_taunt_fx() -> void:
 	_taunt_fx = null
 
 
+# --- Status effects -------------------------------------------------------------------
+
+## Attack with buffs counted in.
+func attack_power() -> float:
+	return atk * (1.0 + buff_atk + status_power("might"))
+
+
+## Strength of a status as a fraction (0.2 = 20%), 0 if the fighter doesn't have it.
+func status_power(id: String) -> float:
+	return float(statuses[id]["power"]) / 100.0 if statuses.has(id) else 0.0
+
+
+## Starts a status, or refreshes it. The stronger and longer one wins.
+func apply_status(id: String, power: float, seconds: float, from: Fighter) -> void:
+	if not alive:
+		return
+	if id == "stun" and is_enemy and battle and battle.is_boss_wave():
+		seconds *= Status.BOSS_STUN_SHARE
+	var old: Dictionary = statuses.get(id, {"left": 0.0, "power": 0.0, "damage": 0.0})
+	statuses[id] = {
+		"left": maxf(old["left"], seconds), "power": maxf(old["power"], power),
+		"damage": maxf(old["damage"], from.attack_power() * power / 100.0), "from": from.uid,
+	}
+	if old["left"] <= 0.0:
+		VFX.float_text(get_parent(), position + Vector3(randf_range(-0.4, 0.4), 2.5 * body_scale, 0), Status.NAMES[id], Status.COLORS[id], 56)
+		_show_statuses()
+
+
+func _update_statuses(delta: float) -> void:
+	if statuses.is_empty():
+		return
+	_status_tick -= delta
+	if _status_tick <= 0.0:
+		_status_tick += 1.0
+		_burn_and_regen()
+	var changed := false
+	for id in statuses.keys():
+		statuses[id]["left"] -= delta
+		if statuses[id]["left"] <= 0.0:
+			statuses.erase(id)
+			changed = true
+	if changed:
+		_show_statuses()
+
+
+func _burn_and_regen() -> void:
+	if statuses.has("regen"):
+		heal(max_hp * status_power("regen"), statuses["regen"]["from"])
+	if statuses.has("burn"):
+		take_damage(statuses["burn"]["damage"], false, Status.COLORS["burn"], false, false, statuses["burn"]["from"])
+
+
+## Coloured words above the name.
+func _show_statuses() -> void:
+	if _status_labels:
+		_status_labels.queue_free()
+	_status_labels = Node3D.new()
+	_status_labels.position.y = 0.42
+	_bar_pivot.add_child(_status_labels)
+	var row := 0
+	for id in statuses:
+		var l := Label3D.new()
+		l.text = Status.NAMES[id]
+		l.font_size = 34
+		l.outline_size = 10
+		l.pixel_size = 0.004
+		l.modulate = Status.COLORS[id]
+		l.no_depth_test = true
+		l.render_priority = 3
+		l.outline_render_priority = 2
+		l.position.y = 0.16 * row
+		_status_labels.add_child(l)
+		row += 1
+
+
+# --- Gear passives and abilities --------------------------------------------------------
+
+## when: 0 = hit an enemy, 1 = a wave started.
+func _gear_passives(when: int, target) -> void:
+	for it in gear_items:
+		var g: GearData = Content.gear[it["id"]]
+		if g.passive == null or g.passive_when != when or int(it["rarity"]) < GearData.PASSIVE_RARITY:
+			continue
+		if randf() * 100.0 < g.passive_chance:
+			_gear_effect(g.passive, target)
+
+
+## Called by Battle when a gear ability is tapped or fires on Auto.
+func use_gear_ability(g: GearData) -> void:
+	var parent := get_parent()
+	VFX.float_text(parent, position + Vector3(0, 2.8 * body_scale, 0), g.ability.display_name + "!", g.color.lightened(0.3), 110)
+	VFX.shockwave(parent, Vector3(position.x, 0.05, position.z), g.color, 4.0)
+	_swing(true)
+	_gear_effect(g.ability, battle.first_enemy(self))
+	battle.on_hit(true, is_enemy)
+	Sfx.play("ult_impact" if g.ability.damage > 0.0 else "level_up", -6.0, 1.2)
+
+
+func _gear_effect(e: GearEffect, enemy) -> void:
+	var targets: Array = []
+	match e.target:
+		0: targets = [enemy]
+		1: targets = battle.enemies_of(self)
+		2: targets = [self]
+		3: targets = battle.allies_of(self)
+	for t in targets:
+		if t == null or not is_instance_valid(t) or not t.alive:
+			continue
+		if e.damage > 0.0:
+			t.take_damage(attack_power() * e.damage / 100.0, true, data.accent_color, false, false, uid)
+		if e.heal > 0.0:
+			t.heal(t.max_hp * e.heal / 100.0, uid)
+		if e.shield > 0.0:
+			t.receive_shield(t.max_hp * e.shield / 100.0, data.accent_color, uid)
+		if e.status != "none":
+			t.apply_status(e.status, e.power, e.seconds, self)
+
+
 # --- Support --------------------------------------------------------------------------
 
 ## Called by Battle when a wave starts.
@@ -553,6 +681,7 @@ func on_wave_start() -> void:
 	_revives_left = data.revives_per_wave
 	if data.ability_style == 7 and data.role != 2:
 		_shield_team(1.0)
+	_gear_passives(1, null)
 
 
 func _log(msg: String) -> void:
@@ -674,7 +803,7 @@ func _deal(target, dmg: float, big: bool, is_crit: bool, huge := false) -> void:
 func take_damage(amount: float, big: bool, color: Color, is_crit := false, huge := false, from_uid := -1) -> void:
 	if not alive:
 		return
-	amount *= 1.0 - clampf(data.armor, 0.0, 0.9)
+	amount *= (1.0 - clampf(data.armor, 0.0, 0.9)) * (1.0 + status_power("break")) * (1.0 - minf(status_power("guard"), 0.8))
 	if shield_hp > 0.0:
 		var absorbed := minf(shield_hp, amount)
 		shield_hp -= absorbed

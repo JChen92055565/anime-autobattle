@@ -5,6 +5,8 @@ extends Button
 var _kind := ""
 var _tint := Color.WHITE
 var _icon: Texture2D
+var _centered := false
+var _wait_label: Label
 
 const KINDS := ["weapon", "armor", "charm"]
 
@@ -34,7 +36,7 @@ static func preview(g: GearData, rarity: int, tile_size: Vector2, selected: bool
 	return t
 
 
-func _show_gear(g: GearData, rarity: int, selected: bool) -> void:
+func _show_gear(g: GearData, rarity: int, selected: bool, with_name := true) -> void:
 	var color := Rarity.color_of(rarity)
 	UIKit.style_button(self, color, 16)
 	for state in ["normal", "hover", "pressed"]:
@@ -45,7 +47,33 @@ func _show_gear(g: GearData, rarity: int, selected: bool) -> void:
 	_kind = KINDS[g.slot]
 	_tint = g.color
 	_icon = g.icon
-	_text(g.display_name, Control.PRESET_BOTTOM_WIDE)
+	_centered = not with_name
+	if with_name:
+		_text(g.display_name, Control.PRESET_BOTTOM_WIDE)
+
+
+## The small square above a team card that fires a gear ability.
+static func ability_button(it: Dictionary) -> GearTile:
+	var t := GearTile.new()
+	t.custom_minimum_size = Vector2(60, 60)
+	t._show_gear(Content.gear[it["id"]], int(it["rarity"]), false, false)
+	var g: GearData = Content.gear[it["id"]]
+	t.tooltip_text = "%s\n%s" % [g.ability.display_name, g.ability.describe()]
+	t._wait_label = UIKit.label("", 24, Color.WHITE, 8)
+	t._wait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t._wait_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t._wait_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.add_child(t._wait_label)
+	t._wait_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return t
+
+
+## Dark with the seconds left, or bright with "TAP" when ready.
+func show_wait(seconds: float, alive: bool) -> void:
+	var is_ready := seconds <= 0.0 and alive
+	self_modulate = Color.WHITE if is_ready else Color(0.35, 0.35, 0.4)
+	_wait_label.text = "TAP" if is_ready else str(ceili(seconds))
+	_wait_label.add_theme_color_override("font_color", UIKit.GOLD if is_ready else Color.WHITE)
 
 
 ## Small picture in the top left: who wears it.
@@ -68,8 +96,8 @@ func _text(value: String, where: Control.LayoutPreset, font_size := 14) -> void:
 
 
 func _draw() -> void:
-	var c := Vector2(size.x * 0.5, size.y * 0.5 - 8.0)
-	var r := size.y * 0.27
+	var c := Vector2(size.x * 0.5, size.y * 0.5 - (0.0 if _centered else 8.0))
+	var r := size.y * (0.36 if _centered else 0.27)
 	if _icon:
 		draw_texture_rect(_icon, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false)
 	else:

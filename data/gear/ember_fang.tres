@@ -1,6 +1,23 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/gear_data.gd" id="1_6v4p5"]
+[ext_resource type="Script" path="res://scripts/data/gear_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="passive"]
+script = ExtResource("2_effect")
+display_name = "Searing Edge"
+status = "burn"
+power = 20.0
+seconds = 4.0
+
+[sub_resource type="Resource" id="ability"]
+script = ExtResource("2_effect")
+display_name = "Firestorm"
+target = 1
+damage = 250.0
+status = "burn"
+power = 30.0
+seconds = 5.0
 
 [resource]
 script = ExtResource("1_6v4p5")
@@ -9,3 +26,6 @@ display_name = "Ember Fang"
 atk = 10.0
 crit = 5.0
 color = Color(1, 0.5, 0.2, 1)
+passive = SubResource("passive")
+passive_chance = 20.0
+ability = SubResource("ability")

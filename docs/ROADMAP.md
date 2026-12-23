@@ -34,10 +34,12 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - Daily boss score: most damage in 60 seconds, five goals a day, unlimited tries, personal record. Opens at wave 10
 - Guaranteed rare drop: bosses have an extra 0.5% chance of Mythic gear, guaranteed after 200 boss wins without one
 - Boss Rush: opens at wave 60. 8 bosses in a row with little healing, and slow fights make bosses angrier. Clearing it unlocks a harder rank. Pays Forge Cores (placeholder name)
-- Gear upgrades: Forge Cores raise Legendary and better gear up to +10 (+10% of its stats each)
+- Gear upgrades for Legendary and better, +10% stats each: Forge Cores up to +5, then a spare copy per level up to +10
 - New main screen: wave, pause, speed and auto top middle; gold, gems and settings top right; menus on the left; Summon bottom right. Icons are placeholders drawn in code
 - Heroes menu: portraits taken from the 3D chibis, drag and drop, 4 saved teams that remember their heroes and gear
 - Bag, and gear crafting: each world's waves give its fragments, and those craft gear. Later worlds make better gear
+- Gear passives (Epic and up) and abilities (Mythic). Tap the square above a hero in Manual, or let Auto use them. All 9 pieces have placeholder effects and names
+- Status effects: Burn, Stun, Armor Break, Regen, Guard, Might, Haste. Enemies don't use them yet
 - Expeditions: 3 slots, trips of 2, 6 or 12 hours for fighters who aren't on the team
 - Pets: a separate system from Boss Rush. 7 placeholder pets, eggs, levels 1 to 5, a bonus for the whole team
 - Codes: typed in Settings, once per save. Placeholders: `WELCOME`, `FIRSTSUMMONS`
@@ -54,7 +56,7 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - [ ] Character portraits on cards and in the Index
 - [ ] Music per world
 - [ ] Better enemy variety (shapes, sizes, attack styles)
-- [ ] Damage types and elemental effects (burn, freeze, shock)
+- [ ] Damage types, and status effects for fighters and enemies (gear has them already)
 
 ## Next: modes (picked by the creative director, 2026-12-22)
 - [ ] World boss: one boss for all players, with health based on player data. Needs online play first. To collect: how many players are active, and how much damage they do in a try (the daily boss already measures this per player)
@@ -70,7 +72,6 @@ What exists, and a menu of next steps. The creative director picks the order; Cl
 - [ ] Unlock-only fighters (Kuroha, Gravemaw, Vael) can now be crafted with Secret Tokens, but those need a maxed summonable Secret first: maybe boss-dropped shards too
 - [ ] Levels scale linearly while costs and enemies scale exponentially: consider % growth, milestones or prestige
 - [ ] Gear reforging (a placeholder tab exists): gear gets a grade like C, B, A, S inside a stat range. Ores, farmed from fights, reroll it, and you keep the old or the new roll
-- [ ] Gear passives and abilities, with status effects (burn, regen, armor break, stun). Tap a hero's gear ability in manual, or let auto use it
 - [ ] Gear sets with set bonuses
 - [ ] Story mode (handcrafted stages with goals) next to infinite waves
 - [ ] Boss mechanics (shields, enrage timers, "dodge" prompts)

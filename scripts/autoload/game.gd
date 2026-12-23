@@ -62,6 +62,9 @@ const CRAFT_COST := [15, 50, 150, 500, 1500]
 ## Gear upgrades, paid with Forge Cores from Boss Rush. Only for this rarity and up.
 const UPGRADE_MIN_RARITY := Rarity.LEGENDARY
 const UPGRADE_MAX := 10
+## Forge Cores pay up to this level. Each level past it uses up a spare copy:
+## the same piece at the same rarity.
+const UPGRADE_CORES_MAX := 5
 ## Each upgrade adds this share of the item's own stats (0.1 = +10%).
 const UPGRADE_BONUS := 0.1
 ## Cores for the next upgrade: the level it reaches, times this (Rare..Secret).
@@ -793,6 +796,15 @@ func equipped_by(item_uid: int) -> int:
 	return -1
 
 
+## The items a fighter wears.
+func worn_items(e: Dictionary) -> Array:
+	return e["gear"].map(func(uid): return item(uid)).filter(func(it): return not it.is_empty())
+
+
+func has_ability(it: Dictionary) -> bool:
+	return Content.gear[it["id"]].ability != null and int(it["rarity"]) >= GearData.ABILITY_RARITY
+
+
 func equip(entry_uid: int, item_uid: int) -> void:
 	var e := entry(entry_uid)
 	var it := item(item_uid)
@@ -849,11 +861,31 @@ func upgrade_cost(it: Dictionary) -> int:
 	return (plus_of(it) + 1) * int(UPGRADE_COST[int(it["rarity"])])
 
 
+func upgrade_needs_copy(it: Dictionary) -> bool:
+	return plus_of(it) >= UPGRADE_CORES_MAX
+
+
+## Copies that an upgrade may use up: never upgraded, worn, or part of a saved team.
+func spare_gear_copies(it: Dictionary) -> Array:
+	return inventory.filter(func(o): return o["uid"] != it["uid"] and o["id"] == it["id"] \
+		and int(o["rarity"]) == int(it["rarity"]) and plus_of(o) == 0 \
+		and equipped_by(o["uid"]) == -1 and teams_using_item(o["uid"]).is_empty())
+
+
+func can_pay_upgrade(it: Dictionary) -> bool:
+	if upgrade_needs_copy(it):
+		return not spare_gear_copies(it).is_empty()
+	return forge_cores >= upgrade_cost(it)
+
+
 func upgrade_gear(item_uid: int) -> bool:
 	var it := item(item_uid)
-	if it.is_empty() or not can_be_upgraded(it) or forge_cores < upgrade_cost(it):
+	if it.is_empty() or not can_be_upgraded(it) or not can_pay_upgrade(it):
 		return false
-	add_forge_cores(-upgrade_cost(it))
+	if upgrade_needs_copy(it):
+		inventory.erase(spare_gear_copies(it)[0])
+	else:
+		add_forge_cores(-upgrade_cost(it))
 	it["plus"] = plus_of(it) + 1
 	_gear_changed(equipped_by(item_uid))
 	return true

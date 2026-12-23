@@ -65,3 +65,5 @@ Write down big decisions here with a date so both of you (and both Claudes) stay
 - 2026-12-22: Boss Rush is very challenging but rewarding: a late-game mode that provides endgame upgrades for gear.
 - 2026-12-23: Main screen: wave, speed and pause top middle, currency top right, menus on the left. Heroes menu with big portraits, drag and drop, and 4 teams that each keep their own gear.
 - 2026-12-23: Gear rarities go up to Mythic for now. Gear can be crafted from world drops, as a pity for bad luck. Reforging with ores is planned.
+- 2026-12-23: Gear has passives and abilities on top of stats. Heroes use them as extra abilities: tapped in Manual, automatic in Auto. Status effects such as burn, regen, armor break and stun.
+- 2026-12-23: Gear upgrades use Forge Cores up to +5 for now. Every level past that needs duplicates.

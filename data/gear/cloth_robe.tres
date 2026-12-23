@@ -1,6 +1,23 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/gear_data.gd" id="1_i1fx2"]
+[ext_resource type="Script" path="res://scripts/data/gear_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="passive"]
+script = ExtResource("2_effect")
+display_name = "Soft Weave"
+target = 2
+status = "regen"
+power = 2.0
+seconds = 8.0
+
+[sub_resource type="Resource" id="ability"]
+script = ExtResource("2_effect")
+display_name = "Mending Light"
+target = 3
+status = "regen"
+power = 4.0
+seconds = 5.0
 
 [resource]
 script = ExtResource("1_i1fx2")
@@ -9,3 +26,6 @@ display_name = "Cloth Robe"
 slot = 1
 hp = 8.0
 color = Color(0.85, 0.8, 0.7, 1)
+passive = SubResource("passive")
+passive_when = 1
+ability = SubResource("ability")

@@ -13,6 +13,7 @@ var _item := -1          # selected item uid
 var _world: WorldData    # craft: chosen world
 var _rarity := 0         # craft: chosen rarity
 var _gear_id := ""       # craft: chosen piece
+var _status := ""        # status effect being explained
 var _made := ""          # craft: last result
 
 var _tabs: HBoxContainer
@@ -28,7 +29,7 @@ func _ready() -> void:
 	var cols := _row(self)
 	cols.add_theme_constant_override("separation", 20)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(948, 600)
+	scroll.custom_minimum_size = Vector2(948, 640)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	cols.add_child(scroll)
 	_grid = GridContainer.new()
@@ -39,7 +40,11 @@ func _ready() -> void:
 	_side = VBoxContainer.new()
 	_side.custom_minimum_size = Vector2(430, 0)
 	_side.add_theme_constant_override("separation", 10)
-	cols.add_child(_side)
+	var side_scroll := ScrollContainer.new()
+	side_scroll.custom_minimum_size = Vector2(446, 640)
+	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side_scroll.add_child(_side)
+	cols.add_child(side_scroll)
 
 
 func _row(parent: Control) -> HBoxContainer:
@@ -153,6 +158,37 @@ func _build_item_side() -> void:
 		_side.add_child(on)
 	_side.add_child(_upgrade_button(it))
 	_note("You have %d Forge Cores (from Boss Rush)." % Game.forge_cores)
+	_effects(Content.gear[it["id"]], int(it["rarity"]))
+
+
+## Passive and ability, and a button per status effect that explains it.
+func _effects(g: GearData, rarity: int) -> void:
+	var grey := Color(1, 1, 1, 0.45)
+	if g.passive:
+		if rarity >= GearData.PASSIVE_RARITY:
+			_note("Passive: %s\n%s" % [g.passive.display_name, g.passive_text()], Color(1.0, 0.8, 0.45), 17)
+		else:
+			_note("Passive from %s up" % Rarity.name_of(GearData.PASSIVE_RARITY), grey, 17)
+	if g.ability:
+		if rarity >= GearData.ABILITY_RARITY:
+			_note("Ability: %s\n%s. Ready every %ds." % [g.ability.display_name, g.ability.describe(), int(Battle.GEAR_ABILITY_WAIT)], Color(1.0, 0.55, 0.6), 17)
+		else:
+			_note("Ability from %s up" % Rarity.name_of(GearData.ABILITY_RARITY), grey, 17)
+	var shown: Array[String] = []
+	for part in [g.passive if rarity >= GearData.PASSIVE_RARITY else null, g.ability if rarity >= GearData.ABILITY_RARITY else null]:
+		if part and part.status != "none" and not shown.has(part.status):
+			shown.append(part.status)
+	if shown.is_empty():
+		return
+	var row := _row(_side)
+	for id in shown:
+		var b := UIKit.button("What is %s?" % Status.NAMES[id], Status.COLORS[id].darkened(0.3), 15)
+		b.pressed.connect(func():
+			_status = "" if _status == id else id
+			refresh())
+		row.add_child(b)
+	if shown.has(_status):
+		_note(Status.explain(_status), Status.COLORS[_status].lightened(0.3), 17)
 
 
 func _upgrade_button(it: Dictionary) -> Button:
@@ -164,8 +200,12 @@ func _upgrade_button(it: Dictionary) -> Button:
 		b.text = "Fully upgraded"
 		b.disabled = true
 	else:
-		b.text = "Upgrade to +%d  (%d cores)" % [Game.plus_of(it) + 1, Game.upgrade_cost(it)]
-		b.disabled = Game.forge_cores < Game.upgrade_cost(it)
+		var price := "%d cores" % Game.upgrade_cost(it)
+		if Game.upgrade_needs_copy(it):
+			price = "1 copy, you have %d" % Game.spare_gear_copies(it).size()
+		b.text = "Upgrade to +%d  (%s)" % [Game.plus_of(it) + 1, price]
+		b.disabled = not Game.can_pay_upgrade(it)
+		b.tooltip_text = "Up to +%d with Forge Cores. After that, each level uses up a spare copy\nof the same piece and rarity. Worn, upgraded and saved-team gear is never used." % Game.UPGRADE_CORES_MAX
 	b.pressed.connect(func():
 		if Game.upgrade_gear(it["uid"]):
 			Sfx.play("level_up"))
@@ -217,6 +257,7 @@ func _build_craft_button() -> void:
 	var sample := {"id": _gear_id, "rarity": _rarity}
 	_note(Game.item_name(sample), Rarity.color_of(_rarity).lightened(0.2), 24)
 	_note(stat_text(Game.item_stats(sample)), Color.WHITE, 20)
+	_effects(Content.gear[_gear_id], _rarity)
 	var cost: int = Game.CRAFT_COST[_rarity]
 	var b := UIKit.button("Craft  (%d / %d fragments)" % [Game.fragments_of(_world), cost], Color(0.3, 0.7, 0.4), 22)
 	b.disabled = not Game.can_craft(_world, _rarity)

@@ -16,3 +16,22 @@ extends Resource
 @export var crit: float = 0.0
 @export var color: Color = Color(0.8, 0.8, 0.9)
 @export var icon: Texture2D
+
+@export_group("Passive")
+## Works on gear of PASSIVE_RARITY and better. Leave empty for none.
+@export var passive: GearEffect
+@export_enum("When hitting an enemy", "When a wave starts") var passive_when: int = 0
+## Chance in percent each time.
+@export var passive_chance: float = 100.0
+
+@export_group("Ability")
+## Works on gear of ABILITY_RARITY and better. Fired by a tap, or by itself on Auto.
+@export var ability: GearEffect
+
+const PASSIVE_RARITY := Rarity.EPIC
+const ABILITY_RARITY := Rarity.MYTHIC
+
+
+func passive_text() -> String:
+	var start := "When a wave starts" if passive_when == 1 else "%d%% chance on hit" % int(passive_chance)
+	return "%s: %s" % [start, passive.describe()]

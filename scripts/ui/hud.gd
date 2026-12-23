@@ -221,7 +221,7 @@ func _build_top_middle() -> void:
 	_speed_btn = UIKit.button("", Color(0.25, 0.5, 0.8), 20)
 	_speed_btn.pressed.connect(_cycle_speed)
 	_auto_btn = UIKit.button("", Color(0.3, 0.65, 0.4), 20)
-	_auto_btn.tooltip_text = "Auto: ultimates fire by themselves.\nManual: click a charged hero below to fire theirs."
+	_auto_btn.tooltip_text = "Auto: ultimates and gear abilities fire by themselves.\nManual: click a charged hero below for the ultimate, and the squares above them for gear abilities."
 	_auto_btn.pressed.connect(func(): Game.set_setting("auto_ult", not Game.settings.get("auto_ult", false)))
 	for b in [_pause_btn, _speed_btn, _auto_btn]:
 		b.custom_minimum_size = Vector2(150, 0)
@@ -370,10 +370,19 @@ func _refresh_team() -> void:
 
 ## Picture on the left; name, HP and ultimate charge on the right.
 func _build_team_card(slot: int, e) -> Dictionary:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	column.alignment = BoxContainer.ALIGNMENT_END
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_team_strip.add_child(column)
+	var gear_row := HBoxContainer.new()
+	gear_row.add_theme_constant_override("separation", 6)
+	gear_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(gear_row)
 	var b := Button.new()
 	b.custom_minimum_size = TEAM_CARD_SIZE
 	b.pressed.connect(_on_card_pressed.bind(slot))
-	_team_strip.add_child(b)
+	column.add_child(b)
 	if e == null:
 		UIKit.style_button(b, Color(0.3, 0.28, 0.42), 20)
 		b.text = "%s\n(empty)" % Game.SLOT_NAMES[slot]
@@ -404,7 +413,13 @@ func _build_team_card(slot: int, e) -> Dictionary:
 	for part in [name_label, hp, energy]:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(part)
-	return {"name": name_label, "hp": hp, "energy": energy, "picture": picture, "text": text}
+	var abilities: Array = []
+	for it in Game.worn_items(e).filter(func(i): return Game.has_ability(i)):
+		var tile := GearTile.ability_button(it)
+		tile.pressed.connect(func(): battle.trigger_gear(slot, it))
+		gear_row.add_child(tile)
+		abilities.append({"tile": tile, "item": it})
+	return {"name": name_label, "hp": hp, "energy": energy, "picture": picture, "text": text, "abilities": abilities}
 
 
 func _update_team_cards() -> void:
@@ -424,6 +439,8 @@ func _update_team_cards() -> void:
 		var charged: bool = f.alive and f.ult_ready()
 		var pulse := 0.5 + 0.5 * sin(_time * 8.0)
 		(energy.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(1.0, 0.85, 0.3).lerp(Color.WHITE, pulse * 0.5) if charged else Color(0.4, 0.8, 1.0)
+		for a in c["abilities"]:
+			(a["tile"] as GearTile).show_wait(battle.gear_wait_left(a["item"]), f.alive)
 		(c["name"] as Label).text = "ULT READY!  [%d]" % (slot + 1) if charged else c["text"]
 
 

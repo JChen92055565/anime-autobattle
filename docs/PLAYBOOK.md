@@ -71,6 +71,9 @@ All the numbers are at the top of `scripts/autoload/modes.gd` (unlock waves, flo
 
 Boss Rush difficulty and pay: the `RUSH_...` numbers in `modes.gd`. `RUSH_START_WAVE` matters most: 3 waves up or down changes how far a team gets a lot. Gear upgrades: the `UPGRADE_...` numbers in `game.gd`.
 
+## Gear passives and abilities
+In a gear `.tres`, open **Passive** or **Ability** and add a `GearEffect`: damage, heal, shield and one status effect, on one enemy, all enemies, the wearer or the whole team. Passives work from Epic up and abilities on Mythic (`PASSIVE_RARITY` and `ABILITY_RARITY` in `scripts/data/gear_data.gd`). Wait between uses: `GEAR_ABILITY_WAIT` in `scripts/battle/battle.gd`. Status effects are listed in `scripts/data/status.gd` and applied in `fighter.gd`.
+
 ## Crafting
 Fragments per wave and craft prices: `FRAGMENTS_PER_WAVE`, `FRAGMENTS_PER_BOSS` and `CRAFT_COST` in `scripts/autoload/game.gd`. The best rarity a world can craft: `craft_rarity` in the world's `.tres`.
 

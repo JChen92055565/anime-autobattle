@@ -36,6 +36,8 @@ var time_left := 0.0
 ## Boss Rush: the boss being fought (0 = first), and cores earned in this run.
 var rush_index := 0
 var rush_cores := 0
+## Seconds until each gear ability is ready again, by item uid.
+var gear_wait := {}
 ## Boss Rush: seconds until the boss gets angrier.
 var enrage_in := 0.0
 ## Damage, healing and shielding per team member (shown by StatsPanel).
@@ -62,6 +64,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if state == State.FIGHTING:
+		_update_gear_abilities(delta)
 	if mode == Mode.DAILY_BOSS and state == State.FIGHTING:
 		time_left -= delta
 		if time_left <= 0.0:
@@ -78,6 +82,56 @@ func _enrage() -> void:
 	for f in _alive(enemies):
 		f.atk *= 1.0 + Modes.RUSH_ENRAGE_BONUS
 		VFX.float_text(_units, f.position + Vector3(0, 1.3 + 0.4 * f.body_scale, 0.6), "ENRAGED!", Color(1.0, 0.3, 0.2), 140)
+
+
+# --- Gear abilities -----------------------------------------------------------------
+
+## Seconds before a gear ability can be used in a fresh battle, and again after each use.
+const GEAR_ABILITY_WAIT := 25.0
+
+
+## The gear a slot's fighter wears that has an ability.
+func ability_items(slot: int) -> Array:
+	var f = team_by_slot[slot]
+	if f == null or not is_instance_valid(f):
+		return []
+	return f.gear_items.filter(func(it): return Game.has_ability(it))
+
+
+func gear_wait_left(it: Dictionary) -> float:
+	return gear_wait.get(it["uid"], GEAR_ABILITY_WAIT)
+
+
+func _update_gear_abilities(delta: float) -> void:
+	var auto: bool = Game.settings.get("auto_ult", false)
+	for slot in Game.TEAM_SIZE:
+		for it in ability_items(slot):
+			gear_wait[it["uid"]] = maxf(0.0, gear_wait_left(it) - delta)
+			if auto:
+				trigger_gear(slot, it)
+
+
+## Fires a gear ability if it is ready. Returns true if it fired.
+func trigger_gear(slot: int, it: Dictionary) -> bool:
+	var f = team_by_slot[slot]
+	if f == null or not is_instance_valid(f) or not f.alive or state != State.FIGHTING or gear_wait_left(it) > 0.0:
+		return false
+	gear_wait[it["uid"]] = GEAR_ABILITY_WAIT
+	f.use_gear_ability(Content.gear[it["id"]])
+	return true
+
+
+## The enemy a team fighter would hit first.
+func first_enemy(f: Fighter) -> Fighter:
+	var best: Fighter = null
+	for foe in enemies_of(f):
+		if best == null or absf(foe.position.x) < absf(best.position.x):
+			best = foe
+	return best
+
+
+func is_boss_wave() -> bool:
+	return _current_boss
 
 
 ## Switches what is being fought. Waves carry on where they were.
@@ -102,6 +156,7 @@ func restart() -> void:
 	_run += 1
 	rush_index = 0
 	rush_cores = 0
+	gear_wait.clear()
 	for c in _units.get_children():
 		c.queue_free()
 	team.clear()
@@ -151,6 +206,7 @@ func _spawn_member(slot: int, e: Dictionary) -> Fighter:
 	f.stars = int(e.get("stars", 1))
 	f.slot = slot
 	f.uid = int(e["uid"])
+	f.gear_items = Game.worn_items(e)
 	f.position = TEAM_SLOTS[slot]
 	f.died.connect(_on_fighter_died)
 	_units.add_child(f)
