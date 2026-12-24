@@ -15,6 +15,7 @@ var _auto := false
 var _message := ""
 var _tools: HBoxContainer
 var _grid: GridContainer
+var _cards: TileList
 var _side: VBoxContainer
 
 
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(_grid)
+	_cards = TileList.new(_grid)
 	_side = VBoxContainer.new()
 	_side.custom_minimum_size = Vector2(440, 0)
 	_side.add_theme_constant_override("separation", 10)
@@ -42,7 +44,7 @@ func _ready() -> void:
 
 
 func refresh() -> void:
-	for part in [_tools, _grid, _side]:
+	for part in [_tools, _side]:
 		panel.clear(part)
 	for i in FILTERS.size():
 		var b := UIKit.button(FILTERS[i], UIKit.ACCENT if i == _filter and not _show_odds else Color(0.32, 0.3, 0.45), 18)
@@ -67,17 +69,24 @@ func _build_heroes() -> void:
 	_grid.columns = 7
 	var list := Game.roster.filter(func(e):
 		return _filter == 0 or (_filter == 1 and Game.team.has(e["uid"])) or (_filter == 2 and Sigils.of(e) == null))
-	list.sort_custom(func(a, b): return [Game.get_data(a["id"]).rarity, Game.power_of(a)] > [Game.get_data(b["id"]).rarity, Game.power_of(b)])
+	var order := {}   # worked out once per hero, not once per comparison
 	for e in list:
-		var card := HeroCard.create(e, CARD_SIZE, -1, e["uid"] == panel.selected)
-		card.pressed.connect(func():
-			_auto = false
-			_message = ""
-			panel.select(e["uid"]))
-		_grid.add_child(card)
+		order[e["uid"]] = [Game.get_data(e["id"]).rarity, Game.power_of(e), int(e["uid"])]
+	list.sort_custom(func(a, b): return order[a["uid"]] > order[b["uid"]])
+	_cards.fill(list, func(e): return e["uid"], func(e): return HeroCard.look_of(e, e["uid"] == panel.selected), _hero_card)
+
+
+func _hero_card(e: Dictionary) -> HeroCard:
+	var card := HeroCard.create(e, CARD_SIZE, -1, e["uid"] == panel.selected)
+	card.pressed.connect(func():
+		_auto = false
+		_message = ""
+		panel.select(e["uid"]))
+	return card
 
 
 func _build_odds() -> void:
+	panel.clear(_grid)
 	_grid.columns = 4
 	var list := Content.sigils.values()
 	list.sort_custom(func(a, b): return [a.rarity, a.display_name] > [b.rarity, b.display_name])

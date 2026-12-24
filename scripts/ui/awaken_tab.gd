@@ -5,12 +5,16 @@ extends VBoxContainer
 var panel: HeroesPanel
 var _list: VBoxContainer
 var _summary: Label
+var _empty: Label
+var _rows: TileList
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	_summary = UIKit.label("", 20, Color(1, 1, 1, 0.8), 3)
 	add_child(_summary)
+	_empty = UIKit.label("No %s heroes yet. Summon some first." % Rarity.name_of(Game.AWAKEN_MIN_RARITY), 24, Color(1, 1, 1, 0.6), 3)
+	add_child(_empty)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(1410, 690)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -19,19 +23,25 @@ func _ready() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 8)
 	scroll.add_child(_list)
+	_rows = TileList.new(_list)
 
 
 func refresh() -> void:
-	panel.clear(_list)
 	var heroes := Game.roster.filter(func(e): return Game.can_ever_awaken(e))
-	heroes.sort_custom(func(a, b): return _order(a) > _order(b))
+	var order := {}   # worked out once per hero, not once per comparison
+	for e in heroes:
+		order[e["uid"]] = _order(e)
+	heroes.sort_custom(func(a, b): return order[a["uid"]] > order[b["uid"]])
 	var done := heroes.filter(func(e): return e["awakened"]).size()
 	_summary.text = "%s and better heroes can awaken: reach level %d, then pay gems. An awakened hero has %d%% more ATK and HP for good.   Awakened: %d" % [
 		Rarity.name_of(Game.AWAKEN_MIN_RARITY), Game.AWAKEN_LEVEL, int(Game.AWAKEN_BONUS * 100), done]
-	if heroes.is_empty():
-		_list.add_child(UIKit.label("No %s heroes yet. Summon some first." % Rarity.name_of(Game.AWAKEN_MIN_RARITY), 24, Color(1, 1, 1, 0.6), 3))
-	for e in heroes:
-		_list.add_child(_row(e))
+	_empty.visible = heroes.is_empty()
+	_rows.fill(heroes, func(e): return e["uid"], _look_of, _row)
+
+
+## Everything a row shows (see TileList). Add to it what you add to the row.
+func _look_of(e: Dictionary) -> Array:
+	return [e["id"], int(e["level"]), e["awakened"], Game.can_awaken(e)]
 
 
 ## Ready ones first, then the strongest that aren't awakened yet.

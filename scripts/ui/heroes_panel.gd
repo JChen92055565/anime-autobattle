@@ -28,8 +28,9 @@ func _build() -> void:
 		var page: Control = _pages[tab_name]
 		page.panel = self
 		body.add_child(page)
-	for s in [Game.roster_changed, Game.team_changed, Game.currency_changed, Game.inventory_changed, Bag.changed]:
+	for s in [Game.roster_changed, Game.team_changed, Game.inventory_changed, Bag.changed]:
 		s.connect(_queue_refresh)
+	Game.currency_changed.connect(_on_currency_changed)
 
 
 ## Opens the Team tab with the fighter of a team slot selected.
@@ -71,6 +72,12 @@ func refresh() -> void:
 		var on_team := Game.team.filter(func(uid): return uid != -1)
 		selected = on_team[0] if not on_team.is_empty() else -1
 	_pages[_current].refresh()
+
+
+## Every kill gives gold, and the Sigils tab shows no gold or gems.
+func _on_currency_changed() -> void:
+	if _current != "Sigils":
+		_queue_refresh()
 
 
 ## Several changes often come at once, so redraw once per frame. Never redraw

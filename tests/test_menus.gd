@@ -53,6 +53,55 @@ func _open_every_menu() -> void:
 		check(not main.hud.menu_open(), "the '%s' menu closes" % panel)
 
 
+## Rebuilding every card on each change made these pages slow with many heroes.
+func test_sigil_and_awaken_pages_keep_their_tiles() -> void:
+	for rarity in [Rarity.LEGENDARY, Rarity.MYTHIC]:
+		for i in 3:
+			add_hero(rarity, i)
+	Sigils.tokens = 10
+	_start_game()
+	await wait(0.2)
+	var panel: HeroesPanel = main.hud.heroes_panel
+	var hero: Dictionary = Game.roster[1]
+	for tab_name in ["Sigils", "Awaken"]:
+		panel.open_tab(tab_name)
+		panel.select(starter()["uid"])
+		var page: Control = panel._pages[tab_name]
+		var grid: Container = page._grid if tab_name == "Sigils" else page._list
+		await wait(0.05)
+		var before := grid.get_children()
+		check(before.size() >= 6, "%s: the heroes are listed" % tab_name)
+		Game.add_gold(5)
+		hero["level"] = int(hero["level"]) + 1
+		Game.roster_changed.emit()
+		await wait(0.05)
+		var kept := grid.get_children().filter(func(tile): return before.has(tile))
+		equal(kept.size(), before.size() - 1, "%s: tiles kept when one hero changes" % tab_name)
+		equal(grid.get_child_count(), before.size(), "%s: tiles shown" % tab_name)
+
+
+func test_sigil_page_shows_a_new_sigil_and_the_odds() -> void:
+	Sigils.tokens = 1
+	_start_game()
+	await wait(0.2)
+	var panel: HeroesPanel = main.hud.heroes_panel
+	panel.open_tab("Sigils")
+	var page: SigilTab = panel._pages["Sigils"]
+	await wait(0.05)
+	var card := page._grid.get_child(0)
+	Sigils.roll(starter()["uid"])
+	await wait(0.05)
+	check(page._grid.get_child(0) != card, "the card is redrawn with its new sigil")
+	page._show_odds = true
+	page.refresh()
+	await wait(0.05)
+	equal(page._grid.get_child_count(), Content.sigils.size(), "sigils in the odds list")
+	page._show_odds = false
+	page.refresh()
+	await wait(0.05)
+	equal(page._grid.get_child_count(), Game.roster.size(), "heroes after hiding the odds")
+
+
 func test_summoning_from_the_menu() -> void:
 	make_rich()
 	_start_game()
